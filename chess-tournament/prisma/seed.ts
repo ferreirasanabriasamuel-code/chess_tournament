@@ -18,11 +18,12 @@
 // ---------------------------------------------------------------------------
 
 import { PrismaClient } from '@prisma/client'
+import { execSync } from 'node:child_process'
 import { hashPassword, validatePasswordStrength } from '../src/lib/password'
 import { parsePgn, pgnHash } from '../src/lib/pgn/parser'
 import { storeGame } from '../src/lib/import'
 import { analyzeGameNow } from '../src/lib/analysis/analyze-game'
-import { ANALYSIS_DEPTH } from '../src/lib/analysis/engine'
+import { ANALYSIS_DEPTH, STOCKFISH_PACKAGE_SPEC } from '../src/lib/analysis/engine'
 
 const prisma = new PrismaClient()
 
@@ -124,6 +125,16 @@ async function main() {
   if (officialGameId != null) {
     const g = await prisma.game.findUnique({ where: { id: officialGameId } })
     if (g && g.analysisStatus !== 'analyzed') {
+      // Auto-instalación del motor (una sola vez, CLI/semilla solamente): el
+      // paquete oficial WASM ≈100 MB no viaja en el lock para que `npm ci`
+      // siga siendo viable en CI; si falta, la semilla lo instala aquí con
+      // versión EXACTA antes de analizar.
+      try {
+        await import('stockfish')
+      } catch {
+        console.log(`→ Motor de análisis no encontrado: instalando ${STOCKFISH_PACKAGE_SPEC} (una sola vez)…`)
+        execSync(`npm install --no-save ${STOCKFISH_PACKAGE_SPEC}`, { stdio: 'inherit' })
+      }
       console.log(`→ Analizando la partida oficial con Stockfish (profundidad fija ${ANALYSIS_DEPTH}, ${g.plyCount + 1} posiciones)…`)
       const started = Date.now()
       const summary = await analyzeGameNow(officialGameId, (done, total) => {
