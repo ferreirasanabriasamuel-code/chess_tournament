@@ -16,7 +16,7 @@ OUT = Path("site")
 MAX_PAGES = 1500
 TIMEOUT = 30
 seen = set()
-queue = [BASE_URL]
+queue = [BASE_PATH + "/"]
 asset_pattern = re.compile(r"url\((?:['\"]?)(.*?)(?:['\"]?)\)", re.IGNORECASE)
 
 class Links(HTMLParser):
