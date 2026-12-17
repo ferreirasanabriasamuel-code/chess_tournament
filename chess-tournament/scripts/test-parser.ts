@@ -49,10 +49,16 @@ console.log('\n[1] PGN clásico con glifos y comentarios en español (Opera, 185
   // Nxd7[29] Qb8+[30] Nxb8[31] Rd8#[32]
   check('33 plies', g.moves.length === 33, `got ${g.moves.length}`)
   check('3.d4 clasificado "book"', g.moves[4].classification === 'book', g.moves[4].classification)
-  check('3...Bg4?! clasificado "inaccuracy"', g.moves[5].classification === 'inaccuracy', g.moves[5].classification)
+  check(
+    '3...Bg4?!: anotación "?!" E clasificación "inaccuracy" coexisten',
+    g.moves[5].sanGlyph === '?!' && g.moves[5].classification === 'inaccuracy',
+    `glyph=${g.moves[5].sanGlyph} cls=${g.moves[5].classification}`
+  )
   check('7.Qb3! clasificado "good"', g.moves[12].classification === 'good', g.moves[12].classification)
+  check('7.Qb3! conserva el glifo "!"', g.moves[12].sanGlyph === '!', g.moves[12].sanGlyph)
   check('9.Bg5 clasificado "excellent"', g.moves[16].classification === 'excellent', g.moves[16].classification)
   check('10.Nxb5!! clasificado "brilliant"', g.moves[18].classification === 'brilliant', g.moves[18].classification)
+  check('10.Nxb5!! conserva el glifo "!!"', g.moves[18].sanGlyph === '!!', g.moves[18].sanGlyph)
   check('13.Rxd7! clasificado "great" (comentario)', g.moves[24].classification === 'great', g.moves[24].classification)
   check('16.Qb8+!! brillante', g.moves[30].classification === 'brilliant', g.moves[30].classification)
   check('mate final detectado', g.moves[32].isMate === true)
@@ -80,9 +86,21 @@ console.log('\n[2] Formato lichess con [%eval], glifos y comentarios EN')
   const g = parsePgn(pgn)[0]
   // índices: e4[0] e5[1] Bc4[2] Nc6[3] Qh5[4] Nf6[5] Qxf7#[6]
   check('eval de 1.e4 = +0.3', g.moves[0].evalText === '+0.3', g.moves[0].evalText)
-  check('3.Qh5?! imprecisión (glifo)', g.moves[4].classification === 'inaccuracy', g.moves[4].classification)
-  check('3...Nf6?? error garrafal (comentario EN)', g.moves[5].classification === 'blunder', g.moves[5].classification)
-  check('4.Qxf7# brillante + mate', g.moves[6].classification === 'brilliant' && g.moves[6].isMate, `${g.moves[6]?.classification}`)
+  check(
+    '3.Qh5?!: glifo "?!" + clasificación "inaccuracy" coexisten',
+    g.moves[4].sanGlyph === '?!' && g.moves[4].classification === 'inaccuracy',
+    `glyph=${g.moves[4].sanGlyph} cls=${g.moves[4].classification}`
+  )
+  check(
+    '3...Nf6??: glifo "??" + clasificación "blunder" (comentario EN) coexisten',
+    g.moves[5].sanGlyph === '??' && g.moves[5].classification === 'blunder',
+    `glyph=${g.moves[5].sanGlyph} cls=${g.moves[5].classification}`
+  )
+  check(
+    '4.Qxf7# brillante + mate',
+    g.moves[6].classification === 'brilliant' && g.moves[6].isMate,
+    `${g.moves[6]?.classification}`
+  )
   check('eval de mate "#1"', g.moves[6].evalText === '#1', g.moves[6].evalText)
   check('7 plies', g.moves.length === 7, `got ${g.moves.length}`)
   check('ECO leído', g.headers['ECO'] === 'C20')
@@ -91,7 +109,7 @@ console.log('\n[2] Formato lichess con [%eval], glifos y comentarios EN')
 }
 
 // ---------------------------------------------------------------------------
-console.log('\n[3] NAG numérico ($n) — formato export estándar')
+console.log('\n[3] NAG numérico ($n): anotación tradicional, NUNCA clasificación')
 // ---------------------------------------------------------------------------
 {
   const pgn = `[Event "NAG test"]
@@ -99,15 +117,23 @@ console.log('\n[3] NAG numérico ($n) — formato export estándar')
 [Black "B"]
 [Result "1/2-1/2"]
 
-1. e4 $1 e5 $1 2. Nf3 $5 Nc6 $6 3. Bb5 $3 a6 $2 4. Ba4 Nf6 5. O-O $146 Be7 1/2-1/2`
+1. e4 $1 e5 $1 2. Nf3 $5 Nc6 $6 3. Bb5 $3 a6 $2 4. Ba4 $1 {Best move} Nf6 5. O-O $146 Be7 1/2-1/2`
 
   const g = parsePgn(pgn)[0]
-  check('1.e4 $1 → good', g.moves[0].classification === 'good', g.moves[0].classification)
-  check('2.Nf3 $5 (!?) → excellent', g.moves[2].classification === 'excellent', g.moves[2].classification)
-  check('2...Nc6 $6 (?!) → inaccuracy', g.moves[3].classification === 'inaccuracy', g.moves[3].classification)
-  check('3.Bb5 $3 (!!) → brilliant', g.moves[4].classification === 'brilliant', g.moves[4].classification)
-  check('3...a6 $2 (?) → mistake', g.moves[5].classification === 'mistake', g.moves[5].classification)
-  check('NAG $146 (posicional) sin clasificación', g.moves[8].classification === undefined)
+  // índices: e4[0] e5[1] Nf3[2] Nc6[3] Bb5[4] a6[5] Ba4[6] Nf6[7] O-O[8] Be7[9]
+  check('1.e4 $1 (!) muestra símbolo "!" pero NO clasifica', g.moves[0].sanGlyph === undefined && annotationGlyph(g.moves[0]) === '!' && g.moves[0].classification === undefined, `cls=${g.moves[0].classification}`)
+  check('2.Nf3 $5 (!?) muestra "!?" pero NO clasifica', annotationGlyph(g.moves[2]) === '!?' && g.moves[2].classification === undefined, `cls=${g.moves[2].classification}`)
+  check('2...Nc6 $6 (?!) muestra "?!" pero NO clasifica', annotationGlyph(g.moves[3]) === '?!' && g.moves[3].classification === undefined, `cls=${g.moves[3].classification}`)
+  check('3.Bb5 $3 (!!) muestra "!!" pero NO clasifica', annotationGlyph(g.moves[4]) === '!!' && g.moves[4].classification === undefined, `cls=${g.moves[4].classification}`)
+  check('3...a6 $2 (?) muestra "?" pero NO clasifica', annotationGlyph(g.moves[5]) === '?' && g.moves[5].classification === undefined, `cls=${g.moves[5].classification}`)
+  check(
+    '4.Ba4 $1 + {Best move}: glifo "!" E clasificación "best" coexisten',
+    g.moves[6].sanGlyph === undefined && annotationGlyph(g.moves[6]) === '!' && g.moves[6].classification === 'best',
+    `glyph=${g.moves[6].sanGlyph} cls=${g.moves[6].classification}`
+  )
+  check('la partida completa no genera clasificaciones desde NAG', g.moves.every((m) => m.classification === undefined || m.classificationSource !== undefined), 'una clasificación sin fuente sería un bug')
+  check('NAG $146 (posicional) sin clasificación y sin símbolo', g.moves[8].classification === undefined && annotationGlyph(g.moves[8]) === undefined)
+  check('NAGs crudos conservados (1.e4 → [1])', JSON.stringify(g.moves[0].nags) === '[1]', JSON.stringify(g.moves[0].nags))
   check('empate leído', g.result === '1/2-1/2')
 }
 
@@ -267,7 +293,11 @@ console.log('\n[8] Símbolos de anotación para la visualización (glifo ↔ NAG
   check('glifo suelto se asocia a la jugada anterior (1.e4, ply 1)', g.moves[0].sanGlyph === '!?', g.moves[0].sanGlyph)
   check('el comentario de esa jugada no desaparece', (g.moves[0].comment ?? '').includes('comentario inicial'))
   check('glifo no contamina la jugada siguiente (1...e5)', g.moves[1].sanGlyph === undefined)
-  check('segundo glifo suelto (2.Nf3, ply 3)', g.moves[2].sanGlyph === '!?' && g.moves[2].classification === 'excellent')
+  check(
+    'segundo glifo suelto (2.Nf3, ply 3): símbolo "!?" sin clasificación',
+    g.moves[2].sanGlyph === '!?' && g.moves[2].classification === undefined,
+    `glyph=${g.moves[2].sanGlyph} cls=${g.moves[2].classification}`
+  )
   check('el glifo no salta a 2...Nc6 (ply 4)', g.moves[3].sanGlyph === undefined)
   check('annotationGlyph sobre la jugada parseada coincide con el glifo', annotationGlyph(g.moves[2]) === '!?')
 
@@ -295,6 +325,85 @@ console.log('\n[8] Símbolos de anotación para la visualización (glifo ↔ NAG
 1. d4 d5 2. c4 e6 3. Nc3 Nf6 *`
   const gl = parsePgn(pgnLimpio)[0]
   check('partida sin anotaciones: ningún símbolo inventado', gl.moves.every((m) => annotationGlyph(m) === undefined))
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n[9] Fuentes explícitas de clasificación: directivas, etiquetas y prosa')
+// ---------------------------------------------------------------------------
+{
+  const pgn = `[Event "Fuentes de clasificación"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. e4 {[%classification brilliant]} e5 {[%classification blunder]} 2. Nf3 {Mejor} Nc6 {Book} 3. d4 {Excelente.} exd4 {La mejor} 4. Nxd4 {Imprecisión} Nf6 {Gran jugada} 5. Nc3 {Fallo} Be7 {Buena} 6. Be2 {El alfil quedaba mejor aquí, aunque había que calcular varias variantes} O-O 7. O-O {[%classification inaccuracy]} d6 {[%classification inventado]} 1/2-1/2`
+
+  const g = parsePgn(pgn)[0]
+  // índices: e4[0] e5[1] Nf3[2] Nc6[3] d4[4] exd4[5] Nxd4[6] Nf6[7] Nc3[8]
+  // Be7[9] Be2[10] O-O[11] O-O[12] d6[13]
+  check('1.e4: directiva [%classification brilliant] → brilliant', g.moves[0].classification === 'brilliant' && g.moves[0].classificationSource === 'directive', `${g.moves[0].classification}/${g.moves[0].classificationSource}`)
+  check('1...e5: directiva → blunder', g.moves[1].classification === 'blunder', g.moves[1].classification)
+  check('2.Nf3 {Mejor} (comentario completo) → best', g.moves[2].classification === 'best' && g.moves[2].classificationSource === 'comment', `${g.moves[2].classification}`)
+  check('2...Nc6 {Book} → book', g.moves[3].classification === 'book', g.moves[3].classification)
+  check('3.d4 {Excelente.} (con puntuación) → excellent', g.moves[4].classification === 'excellent', g.moves[4].classification)
+  check('3...exd4 {La mejor} → best', g.moves[5].classification === 'best', g.moves[5].classification)
+  check('4.Nxd4 {Imprecisión} → inaccuracy', g.moves[6].classification === 'inaccuracy', g.moves[6].classification)
+  check('4...Nf6 {Gran jugada} → great', g.moves[7].classification === 'great', g.moves[7].classification)
+  check('5.Nc3 {Fallo} → miss', g.moves[8].classification === 'miss', g.moves[8].classification)
+  check('5...Be7 {Buena} → good', g.moves[9].classification === 'good', g.moves[9].classification)
+  check(
+    '6.Be2 (prosa larga con «mejor») NO se clasifica: no se inventa',
+    g.moves[10].classification === undefined,
+    g.moves[10].classification
+  )
+  check('6...O-O sin anotación → sin clasificar', g.moves[11].classification === undefined)
+  check('7.O-O: directiva → inaccuracy', g.moves[12].classification === 'inaccuracy', g.moves[12].classification)
+  check(
+    '7...d6 {[%classification inventado]} (clave desconocida) → sin clasificar',
+    g.moves[13].classification === undefined,
+    g.moves[13].classification
+  )
+  check('colores alternos correctos (blancas impares, negras pares)', g.moves[0].color === 'white' && g.moves[1].color === 'black' && g.moves[12].color === 'white' && g.moves[13].color === 'black')
+  check('sin errores', g.errors.length === 0, g.errors.join('; '))
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n[10] Asociación exacta de cada anotación con su media-jugada')
+// ---------------------------------------------------------------------------
+{
+  const pgn = `[Event "Asociación"]
+[White "A"]
+[Black "B"]
+[Result "1-0"]
+
+{Comentario general de la partida: no pertenece a ninguna jugada}
+1. e4 {A: sigue a 1.e4} e5 {B: sigue a 1...e5} 2. {C: tras el número, precede a 2.Nf3} Nf3 {D: sigue a 2.Nf3} (2. f4 exf4 3. Bc4 Qh4+ {la variante no desplaza nada}) Nc6 {E: sigue a 2...Nc6 aunque haya variante} 3. Bb5 {F: sigue a 3.Bb5} a6?? {G: solo anotación} 4. Ba4 {[%eval 0.8]} b5?? {H: Error garrafal.} 5. Bb3 Nf6 1-0`
+
+  const g = parsePgn(pgn)[0]
+  // índices: e4[0] e5[1] Nf3[2] Nc6[3] Bb5[4] a6[5] Ba4[6] b5[7] Bb3[8] Nf6[9]
+  check('ply y color: 1.e4 es ply 1 blancas', g.moves[0].ply === 1 && g.moves[0].color === 'white' && g.moves[0].moveNumber === 1)
+  check('ply y color: 1...e5 es ply 2 negras', g.moves[1].ply === 2 && g.moves[1].color === 'black' && g.moves[1].moveNumber === 1)
+  check('A pertenece a 1.e4 (no a e5)', (g.moves[0].comment ?? '').includes('A:') && !(g.moves[1].comment ?? '').includes('A:'))
+  check('B pertenece a 1...e5', (g.moves[1].comment ?? '').includes('B:'))
+  check('C (tras número) y D (tras jugada) acaban ambas en 2.Nf3', (g.moves[2].comment ?? '').includes('C:') && (g.moves[2].comment ?? '').includes('D:'))
+  check('la variante se guarda en 2.Nf3 (ply 3) y no crea jugadas', (g.moves[2].variations[0] ?? '').includes('2. f4') && g.moves.length === 10, `plies=${g.moves.length}`)
+  check('E pertenece a 2...Nc6 (ply 4): la variante no desplaza', (g.moves[3].comment ?? '').includes('E:'))
+  check('F pertenece a 3.Bb5 (ply 5)', (g.moves[4].comment ?? '').includes('F:'))
+  check(
+    '3...a6??: glifo "??" visible pero SIN clasificación (G es prosa neutra)',
+    g.moves[5].sanGlyph === '??' && g.moves[5].classification === undefined,
+    `glyph=${g.moves[5].sanGlyph} cls=${g.moves[5].classification}`
+  )
+  check('4.Ba4: la eval que precede (tras número) le pertenece', g.moves[6].evalText === '+0.8', g.moves[6].evalText)
+  check(
+    '4...b5??: glifo "??" E clasificación blunder (comentario H) coexisten',
+    g.moves[7].sanGlyph === '??' && g.moves[7].classification === 'blunder',
+    `glyph=${g.moves[7].sanGlyph} cls=${g.moves[7].classification}`
+  )
+  check('5.Bb3 y 5...Nf6 quedan sin anotaciones', g.moves[8].classification === undefined && g.moves[9].classification === undefined)
+  check('el comentario general va a __gameComments, no a la jugada 1', (g.headers['__gameComments'] ?? '').includes('Comentario general') && !(g.moves[0].comment ?? '').includes('Comentario general'))
+  check('ninguna clasificación se desplaza una posición', g.moves[7].classification === 'blunder' && g.moves[6].classification === undefined && g.moves[8].classification === undefined)
+  check('sin errores', g.errors.length === 0, g.errors.join('; '))
 }
 
 console.log(`\n=======================================`)

@@ -6,6 +6,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass, Notice } from "@/components/ui";
+import { ClassificationBadge } from "@/components/chess/ClassificationBadge";
+import { CLASSIFICATIONS, CLASSIFICATION_KEYS, type ClassificationKey } from "@/lib/pgn/classifications";
 import { api } from "@/components/AdminActions";
 import type { AdminDivision } from "./TournamentManager";
 import type { ImportTournamentOption } from "./ImportFlow";
@@ -21,18 +23,10 @@ export interface EditableMove {
 const inputCls =
   "h-[36px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[13.5px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
 const fieldLabel = "mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-tx2"
-const CLASSIFICATION_OPTIONS = [
+// Opciones derivadas de la fuente única de verdad (src/lib/pgn/classifications.ts)
+const CLASSIFICATION_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "", label: "Sin clasificar" },
-  { value: "brilliant", label: "Brillante" },
-  { value: "great", label: "Gran jugada" },
-  { value: "best", label: "Mejor" },
-  { value: "excellent", label: "Excelente" },
-  { value: "good", label: "Buena" },
-  { value: "book", label: "De libro" },
-  { value: "inaccuracy", label: "Imprecisión" },
-  { value: "mistake", label: "Error" },
-  { value: "miss", label: "Fallo" },
-  { value: "blunder", label: "Error garrafal" },
+  ...CLASSIFICATION_KEYS.map((key) => ({ value: key, label: CLASSIFICATIONS[key].label })),
 ]
 
 export function GameEditForm({
@@ -235,9 +229,14 @@ export function GameEditForm({
                     return (
                       <tr key={m.ply} className={changed ? "bg-accentdim" : undefined}>
                         <td className="border-t border-line px-3 py-1.5 font-mono text-tx1">{m.label}</td>
-                        <td className="border-t border-line px-3 py-1.5 text-tx2">
-                          {CLASSIFICATION_OPTIONS.find((o) => o.value === (m.classification ?? ""))?.label ?? "Sin clasificar"}
-                          {m.evalText ? <span className="ml-2 font-mono text-[11.5px] text-tx3">{m.evalText}</span> : null}
+                        <td className="border-t border-line px-3 py-1.5">
+                          <span className="flex items-center gap-1.5 text-tx2">
+                            {m.classification ? (
+                              <ClassificationBadge classification={m.classification as ClassificationKey} size="sm" />
+                            ) : null}
+                            {CLASSIFICATION_OPTIONS.find((o) => o.value === (m.classification ?? ""))?.label ?? "Sin clasificar"}
+                            {m.evalText ? <span className="ml-2 font-mono text-[11.5px] text-tx3">{m.evalText}</span> : null}
+                          </span>
                         </td>
                         <td className="border-t border-line px-3 py-1.5">
                           <select

@@ -62,6 +62,17 @@ function buildNotableRows(gameId: number, moves: ParsedMove[]) {
     }))
 }
 
+/** Serializa `Game.moves` con el formato histórico (compatibilidad con lectores). */
+function serializeMoves(parsed: ParsedGame): string {
+  return JSON.stringify({
+    moves: parsed.moves,
+    initialFen: parsed.initialFen ?? null,
+    result: parsed.result,
+    warnings: parsed.warnings,
+    errors: parsed.errors,
+  })
+}
+
 /**
  * Almacena una partida parseada. La creación de la partida, el enlace con el
  * enfrentamiento, las jugadas destacadas y el marcado como final de torneo se
@@ -124,13 +135,7 @@ export async function storeGame(input: StoreGameInput): Promise<StoreGameResult>
           openingName: headers['Opening'] || null,
           pgnOriginal: rawPgn,
           pgnHash: hash,
-          moves: JSON.stringify({
-            moves: parsed.moves,
-            initialFen: parsed.initialFen ?? null,
-            result: parsed.result,
-            warnings: parsed.warnings,
-            errors: parsed.errors,
-          }),
+          moves: serializeMoves(parsed),
           headers: JSON.stringify(headers),
           plyCount: parsed.moves.length,
           hasEvals: parsed.moves.some((m) => m.evalText),
@@ -204,6 +209,32 @@ export async function reparseGame(gameId: number, newPgn?: string): Promise<{ ok
     return { ok: false, error: `El PGN tiene errores y no se puede guardar: ${g.errors.join(' · ')}` }
   }
 
+  // Conservar las clasificaciones registradas MANUALMENTE en la partida
+  // actual (correcciones del administrador): se reaplican sobre el nuevo
+  // análisis si la media-jugada coincide (mismo ply y mismo SAN). Así la
+  // sustitución de PGN no borra el trabajo manual.
+  let oldMoves: ParsedMove[] = []
+  try {
+    oldMoves = (JSON.parse(game.moves) as { moves: ParsedMove[] }).moves ?? []
+  } catch {
+    oldMoves = []
+  }
+  const manual = new Map<number, { classification: ClassificationKey; san: string }>()
+  for (const m of oldMoves) {
+    if (m.classification && m.classificationSource === 'manual') {
+      manual.set(m.ply, { classification: m.classification, san: m.san })
+    }
+  }
+  if (manual.size > 0) {
+    for (const m of g.moves) {
+      const keep = manual.get(m.ply)
+      if (keep && keep.san === m.san) {
+        m.classification = keep.classification
+        m.classificationSource = 'manual'
+      }
+    }
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       await tx.game.update({
@@ -223,12 +254,9 @@ export async function reparseGame(gameId: number, newPgn?: string): Promise<{ ok
           openingName: g.headers['Opening'] || null,
           pgnOriginal: pgn,
           pgnHash: hash,
-          moves: JSON.stringify({
+          moves: serializeMoves({
+            ...g,
             moves: g.moves,
-            initialFen: g.initialFen ?? null,
-            result: g.result,
-            warnings: g.warnings,
-            errors: g.errors,
           }),
           headers: JSON.stringify(g.headers),
           plyCount: g.moves.length,
@@ -252,6 +280,8 @@ export async function reparseGame(gameId: number, newPgn?: string): Promise<{ ok
  * Actualiza la clasificación manual de una media-jugada (corrección admin).
  * Solo admite las 10 claves válidas o null (eliminar la clasificación).
  * La actualización del JSON de movimientos y de su fila NotableMove es atómica.
+ * El valor manual queda marcado con classificationSource='manual' para que
+ * una nueva importación/sustitución de PGN pueda conservarlo.
  */
 export async function setMoveClassification(
   gameId: number,
@@ -268,6 +298,11 @@ export async function setMoveClassification(
   const idx = data.moves.findIndex((m) => m.ply === ply)
   if (idx === -1) return { ok: false, error: `No existe la media-jugada ${ply}.` }
   data.moves[idx].classification = (classification ?? undefined) as ClassificationKey | undefined
+  if (classification) {
+    data.moves[idx].classificationSource = 'manual'
+  } else {
+    delete data.moves[idx].classificationSource
+  }
 
   const m = data.moves[idx]
   try {
@@ -298,6 +333,35 @@ export async function setMoveClassification(
   } catch (e) {
     console.error('setMoveClassification: transacción revertida', e)
     return { ok: false, error: 'No se pudo actualizar la clasificación; la operación se ha revertido.' }
+  }
+}
+
+/**
+ * Sincroniza las filas NotableMove de una partida con el estado ACTUAL de
+ * su JSON `Game.moves` (una fila por media-jugada clasificada). Se usa tras
+ * re-analizar partidas almacenadas (p. ej. al mejorar el lector de PGN) y
+ * garantiza que la tabla derivada nunca diverja del JSON de movimientos.
+ * Devuelve el número de filas resultantes.
+ */
+export async function syncNotableMoves(gameId: number): Promise<{ ok: boolean; count?: number; error?: string }> {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) return { ok: false, error: 'Partida no encontrada.' }
+  let moves: ParsedMove[] = []
+  try {
+    moves = (JSON.parse(game.moves) as { moves: ParsedMove[] }).moves ?? []
+  } catch {
+    return { ok: false, error: 'El JSON de movimientos de la partida está dañado.' }
+  }
+  const rows = buildNotableRows(gameId, moves)
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.notableMove.deleteMany({ where: { gameId } })
+      if (rows.length > 0) await tx.notableMove.createMany({ data: rows })
+    })
+    return { ok: true, count: rows.length }
+  } catch (e) {
+    console.error('syncNotableMoves: transacción revertida', e)
+    return { ok: false, error: 'No se pudo sincronizar; la operación se ha revertido.' }
   }
 }
 

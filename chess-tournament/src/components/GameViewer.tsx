@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./chess/Board";
+import { ClassificationBadge } from "./chess/ClassificationBadge";
 import {
   CLASSIFICATIONS,
   annotationGlyph,
@@ -334,9 +335,14 @@ export function GameViewer({
               )}
             </p>
             {clsMeta ? (
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: clsMeta.color }}>
-                <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: clsMeta.color }} />
-                {clsMeta.label}
+              <span
+                className="inline-flex items-center gap-2"
+                title={`${clsMeta.label} — ${clsMeta.description}`}
+              >
+                <ClassificationBadge classification={current!.classification as ClassificationKey} size="md" withTitle={false} />
+                <span className="text-[12.5px] font-semibold" style={{ color: clsMeta.color }}>
+                  {clsMeta.label}
+                </span>
               </span>
             ) : current ? (
               <span className="text-[12.5px] text-tx3">Sin clasificar</span>
@@ -390,11 +396,7 @@ export function GameViewer({
                         }`}
                       >
                         {row.white.classification ? (
-                          <span
-                            aria-hidden="true"
-                            className="h-[6.5px] w-[6.5px] shrink-0 rounded-full"
-                            style={{ backgroundColor: CLASSIFICATIONS[row.white.classification as ClassificationKey].color }}
-                          />
+                          <ClassificationBadge classification={row.white.classification} size="sm" />
                         ) : null}
                         <span className="truncate">{row.white.san}</span>
                         {row.whiteGlyph ? <span className="shrink-0 text-tx2">{row.whiteGlyph}</span> : null}
@@ -415,11 +417,7 @@ export function GameViewer({
                         }`}
                       >
                         {row.black.classification ? (
-                          <span
-                            aria-hidden="true"
-                            className="h-[6.5px] w-[6.5px] shrink-0 rounded-full"
-                            style={{ backgroundColor: CLASSIFICATIONS[row.black.classification as ClassificationKey].color }}
-                          />
+                          <ClassificationBadge classification={row.black.classification} size="sm" />
                         ) : null}
                         <span className="truncate">{row.black.san}</span>
                         {row.blackGlyph ? <span className="shrink-0 text-tx2">{row.blackGlyph}</span> : null}
@@ -457,7 +455,7 @@ function MoveLegend({ moves }: { moves: ParsedMove[] }) {
           const meta = CLASSIFICATIONS[key as ClassificationKey]
           return (
             <span key={key} className="inline-flex items-center gap-1.5 text-[12px] text-tx2">
-              <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: meta.color }} />
+              <ClassificationBadge classification={key as ClassificationKey} size="sm" />
               {meta.label}
               <span className="font-mono text-[11px] text-tx3">{count}</span>
             </span>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Board } from "@/components/chess/Board";
+import { ClassificationBadge } from "@/components/chess/ClassificationBadge";
 import { CLASSIFICATIONS, type ClassificationKey } from "@/lib/pgn/classifications";
 import { cleanComment, formatDate } from "@/lib/format";
 import { DemoBadge } from "@/components/ui";
@@ -56,13 +57,17 @@ export function NotableMoveCard({
       </Link>
       <div className="p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 font-mono text-[14px] font-semibold text-tx1">
-            <span className="text-tx3">{move.moveNumber}</span>
-            {move.color === "black" ? "…" : "."} {move.san}
-            {move.evalText ? <span className="ml-2 text-[11.5px] font-normal text-tx3">{move.evalText}</span> : null}
+          <p className="flex min-w-0 items-center gap-1.5 font-mono text-[14px] font-semibold text-tx1">
+            <ClassificationBadge classification={move.classification as ClassificationKey} size="sm" />
+            <span className="min-w-0 truncate">
+              <span className="text-tx3">{move.moveNumber}</span>
+              {move.color === "black" ? "…" : "."} {move.san}
+              {move.evalText ? <span className="ml-2 text-[11.5px] font-normal text-tx3">{move.evalText}</span> : null}
+            </span>
           </p>
           <span
             className="shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold"
+            title={`${meta.label} — ${meta.description}`}
             style={{ backgroundColor: `${meta.color}1E`, color: meta.color }}
           >
             {meta.label}

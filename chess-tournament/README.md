@@ -150,20 +150,30 @@ divisiones y eliminar de una sola vez todos los datos de demostración.
 
 ## Formatos de anotación compatibles
 
-El lector reconoce (comprobado con 53 pruebas automatizadas, `npm run test:parser`):
+La web distingue DOS sistemas independientes que coexisten sin confundirse:
 
-| Formato                    | Ejemplo                                     | Clasificación resultante |
-| -------------------------- | ------------------------------------------- | ------------------------ |
-| Comentario ES              | `{Brillante}`, `{Gran jugada}`, `{Imprecisión: …}` | la indicada |
-| Comentario EN              | `{Brilliant!}`, `{Best move.}`, `{Blunder.}` | la indicada |
-| Glifo pegado al SAN        | `Nxb5!!`, `Bg4?!`, `Nf6??`, `Qb3!`, `e5?`   | !!→Brillante, ?!→Imprecisión, ??→Garrafal… |
-| NAG numérico               | `$1`(!), `$2`(?), `$3`(!!), `$4`(??), `$5`(!?), `$6`(?!) | equivalente al glifo |
-| Evaluación lichess y derivados | `{[%eval 0.35]}`, `{[%eval -2.4]}`, `{[%eval #3]}` | valor mostrado en la barra y el panel |
+**A) Anotaciones tradicionales del PGN** — se muestran como **símbolo de texto** junto a la jugada, en la lista y en el panel. Nunca generan clasificaciones:
 
-Prioridad: comentario explícito > NAG > glifo. Si una jugada no tiene nada,
-permanece **«sin clasificar»**. Las variantes `( … )` se conservan en crudo y
-pueden consultarse en el reproductor (desplegable «Variante»). El PGN original
-se guarda íntegro en `Game.pgnOriginal`.
+| Formato       | Ejemplo              | Símbolo mostrado |
+| ------------- | -------------------- | ---------------- |
+| Glifo pegado al SAN | `Nxb5!!`, `Bg4?!` | el propio glifo (`!!`, `?!`, …) |
+| NAG numérico   | `$1`(!) `$2`(?) `$3`(!!) `$4`(??) `$5`(!?) `$6`(?!) | el equivalente (`!`, `?`, …) |
+
+**B) Clasificaciones de jugada (estilo Chess.com)** — se muestran como **insignia de color** con símbolo propio (14 px) junto a la jugada, con explicación al pasar el cursor. Solo se obtienen de fuentes reales; nunca se calculan ni se inventan:
+
+| Fuente                          | Ejemplo                                       | Clasificación resultante |
+| ------------------------------- | --------------------------------------------- | ------------------------ |
+| Directiva explícita             | `{[%classification blunder]}` (español o inglés) | la indicada |
+| Comentario ES                   | `{Brillante}`, `{Gran jugada}`, `{Imprecisión: …}` | la indicada |
+| Comentario EN                   | `{Brilliant!}`, `{Best move.}`, `{Blunder.}` | la indicada |
+| Etiqueta como comentario completo | `{Mejor}`, `{Book}`, `{La mejor}` | la indicada |
+| Valor ya almacenado en la BD     | corrección manual del administrador           | la almacenada |
+
+Prioridad dentro de un comentario: directiva > etiqueta completa > palabra clave.
+Si una media-jugada no tiene ninguna de esas fuentes, permanece **«sin clasificar»**
+(sin insignia): un `?!` es una anotación, no una «Imprecisión» inventada. Las
+variantes `( … )` se conservan en crudo y pueden consultarse en el reproductor
+(desplegable «Variante»). El PGN original se guarda íntegro en `Game.pgnOriginal`.
 
 > **Nota**: si la herramienta de análisis de la comunidad exporta un formato de
 > anotación distinto, el paso de diagnóstico de la importación lo hará visible
@@ -182,8 +192,8 @@ sin sembrarlo.
 ## Pruebas
 
 ```bash
-npm run test:parser     # 53 pruebas del parser PGN (formatos, límites, errores)
-npm run test:import     # 21 pruebas de importación/sustitución/clasificación (BD temporal)
+npm run test:parser     # 109 pruebas del parser PGN (formatos, asociación, límites, errores)
+npm run test:import     # 41 pruebas de importación/clasificación/sustitución (BD temporal)
 npm run test:ratelimit  # 9 pruebas del límite de intentos de login (BD temporal)
 npm run lint            # ESLint (0 errores, 0 avisos)
 npm run build           # build de producción con verificación de tipos

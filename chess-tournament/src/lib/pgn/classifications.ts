@@ -1,9 +1,29 @@
 // ---------------------------------------------------------------------------
 // Sistema de clasificación de jugadas
 //
-// Las clasificaciones NUNCA se calculan en esta web: se leen de las
-// anotaciones ya presentes en los PGN (NAG, glifos o comentarios).
-// Si un movimiento no tiene anotación, permanece "sin clasificar".
+// En esta web hay DOS sistemas independientes que coexisten sin
+// confundirse (decisión de especificación, apartado «anotaciones»):
+//
+//  A) ANOTACIONES TRADICIONALES (PGN): glifos pegados al SAN ("Nf3!?"),
+//     NAG numéricos $1–$6 y su equivalente en símbolo. Se muestran como
+//     TEXTO ("!", "?", "!!", "??", "!?", "?!") junto a la jugada, en la
+//     lista y en el panel. Nunca generan clasificaciones.
+//     → ver `annotationGlyph()`.
+//
+//  B) CLASIFICACIONES DE JUGADA (estilo Chess.com): brillante, gran
+//     jugada, mejor, excelente, buena, de libro, imprecisión, error,
+//     fallo y error garrafal. Se muestran como INSIGNIA de color junto a
+//     la jugada. Se obtienen SOLO de fuentes reales:
+//       1. Directiva explícita del PGN: `[%classification blunder]`.
+//       2. Palabras/etiquetas del comentario del PGN («Brillante»,
+//          «Best move.», «Imprecisión: …»).
+//       3. Valor ya almacenado en la base de datos (importación previa)
+//          o registrado manualmente por el administrador.
+//     Si una media-jugada no tiene ninguna de esas fuentes, permanece
+//     «sin clasificar». NUNCA se calculan ni se inventan (sin motores).
+//
+// Las clasificaciones NUNCA se derivan de las anotaciones tradicionales
+// (A): un «?!» es una anotación, no una «Imprecisión» de Chess.com.
 // ---------------------------------------------------------------------------
 
 export const CLASSIFICATION_KEYS = [
@@ -21,25 +41,70 @@ export const CLASSIFICATION_KEYS = [
 
 export type ClassificationKey = (typeof CLASSIFICATION_KEYS)[number]
 
+/** Dibujo que lleva la insignia dentro: texto ("!!"), icono SVG o nada. */
+export type BadgeMark = { kind: 'text'; text: string } | { kind: 'icon'; icon: 'check' | 'cross' | 'book' } | { kind: 'none' }
+
 export interface ClassificationMeta {
   key: ClassificationKey
   label: string // etiqueta en español (idioma de la interfaz)
   order: number // orden de severidad/valor
-  color: string // color del indicador (discreto)
+  color: string // color de la insignia (discreto)
   kind: 'positive' | 'neutral' | 'negative' | 'outstanding'
+  mark: BadgeMark // contenido de la insignia
+  description: string // explicación breve (tooltip / texto alternativo)
 }
 
 export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
-  brilliant: { key: 'brilliant', label: 'Brillante', order: 0, color: '#26C6DA', kind: 'outstanding' },
-  great: { key: 'great', label: 'Gran jugada', order: 1, color: '#5C7CFA', kind: 'outstanding' },
-  best: { key: 'best', label: 'Mejor', order: 2, color: '#66BB6A', kind: 'positive' },
-  excellent: { key: 'excellent', label: 'Excelente', order: 3, color: '#8BC34A', kind: 'positive' },
-  good: { key: 'good', label: 'Buena', order: 4, color: '#AED581', kind: 'positive' },
-  book: { key: 'book', label: 'De libro', order: 5, color: '#A1887F', kind: 'neutral' },
-  inaccuracy: { key: 'inaccuracy', label: 'Imprecisión', order: 6, color: '#D9B44A', kind: 'negative' },
-  mistake: { key: 'mistake', label: 'Error', order: 7, color: '#E8873B', kind: 'negative' },
-  miss: { key: 'miss', label: 'Fallo', order: 8, color: '#EF6C57', kind: 'negative' },
-  blunder: { key: 'blunder', label: 'Error garrafal', order: 9, color: '#E5484D', kind: 'negative' },
+  brilliant: {
+    key: 'brilliant', label: 'Brillante', order: 0, color: '#26C6DA', kind: 'outstanding',
+    mark: { kind: 'text', text: '!!' },
+    description: 'Jugada excepcional, difícil de encontrar para la mayoría.',
+  },
+  great: {
+    key: 'great', label: 'Gran jugada', order: 1, color: '#5C7CFA', kind: 'outstanding',
+    mark: { kind: 'text', text: '!' },
+    description: 'La única jugada que mantiene la posición; el resto pierde.',
+  },
+  best: {
+    key: 'best', label: 'Mejor', order: 2, color: '#66BB6A', kind: 'positive',
+    mark: { kind: 'text', text: '!' },
+    description: 'La mejor jugada según la anotación del PGN.',
+  },
+  excellent: {
+    key: 'excellent', label: 'Excelente', order: 3, color: '#8BC34A', kind: 'positive',
+    mark: { kind: 'icon', icon: 'check' },
+    description: 'Muy buena jugada, aunque no la única posible.',
+  },
+  good: {
+    key: 'good', label: 'Buena', order: 4, color: '#AED581', kind: 'positive',
+    mark: { kind: 'none' },
+    description: 'Jugada correcta y fácil de encontrar.',
+  },
+  book: {
+    key: 'book', label: 'De libro', order: 5, color: '#A1887F', kind: 'neutral',
+    mark: { kind: 'icon', icon: 'book' },
+    description: 'Jugada teórica de apertura.',
+  },
+  inaccuracy: {
+    key: 'inaccuracy', label: 'Imprecisión', order: 6, color: '#D9B44A', kind: 'negative',
+    mark: { kind: 'text', text: '?!' },
+    description: 'Entrega parte de la ventaja.',
+  },
+  mistake: {
+    key: 'mistake', label: 'Error', order: 7, color: '#E8873B', kind: 'negative',
+    mark: { kind: 'text', text: '?' },
+    description: 'Entrega una ventaja clara.',
+  },
+  miss: {
+    key: 'miss', label: 'Fallo', order: 8, color: '#EF6C57', kind: 'negative',
+    mark: { kind: 'icon', icon: 'cross' },
+    description: 'Había algo mucho mejor.',
+  },
+  blunder: {
+    key: 'blunder', label: 'Error garrafal', order: 9, color: '#E5484D', kind: 'negative',
+    mark: { kind: 'text', text: '??' },
+    description: 'Entrega una ventaja decisiva.',
+  },
 }
 
 /** Claves consideradas "errores determinantes" (apartado 4.3 B). */
@@ -49,13 +114,34 @@ export const ERROR_CLASSIFICATIONS: ClassificationKey[] = ['inaccuracy', 'mistak
 export const BRILLIANT_CLASSIFICATIONS: ClassificationKey[] = ['brilliant']
 
 // ---------------------------------------------------------------------------
-// Detección de clasificación a partir de anotaciones PGN
+// Detección de clasificación a partir del comentario del PGN (sistema B)
 // ---------------------------------------------------------------------------
 
 /**
- * Mapa de palabras clave (español e inglés) → clasificación.
- * Se buscan en el texto de los comentarios. El orden de comprobación
- * importa: "error garrafal" debe prevalecer sobre "error".
+ * Directiva explícita `[%classification clave]` (inglés o español).
+ * Es la fuente más fiable: la escribió una persona o una herramienta que
+ * conocía la clasificación exacta de la jugada.
+ */
+const CLASSIFICATION_DIRECTIVE_RE = /\[%\s*classifications?\s*:?\s*([a-záéíóúñ]+)\s*\]/i
+
+/** Claves admitidas en la directiva, con sus equivalentes en español. */
+const DIRECTIVE_ALIASES: Record<string, ClassificationKey> = {
+  brilliant: 'brilliant', brillante: 'brilliant',
+  great: 'great',
+  best: 'best', mejor: 'best',
+  excellent: 'excellent', excelente: 'excellent',
+  good: 'good', buena: 'good',
+  book: 'book', libro: 'book',
+  inaccuracy: 'inaccuracy', imprecision: 'inaccuracy', imprecisión: 'inaccuracy',
+  mistake: 'mistake', error: 'mistake',
+  miss: 'miss', fallo: 'miss',
+  blunder: 'blunder', garrafal: 'blunder',
+}
+
+/**
+ * Mapa de palabras clave (español e inglés) → clasificación, para
+ * comentarios. El orden de comprobación importa: "error garrafal" debe
+ * prevalecer sobre "error".
  */
 const COMMENT_KEYWORDS: Array<{ pattern: RegExp; classification: ClassificationKey }> = [
   // — Las más específicas primero —
@@ -85,71 +171,74 @@ const COMMENT_KEYWORDS: Array<{ pattern: RegExp; classification: ClassificationK
 ]
 
 /**
- * Mapa NAG numérico → clasificación (PGN estándar: 209 NAGs definidos).
- * Solo se traducen los NAGs de calidad de jugada; los posicionales se ignoran.
+ * Etiquetas de UNA palabra (o dos) que, si constituyen el comentario
+ * COMPLETO (sin nada más), clasifican la jugada. Permite leer comentarios
+ * breves reales como {Mejor}, {Best.} o {Book} sin producir falsos
+ * positivos en comentarios largos de prosa.
  */
-const NAG_CLASSIFICATIONS: Record<number, ClassificationKey> = {
-  1: 'good', // !
-  2: 'mistake', // ?
-  3: 'brilliant', // !!
-  4: 'blunder', // ??
-  5: 'excellent', // !? (jugada interesante)
-  6: 'inaccuracy', // ?! (jugada dudosa)
+const FULL_COMMENT_LABELS: Record<string, ClassificationKey> = {
+  brillante: 'brilliant', brilliant: 'brilliant',
+  'gran jugada': 'great', great: 'great',
+  mejor: 'best', best: 'best', 'la mejor': 'best',
+  excelente: 'excellent', excellent: 'excellent',
+  buena: 'good', good: 'good', 'buena jugada': 'good',
+  libro: 'book', book: 'book', 'de libro': 'book',
+  imprecisión: 'inaccuracy', inaccuracy: 'inaccuracy',
+  error: 'mistake', mistake: 'mistake',
+  fallo: 'miss', miss: 'miss',
+  'error garrafal': 'blunder', garrafal: 'blunder', blunder: 'blunder',
 }
 
-/** Glifos que pueden ir pegados al SAN (p. ej. "e4!?"). */
-const SAN_GLYPHS = ['!!', '??', '!?', '?!', '!', '?'] as const
-
-export interface AnnotationSource {
-  source: 'comment' | 'nag' | 'glyph'
-}
+export type ClassificationSource = 'directive' | 'comment' | 'manual'
 
 /**
- * Determina la clasificación de un movimiento a partir de sus anotaciones.
- * Prioridad: comentario explícito > NAG > glifo. Devuelve null si no hay
- * nada reconocible (movimiento sin clasificar).
+ * Determina la clasificación de una media-jugada a partir de su comentario.
+ * Prioridad: directiva `[%classification …]` > etiqueta completa (p. ej.
+ * «{Mejor}») > palabra clave en el texto. Devuelve null si el comentario
+ * no contiene ninguna clasificación reconocible.
+ *
+ * IMPORTANTE: las anotaciones tradicionales (NAG $1–$6 y glifos !? ??)
+ * NO se aceptan aquí; pertenecen al sistema A y se muestran como símbolo
+ * de texto con `annotationGlyph()`.
  */
-export function detectClassification(input: {
-  comment?: string
-  nags?: number[]
-  sanGlyph?: string
-}): { classification: ClassificationKey; source: AnnotationSource['source'] } | null {
-  // 1) Comentarios con palabras clave (formato más explícito, tiene prioridad)
-  if (input.comment) {
-    // Se eliminan las directivas [%...] para no confundir "eval" con texto.
-    const visibleText = input.comment.replace(/\[%[^\]]*\]/g, ' ')
-    for (const kw of COMMENT_KEYWORDS) {
-      if (kw.pattern.test(visibleText)) {
-        return { classification: kw.classification, source: 'comment' }
-      }
-    }
+export function detectClassification(input: { comment?: string }): { classification: ClassificationKey; source: ClassificationSource } | null {
+  if (!input.comment) return null
+  // Se eliminan el resto de directivas [%...] para no confundir "eval"
+  // u otros datos con texto de clasificación.
+  const visibleText = input.comment.replace(/\[%[^\]]*\]/g, ' ')
+
+  // 1) Directiva explícita (máxima prioridad; no depende del idioma visible)
+  const directive = input.comment.match(CLASSIFICATION_DIRECTIVE_RE)
+  if (directive) {
+    const key = DIRECTIVE_ALIASES[directive[1].toLowerCase()]
+    if (key) return { classification: key, source: 'directive' }
   }
-  // 2) NAG numérico ($3, $4, …)
-  if (input.nags && input.nags.length > 0) {
-    for (const nag of input.nags) {
-      const cls = NAG_CLASSIFICATIONS[nag]
-      if (cls) return { classification: cls, source: 'nag' }
-    }
+
+  // 2) Etiqueta que constituye el comentario completo («{Mejor}», «{Best.}»)
+  const normalized = visibleText
+    .toLowerCase()
+    .replace(/[¡!¿?.,;:«»"'()…]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (normalized && FULL_COMMENT_LABELS[normalized]) {
+    return { classification: FULL_COMMENT_LABELS[normalized], source: 'comment' }
   }
-  // 3) Glifo pegado al SAN
-  if (input.sanGlyph) {
-    switch (input.sanGlyph) {
-      case '!!':
-        return { classification: 'brilliant', source: 'glyph' }
-      case '??':
-        return { classification: 'blunder', source: 'glyph' }
-      case '!?':
-        return { classification: 'excellent', source: 'glyph' }
-      case '?!':
-        return { classification: 'inaccuracy', source: 'glyph' }
-      case '!':
-        return { classification: 'good', source: 'glyph' }
-      case '?':
-        return { classification: 'mistake', source: 'glyph' }
+
+  // 3) Palabra clave dentro de un comentario más largo
+  for (const kw of COMMENT_KEYWORDS) {
+    if (kw.pattern.test(visibleText)) {
+      return { classification: kw.classification, source: 'comment' }
     }
   }
   return null
 }
+
+// ---------------------------------------------------------------------------
+// Sistema A: anotaciones tradicionales (siempre como símbolo de texto)
+// ---------------------------------------------------------------------------
+
+/** Glifos que pueden ir pegados al SAN (p. ej. "e4!?"). */
+const SAN_GLYPHS = ['!!', '??', '!?', '?!', '!', '?'] as const
 
 /** Extrae el glifo de un token SAN (p. ej. "Nf3!?" → { san: "Nf3", glyph: "!?" }). */
 export function splitSanGlyph(token: string): { san: string; glyph?: string } {
@@ -161,15 +250,9 @@ export function splitSanGlyph(token: string): { san: string; glyph?: string } {
   return { san: token }
 }
 
-// ---------------------------------------------------------------------------
-// Símbolos de anotación para la interfaz
-// ---------------------------------------------------------------------------
-
 /**
  * Equivalencia NAG ↔ símbolo habitual (estándar PGN, NAGs de calidad de
  * jugada): $1 "!", $2 "?", $3 "!!", $4 "??", $5 "!?", $6 "?!".
- * Coincide con NAG_CLASSIFICATIONS: ambas tablas describen la misma
- * anotación, una como clasificación y otra como símbolo.
  */
 const NAG_GLYPHS: Record<number, string> = {
   1: '!',
@@ -181,10 +264,10 @@ const NAG_GLYPHS: Record<number, string> = {
 }
 
 /**
- * Símbolo de anotación visible de una media-jugada: el glifo pegado al SAN
- * ("Nf3!?") o, en su defecto, el equivalente del primer NAG de calidad
- * ($1–$6) presente en el PGN. No inventa símbolos: si la jugada no tiene
- * ninguna de esas anotaciones, devuelve undefined.
+ * Símbolo de anotación visible de una media-jugada (sistema A): el glifo
+ * pegado al SAN ("Nf3!?") o, en su defecto, el equivalente del primer NAG
+ * de calidad ($1–$6) presente en el PGN. No inventa símbolos: si la jugada
+ * no tiene ninguna de esas anotaciones, devuelve undefined.
  */
 export function annotationGlyph(move: { sanGlyph?: string; nags?: number[] }): string | undefined {
   if (move.sanGlyph) return move.sanGlyph
@@ -195,4 +278,9 @@ export function annotationGlyph(move: { sanGlyph?: string; nags?: number[] }): s
     }
   }
   return undefined
+}
+
+/** NAGs de calidad de jugada ($1–$6); el resto son posicionales. */
+export function isQualityNag(nag: number): boolean {
+  return nag >= 1 && nag <= 6
 }

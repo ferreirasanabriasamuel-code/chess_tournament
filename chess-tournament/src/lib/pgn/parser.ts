@@ -5,10 +5,15 @@
 //  - Conservar el PGN original (se guarda aparte, nunca se modifica).
 //  - Leer encabezados, movimientos, comentarios, NAG, evaluaciones y
 //    variantes de la línea principal.
-//  - Reconocer las clasificaciones presentes en las anotaciones (NAG,
-//    glifos y comentarios en español/inglés) SIN inventar nada.
+//  - Distinguir DOS sistemas de anotación, sin confundirlos:
+//      A) Anotaciones tradicionales (glifos ! ? !! ?? !? ?! y NAG $1–$6):
+//         se conservan en la jugada (sanGlyph, nags) y se muestran como
+//         símbolo de texto. NUNCA generan clasificaciones.
+//      B) Clasificaciones de jugada (brillante … error garrafal): se leen
+//         SOLO de comentarios/directivas explícitas del PGN o de valores
+//         ya almacenados en la base de datos. Nada se inventa.
 //  - Tolerar formatos reales de herramientas de análisis (lichess
-//    [%eval …], chess.com, anotadores clásicos con !? ?! …).
+//    [%eval …], directivas [%classification …], anotadores clásicos).
 //  - Dividir archivos multi-partida sin perder la separación.
 //  - Nunca descartar comentarios: se almacenan en crudo.
 //
@@ -23,7 +28,12 @@
 
 import { Chess } from 'chess.js'
 import { createHash } from 'node:crypto'
-import { detectClassification, splitSanGlyph, type ClassificationKey } from './classifications'
+import {
+  detectClassification,
+  splitSanGlyph,
+  type ClassificationKey,
+  type ClassificationSource,
+} from './classifications'
 
 export interface ParsedMove {
   ply: number // 1-based (1 = primera media-jugada)
@@ -35,11 +45,11 @@ export interface ParsedMove {
   to: string // casilla de destino (p. ej. "e4")
   fenBefore: string
   fenAfter: string
-  nags: number[] // NAGs numéricos tal cual
+  nags: number[] // NAGs numéricos tal cual (anotaciones tradicionales, sistema A)
   comment?: string // comentario completo en crudo (incluye directivas)
   evalText?: string // "+0.35" | "-1.20" | "#3" | "#-2"
-  classification?: ClassificationKey
-  classificationSource?: 'comment' | 'nag' | 'glyph'
+  classification?: ClassificationKey // solo de fuentes reales (sistema B)
+  classificationSource?: ClassificationSource // 'directive' | 'comment' | 'manual'
   variations: string[] // texto crudo de variantes "( … )", conservado
   isCheck: boolean
   isMate: boolean
@@ -313,10 +323,12 @@ export function parsePgnGame(block: RawGameBlock): ParsedGame {
     if (!last) return false
     last.comment = last.comment ? `${last.comment} ${text}` : text
     if (!last.evalText) last.evalText = extractEval(text)
-    const det = detectClassification({ comment: last.comment, nags: last.nags, sanGlyph: last.sanGlyph })
-    if (det) {
-      last.classification = det.classification
-      last.classificationSource = det.source
+    if (!last.classification) {
+      const det = detectClassification({ comment: last.comment })
+      if (det) {
+        last.classification = det.classification
+        last.classificationSource = det.source
+      }
     }
     return true
   }
@@ -342,13 +354,9 @@ export function parsePgnGame(block: RawGameBlock): ParsedGame {
       }
       case 'nag': {
         if (moves.length > 0 && lastWasMoveLike) {
-          const last = moves[moves.length - 1]
-          last.nags.push(token.value)
-          const det = detectClassification({ comment: last.comment, nags: last.nags, sanGlyph: last.sanGlyph })
-          if (det) {
-            last.classification = det.classification
-            last.classificationSource = det.source
-          }
+          // Anotación tradicional (sistema A): se conserva para mostrarla
+          // como símbolo. NO genera clasificación (sistema B).
+          moves[moves.length - 1].nags.push(token.value)
         }
         // NAG antes de la primera jugada: caso raro, se ignora como anotación
         break
@@ -380,17 +388,10 @@ export function parsePgnGame(block: RawGameBlock): ParsedGame {
         // convención PGN que el NAG, se asocia a la jugada anterior en vez
         // de tratarlo como movimiento ilegal (hacia fallar toda la partida).
         if (moves.length > 0 && lastWasMoveLike && /^[!?]{1,2}$/.test(token.text)) {
+          // Anotación tradicional suelta (sistema A): se conserva para
+          // mostrarla como símbolo. NO genera clasificación (sistema B).
           const last = moves[moves.length - 1]
-          if (!last.sanGlyph) {
-            last.sanGlyph = token.text
-            if (!last.classification) {
-              const det = detectClassification({ comment: last.comment, nags: last.nags, sanGlyph: last.sanGlyph })
-              if (det) {
-                last.classification = det.classification
-                last.classificationSource = det.source
-              }
-            }
-          }
+          if (!last.sanGlyph) last.sanGlyph = token.text
           break
         }
         const { san, glyph } = cleanSan(token.text)
@@ -431,7 +432,7 @@ export function parsePgnGame(block: RawGameBlock): ParsedGame {
         const comment = pendingComment
         pendingComment = undefined
         const evalText = comment ? extractEval(comment) : undefined
-        const det = detectClassification({ comment, nags: [], sanGlyph: glyph })
+        const det = detectClassification({ comment })
         const lastVerbose = chess.history({ verbose: true }).slice(-1)[0]
         moves.push({
           ply,

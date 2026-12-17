@@ -10,7 +10,7 @@
 
 import { PrismaClient } from '@prisma/client'
 import { parsePgn, pgnHash, type ParsedMove } from '../src/lib/pgn/parser'
-import { storeGame, reparseGame, setMoveClassification } from '../src/lib/import'
+import { storeGame, reparseGame, setMoveClassification, syncNotableMoves } from '../src/lib/import'
 
 const url = process.env.DATABASE_URL ?? ''
 if (!url.includes('test-import')) {
@@ -155,6 +155,85 @@ async function main() {
 
   const r12 = await setMoveClassification(idA, 999, 'blunder')
   check('media-jugada inexistente se rechaza', !r12.ok)
+
+  // --- Escenarios de clasificación de jugadas (flujo completo) ---
+  console.log('\n=== Clasificaciones: almacenamiento, asociación y no invención ===')
+
+  // PGN con clasificaciones por comentario + anotaciones tradicionales
+  const PGN_CLS = `[Event "Prueba CLS"]
+[White "W"]
+[Black "B"]
+[Result "1-0"]
+
+1. e4 {Brillante} e5?! {Imprecisión temprana} 2. Nf3 {Best move} Nc6?? {Blunder. El caballo estaba clavado} 3. Bb5 a6 4. Ba4 Nf6 1-0`
+  const rCls = await storeGame({ parsed: parsePgn(PGN_CLS)[0], rawPgn: PGN_CLS })
+  check('partida con clasificaciones se guarda', rCls.ok, rCls.error)
+  const idCls = rCls.gameId!
+  const nmCls = await prisma.notableMove.findMany({ where: { gameId: idCls }, orderBy: { ply: 'asc' } })
+  check('4 filas NotableMove (una por media-jugada clasificada)', nmCls.length === 4, `got ${nmCls.length}`)
+  check(
+    'asociación exacta: ply 1 = e4 (blancas, brilliant, san e4)',
+    nmCls[0]?.ply === 1 && nmCls[0]?.color === 'white' && nmCls[0]?.classification === 'brilliant' && nmCls[0]?.san === 'e4',
+    JSON.stringify(nmCls[0] ?? null)
+  )
+  check(
+    'asociación exacta: ply 2 = e5?! (negras, inaccuracy)',
+    nmCls[1]?.ply === 2 && nmCls[1]?.color === 'black' && nmCls[1]?.classification === 'inaccuracy',
+    JSON.stringify(nmCls[1] ?? null)
+  )
+  check(
+    'asociación exacta: ply 4 = Nc6?? (negras, blunder)',
+    nmCls[3]?.ply === 4 && nmCls[3]?.color === 'black' && nmCls[3]?.classification === 'blunder' && nmCls[3]?.san === 'Nc6',
+    JSON.stringify(nmCls[3] ?? null)
+  )
+  check('ply 3 (Nf3) es best (blancas) y no se desplaza', nmCls[2]?.ply === 3 && nmCls[2]?.color === 'white' && nmCls[2]?.classification === 'best', JSON.stringify(nmCls[2] ?? null))
+  const gCls = await prisma.game.findUniqueOrThrow({ where: { id: idCls } })
+  const clsMoves = JSON.parse(gCls.moves) as { moves: ParsedMove[] }
+  check('el glifo "??" de Nc6 se conserva junto a la clasificación (JSON)', clsMoves.moves[3].sanGlyph === '??' && clsMoves.moves[3].classification === 'blunder')
+  check('ninguna media-jugada sin clasificación la recibe por contagio', clsMoves.moves[4].classification === undefined && clsMoves.moves[5].classification === undefined)
+
+  // PGN con SOLO anotaciones tradicionales (NAG): no debe inventar clasificaciones
+  const PGN_NAG = `[Event "Prueba NAG"]
+[White "W"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. e4 $1 e5 $1 2. Nf3 $5 Nc6 $6 3. Bb5 $3 a6 $2 4. Ba4 Nf6 5. O-O Be7 1/2-1/2`
+  const rNag = await storeGame({ parsed: parsePgn(PGN_NAG)[0], rawPgn: PGN_NAG })
+  check('partida con solo NAG se guarda', rNag.ok, rNag.error)
+  const idNag = rNag.gameId!
+  check(
+    'sin clasificaciones: 0 filas NotableMove (no se inventan indicadores)',
+    (await prisma.notableMove.count({ where: { gameId: idNag } })) === 0
+  )
+  const gNag = await prisma.game.findUniqueOrThrow({ where: { id: idNag } })
+  const nagMoves = (JSON.parse(gNag.moves) as { moves: ParsedMove[] }).moves
+  check('los NAG quedan guardados para mostrar el símbolo', nagMoves[0].nags.includes(1) && nagMoves[4].nags.includes(3))
+  check('ninguna media-jugada del PGN NAG queda clasificada', nagMoves.every((m) => m.classification === undefined))
+
+  // Clasificación manual marcada como 'manual' y conservada al sustituir el PGN
+  const r13 = await setMoveClassification(idNag, 1, 'brilliant')
+  check('clasificación manual se aplica', r13.ok, r13.error)
+  const g13 = await prisma.game.findUniqueOrThrow({ where: { id: idNag } })
+  const m13 = (JSON.parse(g13.moves) as { moves: ParsedMove[] }).moves[0]
+  check('la clasificación manual queda marcada con fuente "manual"', m13.classification === 'brilliant' && m13.classificationSource === 'manual', `${m13.classification}/${m13.classificationSource}`)
+  // Sustituir el PGN por el mismo contenido renumerado (simula re-análisis)
+  const PGN_NAG2 = PGN_NAG.replace('"Prueba NAG"', '"Prueba NAG v2"')
+  const r14 = await reparseGame(idNag, PGN_NAG2)
+  check('re-sustitución del PGN funciona', r14.ok, r14.error)
+  const g14 = await prisma.game.findUniqueOrThrow({ where: { id: idNag } })
+  const m14 = (JSON.parse(g14.moves) as { moves: ParsedMove[] }).moves[0]
+  check('la clasificación manual sobrevive a la sustitución de PGN', m14.classification === 'brilliant' && m14.classificationSource === 'manual', `${m14.classification}/${m14.classificationSource}`)
+  check('la fila NotableMove refleja la clasificación manual conservada', (await prisma.notableMove.findFirst({ where: { gameId: idNag, ply: 1 } }))?.classification === 'brilliant')
+
+  // syncNotableMoves: reconstruye la tabla desde el JSON
+  await prisma.notableMove.deleteMany({ where: { gameId: idCls } })
+  const sync1 = await syncNotableMoves(idCls)
+  check('syncNotableMoves reconstruye las filas desde el JSON', sync1.ok && sync1.count === 4, JSON.stringify(sync1))
+  const syncRows = await prisma.notableMove.findMany({ where: { gameId: idCls }, orderBy: { ply: 'asc' } })
+  check('las filas reconstruidas conservan la asociación (ply/color/san)', syncRows[0]?.san === 'e4' && syncRows[0]?.color === 'white' && syncRows[2]?.classification === 'best' && syncRows[3]?.classification === 'blunder', JSON.stringify(syncRows.map((r) => [r.ply, r.san, r.classification])))
+  const sync2 = await syncNotableMoves(idNag)
+  check('syncNotableMoves con 0 clasificaciones deja la tabla vacía (no inventa)', sync2.ok && sync2.count === 1 && (await prisma.notableMove.count({ where: { gameId: idNag } })) === 1, JSON.stringify(sync2))
 
   console.log(`\n=======================================\nRESULTADO: ${passed} pasan, ${failed} fallan\n=======================================`)
   if (failed > 0) process.exit(1)

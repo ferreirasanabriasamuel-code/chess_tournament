@@ -51,7 +51,8 @@ el oscuro reduce fatiga visual en sesiones largas sobre tableros.
 
 ### Colores de clasificación de jugadas (indicadores discretos)
 
-Pensados para puntos/glifos pequeños y texto de clasificación, nunca para grandes áreas.
+Usados en las insignias de clasificación (fondo) y en el texto de etiqueta;
+nunca para grandes áreas.
 
 | Clasificación    | Valor     |
 | ---------------- | --------- |
@@ -183,18 +184,46 @@ Tres variantes, altura 34px, padding 0 14px, radio 8px, fuente Inter 13.5px/600.
   numérico en píldora. Si no hay evaluaciones, no se muestra (nada decorativo).
 - El tablero JAMÁS se recorta: en móvil ocupa `calc(100vw - 32px)` como máximo.
 
-## 11. Indicadores de evaluación
+## 11. Indicadores de evaluación (doble sistema, estilo Chess.com)
 
-- Cada media-jugada del historial puede mostrar:
-  - un punto de color (6px) con el color de su clasificación,
-  - el texto de la evaluación en mono (`+0.35`, `#3`) en `--text-2`,
-  - el símbolo de anotación (`!`, `?`, `!!`, `??`, `!?`, `?!`) tal como figura
-    en el PGN: pegado al SAN o en su equivalente NAG ($1–$6). El símbolo va
-    fuera del tramo truncable del SAN para que nunca se recorte.
-- Panel "Jugada actual": clasificación con su color, evaluación y comentario
-  completo (sin las directivas `[%…]`), más el símbolo junto a la notación.
-- Si un movimiento no tiene clasificación, se muestra "Sin clasificar" en
-  `--text-3`. **Nunca se infiere ni se inventa.**
+Conviven DOS sistemas independientes en la misma lista, sin confundirse:
+
+**A) Anotación tradicional** — símbolo de texto (`!`, `?`, `!!`, `??`, `!?`, `?!`)
+tal como figura en el PGN: pegado al SAN o en su equivalente NAG ($1–$6).
+Va fuera del tramo truncable del SAN para que nunca se recorte. Color `--text-2`.
+
+**B) Insignia de clasificación** — cuadrado redondeado de 14 px (lista y leyenda)
+o 18 px (panel "Jugada actual") con el color de la clasificación y una marca
+blanca dentro; iconografía propia, no una copia de Chess.com:
+
+| Clasificación    | Marca dentro de la insignia      |
+| ---------------- | -------------------------------- |
+| Brillante        | texto `!!`                       |
+| Gran jugada      | texto `!`                        |
+| Mejor            | texto `!`                        |
+| Excelente        | icono ✓ (trazo)                  |
+| Buena            | insignia lisa (sin marca)        |
+| De libro         | icono de libro abierto (trazo)   |
+| Imprecisión      | texto `?!`                       |
+| Error            | texto `?`                        |
+| Fallo            | icono ✕ (trazo)                  |
+| Error garrafal   | texto `??`                       |
+
+- La insignia va ANTES del SAN (mismo ancho fijo: la lista queda alineada);
+  la anotación va DESPUÉS del SAN; la evaluación numérica queda alineada a la
+  derecha en mono `--text-2`.
+- `title` y `aria-label` con la etiqueta y una explicación breve ("Brillante —
+  Jugada excepcional, difícil de encontrar para la mayoría."); en móvil la
+  insignia es visible sin romper la cuadrícula blancas/negras (14 px caben en
+  la fila táctil de 29 px).
+- Panel "Jugada actual": insignia de 18 px + etiqueta con su color, evaluación
+  y comentario completo (sin las directivas `[%…]`), más el símbolo junto a la
+  notación.
+- Leyenda "Clasificaciones en esta partida" al pie del historial: insignia +
+  etiqueta + recuento, solo con las clasificaciones realmente presentes.
+- Si un movimiento no tiene clasificación, no hay insignia y el panel muestra
+  "Sin clasificar" en `--text-3`. **Nunca se infiere ni se inventa**: las
+  anotaciones del sistema A jamás generan insignias del sistema B.
 
 ## 12. Tablas y estadísticas
 
