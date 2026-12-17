@@ -17,7 +17,7 @@ MAX_PAGES = 1500
 TIMEOUT = 30
 seen = set()
 queue = [BASE_URL]
-asset_pattern = re.compile(r"url\\((?:['\"]?)(.*?)(?:['\"]?)\\)", re.IGNORECASE)
+asset_pattern = re.compile(r"url\((?:['\"]?)(.*?)(?:['\"]?)\)", re.IGNORECASE)
 
 class Links(HTMLParser):
     def __init__(self):
