@@ -138,25 +138,21 @@ servidor Node.js). Por eso el repositorio ofrece una **demo de solo lectura**
 en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
 
 - La demo se reconstruye automáticamente en cada push a `main` que modifique
-  `chess-tournament/` (también puede iniciarse manualmente desde Actions).
-- El workflow `.github/workflows/deploy-demo.yml` crea una base SQLite temporal,
-  ejecuta `npm run seed:demo`, compila Next.js con el prefijo
-  `/chess_tournament`, inicia el servidor y captura las páginas públicas y sus
-  recursos en HTML/CSS/JS. Después publica el resultado completo en `gh-pages`.
-- `npm run export:demo` ejecuta localmente el capturador. Requiere que la
-  aplicación ya esté ejecutándose con `GITHUB_PAGES=true` y que
-  `DEMO_BASE_URL` apunte a su URL, normalmente
-  `http://127.0.0.1:3000/chess_tournament/`.
+  `chess-tournament/` o `scripts/` (también puede iniciarse manualmente desde
+  la pestaña Actions).
+- El workflow `.github/workflows/gh-pages.yml` crea una base SQLite temporal,
+  ejecuta la semilla de demostración, compila Next.js, arranca el servidor y
+  captura todas las URL públicas — la lista se deriva de la base real con
+  `chess-tournament/scripts/mirror-url-list.ts`, incluidos los saltos directos
+  a jugadas concretas (`/partidas/N/ply-M`) y los filtros ECO — y publica el
+  resultado en la rama `gh-pages`.
 - La base de datos y el usuario administrador de Actions son efímeros: no se
   publican ni se usan en producción.
 - **No funcionan** el panel de administración, la importación de PGN ni
   ningún cambio en la base de datos (no hay servidor).
 - La rama `gh-pages` es un artefacto de publicación: no contiene el código
   fuente y se regenera por completo; cualquier corrección se hace en `main`.
-- La regeneración es automática: el flujo de trabajo
-  `.github/workflows/gh-pages.yml` (GitHub Actions) reconstruye la demo con
-  `npm run seed:demo` y publica la rama en cada envío a `main`. Para
-  regenerarla a mano desde local existe `scripts/build-pages-mirror.sh`
+- Para regenerarla a mano desde local existe `scripts/build-pages-mirror.sh`
   (raíz del repositorio), que usa la base de datos indicada en lugar de la
   semilla.
 
