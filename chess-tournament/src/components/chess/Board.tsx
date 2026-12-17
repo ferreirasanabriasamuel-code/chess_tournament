@@ -10,6 +10,10 @@
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
+// Prefijo de rutas estáticas (basePath del build de GitHub Pages; vacío en
+// el sitio Node normal). Se inyecta en compilación desde next.config.ts.
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export interface BoardProps {
   fen: string;
   /** Última media-jugada: casillas origen y destino para el resalte. */
@@ -110,7 +114,7 @@ export function Board({ fen, lastMove, checkSquare, orientation = "white", class
               {piece ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={`/pieces/${piece}.svg`}
+                  src={`${BASE_PATH}/pieces/${piece}.svg`}
                   alt=""
                   draggable={false}
                   className="absolute inset-[4%] h-[92%] w-[92%] object-contain"

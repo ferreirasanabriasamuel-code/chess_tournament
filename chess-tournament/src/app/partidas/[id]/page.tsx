@@ -6,6 +6,7 @@ import {
 } from "@/components/ui";
 import { GameViewer, type ViewerGameInfo } from "@/components/GameViewer";
 import { getGameForViewer } from "@/lib/queries";
+import { formatTimeControl } from "@/lib/format";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,16 @@ export default async function GamePage({
   const { game, parsed } = data
   const startPly = ply ? Math.max(0, parseInt(ply, 10) || 0) : 0
 
+  // Encabezados originales completos (guardados en la importación): de aquí
+  // salen el control de tiempo y la terminación, sin inventar nada.
+  const headers = (() => {
+    try {
+      return JSON.parse(game.headers) as Record<string, string>
+    } catch {
+      return {}
+    }
+  })()
+
   const info: ViewerGameInfo = {
     id: game.id,
     white: game.white,
@@ -42,6 +53,8 @@ export default async function GamePage({
     isDemo: game.isDemo,
     tournamentName: game.tournament?.name ?? null,
     divisionName: game.division?.name ?? null,
+    timeControl: formatTimeControl(headers.TimeControl),
+    termination: headers.Termination || null,
   }
 
   const breadcrumbs: { label: string; href?: string }[] = [{ label: "Inicio", href: "/" }, { label: "Partidas", href: "/partidas" }]

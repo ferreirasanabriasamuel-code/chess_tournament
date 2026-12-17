@@ -5,7 +5,8 @@
 //
 // - Tablero con resalte de última jugada y jaque, orientación invertible.
 // - Controles: inicio, anterior, reproducir/pausar, siguiente, final, girar.
-// - Historial clicable con puntos de clasificación y auto-scroll.
+// - Historial clicable con puntos de clasificación y auto-scroll interno
+//   (solo dentro del historial; la página nunca se desplaza sola).
 // - Panel de jugada actual: clasificación, evaluación y comentario (del PGN).
 // - Barra de evaluación cuando la partida tiene evaluaciones.
 // - Enlace profundo: /partidas/[id]?ply=N navega hasta esa media-jugada.
@@ -37,6 +38,10 @@ export interface ViewerGameInfo {
   isDemo: boolean;
   tournamentName?: string | null;
   divisionName?: string | null;
+  /** Control de tiempo ya formateado ("15 min") o null si el PGN no lo trae. */
+  timeControl?: string | null;
+  /** Texto del encabezado Termination del PGN (cómo terminó la partida). */
+  termination?: string | null;
 }
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -150,9 +155,27 @@ export function GameViewer({
     return () => window.removeEventListener("keydown", onKey);
   }, [total]);
 
-  // Auto-scroll del historial hacia la jugada activa
+  // Auto-scroll del historial hacia la jugada activa. Solo se ajusta el
+  // scrollTop del PROPIO contenedor del historial (cálculo manual con
+  // getBoundingClientRect): scrollIntoView desplazaría también todos los
+  // contenedores ancestros — incluida la página — llevando la vista hasta
+  // la sección del historial y sacando el tablero de pantalla al navegar
+  // por las jugadas. Aquí la página nunca se mueve; el desplazamiento
+  // manual del usuario queda intacto.
   useEffect(() => {
-    activeBtnRef.current?.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    const btn = activeBtnRef.current;
+    if (!list || !btn) return;
+    const listRect = list.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    const pad = 4; // pequeño margen para que la jugada no quede pegada al borde
+    if (btnRect.top - pad < listRect.top) {
+      // La jugada activa quedó por encima del área visible del historial.
+      list.scrollTop -= listRect.top - (btnRect.top - pad);
+    } else if (btnRect.bottom + pad > listRect.bottom) {
+      // La jugada activa quedó por debajo del área visible del historial.
+      list.scrollTop += btnRect.bottom + pad - listRect.bottom;
+    }
   }, [ply]);
 
   // Enlace profundo: mantener ?ply=N en la URL sin recargar. La base se
@@ -307,6 +330,16 @@ export function GameViewer({
                 {game.openingName ?? "—"}
                 {game.eco ? <span className="ml-1 font-mono text-tx3">{game.eco}</span> : null}
               </span>
+            </p>
+          ) : null}
+          {game.timeControl ? (
+            <p className="text-tx3">
+              Control <span className="ml-1 text-tx2">{game.timeControl}</span>
+            </p>
+          ) : null}
+          {game.termination ? (
+            <p className="col-span-2 truncate text-tx3 sm:col-span-1" title={game.termination}>
+              Final <span className="ml-1 text-tx2">{game.termination}</span>
             </p>
           ) : null}
           {game.divisionName ? (

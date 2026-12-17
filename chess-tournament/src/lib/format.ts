@@ -3,7 +3,7 @@
 
 import { CLASSIFICATIONS, type ClassificationKey } from './pgn/classifications'
 
-/** Formatea una fecha PGN "2024.05.12" o texto libre "2024-05-12" a "12 may 2024". */
+/** Formatea una fecha PGN "2024.05.12" o texto libre "2024-05-12" a "12/05/2024". */
 export function formatDate(date?: string | null): string {
   if (!date) return '—'
   const iso = date.replace(/\./g, '-')
@@ -11,20 +11,38 @@ export function formatDate(date?: string | null): string {
   if (m) {
     const [y, mo, d] = [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)]
     if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-      const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-      return `${d} ${meses[mo - 1]} ${y}`
+      const dd = String(d).padStart(2, '0')
+      const mm = String(mo).padStart(2, '0')
+      return `${dd}/${mm}/${y}`
     }
     return date.replace(/\./g, '-')
   }
-  // Fecha parcial: "2024.05.??" → "may 2024"; "2024" → "2024"
+  // Fecha parcial: "2024.05.??" → "05/2024"; "2024" → "2024"
   const mp = iso.match(/^(\d{4})-(\d{2})/)
   if (mp) {
-    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
     const mo = parseInt(mp[2], 10)
-    if (mo >= 1 && mo <= 12) return `${meses[mo - 1]} ${mp[1]}`
+    if (mo >= 1 && mo <= 12) return `${String(mo).padStart(2, '0')}/${mp[1]}`
     return mp[1]
   }
   return date
+}
+
+/** Control de tiempo PGN a texto legible: "900" → "15 min", "600+5" → "10 min + 5 s". */
+export function formatTimeControl(tc?: string | null): string | null {
+  if (!tc) return null
+  const v = tc.trim()
+  if (!v || v === '-' || v === '?') return null
+  const m = v.match(/^(\d+)(?:\+(\d+))?$/)
+  if (!m) return v
+  const secs = parseInt(m[1], 10)
+  const inc = m[2] ? parseInt(m[2], 10) : null
+  const base =
+    secs === 0
+      ? 'sin reloj'
+      : secs % 60 === 0
+        ? `${secs / 60} min`
+        : `${secs} s`
+  return inc != null ? `${base} + ${inc} s` : base
 }
 
 /** Convierte una fecha (texto libre ISO-like) en clave de ordenación "YYYYMMDD". */
