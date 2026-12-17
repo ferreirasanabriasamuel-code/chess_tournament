@@ -7,6 +7,24 @@ import { formatDate, resultShort } from "@/lib/format";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Partidas · Admin" };
 
+const ANALYSIS_LABEL: Record<string, string> = {
+  none: "Sin analizar",
+  pending: "En cola",
+  in_progress: "Analizando…",
+  analyzed: "Analizada",
+  incomplete: "Incompleto",
+  failed: "Fallido",
+}
+
+const ANALYSIS_COLOR: Record<string, string> = {
+  none: "var(--color-tx3)",
+  pending: "#D9B44A",
+  in_progress: "#5C7CFA",
+  analyzed: "#8BC34A",
+  incomplete: "#D9B44A",
+  failed: "#E5484D",
+}
+
 export default async function AdminGamesPage() {
   const games = await prisma.game.findMany({
     orderBy: [{ id: "desc" }],
@@ -45,6 +63,7 @@ export default async function AdminGamesPage() {
               <Th>Negras</Th>
               <Th className="w-20">Result.</Th>
               <Th className="w-28">Fecha</Th>
+              <Th className="w-28">Análisis</Th>
               <Th className="w-24">Clasific.</Th>
               <Th className="w-32">Contexto</Th>
               <Th className="w-52"></Th>
@@ -58,6 +77,19 @@ export default async function AdminGamesPage() {
                 <Td className="font-medium">{g.black}</Td>
                 <Td className="font-mono text-[12px] text-tx2">{resultShort(g.result)}</Td>
                 <Td className="text-[12.5px] text-tx2">{formatDate(g.date)}</Td>
+                <Td>
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium"
+                    style={{ color: ANALYSIS_COLOR[g.analysisStatus] ?? "var(--color-tx3)" }}
+                    title={g.analysisEngine ? `${g.analysisEngine} · profundidad ${g.analysisDepth ?? "—"}` : undefined}
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: ANALYSIS_COLOR[g.analysisStatus] ?? "var(--color-tx3)" }}
+                    />
+                    {ANALYSIS_LABEL[g.analysisStatus] ?? g.analysisStatus}
+                  </span>
+                </Td>
                 <Td className="font-mono text-[12.5px] text-tx2">{g._count.notableMoves}</Td>
                 <Td className="text-[12px] text-tx2">
                   {g.division ? <span className="mr-1.5 font-mono text-tx3">{g.division.shortName}</span> : null}

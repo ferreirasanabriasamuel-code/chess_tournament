@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs, PageContainer } from "@/components/ui";
 import { GameEditForm, type EditableMove } from "@/components/admin/GameEditForm";
+import { AnalysisPanel } from "@/components/admin/AnalysisPanel";
 import { DeleteButton } from "@/components/AdminActions";
 import { prisma } from "@/lib/prisma";
 import type { ParsedMove } from "@/lib/pgn/parser";
@@ -59,22 +60,26 @@ export default async function AdminGameEditPage({ params }: { params: Promise<{ 
         />
       </div>
 
-      <GameEditForm
-        gameId={game.id}
-        initial={{
-          white: game.white,
-          black: game.black,
-          date: (game.date ?? "").replace(/\./g, "-"),
-          eco: game.eco ?? "",
-          openingName: game.openingName ?? "",
-          divisionId: game.divisionId ? String(game.divisionId) : "",
-          tournamentId: game.tournamentId ? String(game.tournamentId) : "",
-        }}
-        divisions={divisions.map((d) => ({ id: d.id, code: d.code, name: d.name, shortName: d.shortName }))}
-        tournaments={tournaments.map((t) => ({ id: t.id, name: t.name, divisionId: t.divisionId }))}
-        moves={moves}
-        pgnOriginal={game.pgnOriginal}
-      />
+      <AnalysisPanel gameId={game.id} />
+
+      <div className="mt-5">
+        <GameEditForm
+          gameId={game.id}
+          initial={{
+            white: game.white,
+            black: game.black,
+            date: (game.date ?? "").replace(/\./g, "-"),
+            eco: game.eco ?? "",
+            openingName: game.openingName ?? "",
+            divisionId: game.divisionId ? String(game.divisionId) : "",
+            tournamentId: game.tournamentId ? String(game.tournamentId) : "",
+          }}
+          divisions={divisions.map((d) => ({ id: d.id, code: d.code, name: d.name, shortName: d.shortName }))}
+          tournaments={tournaments.map((t) => ({ id: t.id, name: t.name, divisionId: t.divisionId }))}
+          moves={moves}
+          pgnOriginal={game.pgnOriginal}
+        />
+      </div>
     </PageContainer>
   )
 }

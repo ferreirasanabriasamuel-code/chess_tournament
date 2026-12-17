@@ -4,13 +4,16 @@
 //  1) Analizar: el servidor parsea el PGN y muestra un diagnóstico por
 //     partida (encabezados detectados, avisos, clasificaciones, duplicados).
 //  2) Confirmar: se elige la partida, el contexto (división/torneo/enfrentamiento)
-//     y se almacena. Nunca se sobrescribe una partida existente en silencio.
+//     y se almacena. Al confirmar, el SERVIDOR analiza la partida con
+//     Stockfish automáticamente (sin pasos manuales): este componente
+//     muestra el progreso en vivo (posiciones evaluadas, motor, profundidad)
+//     y el resumen final. Nunca se sobrescribe una partida existente en silencio.
 //
 // Entrada: archivo .pgn (o texto pegado). Los archivos con varias partidas
 // se muestran una a una sin perder la separación.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buttonClass, Notice } from "@/components/ui";
 import type { AdminDivision } from "./TournamentManager";
@@ -26,6 +29,21 @@ interface Diagnostics {
   evalCount: number
   duplicate: { id: number; white: string; black: string } | null
   importable: boolean
+  analysisPlan: { automatic: boolean; positions: number; depth: number }
+}
+
+interface AnalysisPollState {
+  game: {
+    analysisStatus: string
+    analysisEngine: string | null
+    analysisDepth: number | null
+    analysisError: string | null
+    accuracyWhite: number | null
+    accuracyBlack: number | null
+  }
+  stats: { white: Record<string, number>; black: Record<string, number>; positions: number; evaluated: number } | null
+  job: { status: string; done: number; total: number; cancelRequested: boolean } | null
+  active: boolean
 }
 
 export interface ImportTournamentOption {
@@ -60,6 +78,8 @@ export function ImportFlow({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [imported, setImported] = useState<{ id: number; label: string } | null>(null)
+  const [analysis, setAnalysis] = useState<AnalysisPollState | null>(null)
+  const [retrying, setRetrying] = useState(false)
 
   // Contexto de importación
   const [divisionId, setDivisionId] = useState("")
@@ -112,6 +132,7 @@ export function ImportFlow({
       if (!res.ok) throw new Error(data.error ?? "No se pudo importar.")
       const r = reports[selected]
       setImported({ id: data.id, label: `${r.headers.White} vs ${r.headers.Black}` })
+      setAnalysis(null)
       // Marcar la partida como importada en el diagnóstico
       setReports((prev) =>
         prev ? prev.map((x, i) => (i === selected ? { ...x, duplicate: { id: data.id, white: x.headers.White ?? "", black: x.headers.Black ?? "" } } : x)) : prev
@@ -123,6 +144,71 @@ export function ImportFlow({
       setBusy(false)
     }
   }
+
+  /** Reintenta el análisis de la partida importada (sin duplicar nada). */
+  async function retryAnalysis() {
+    if (!imported) return
+    setRetrying(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/admin/games/${imported.id}/analysis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start" }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? "No se pudo reintentar el análisis.")
+      setAnalysis(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al reintentar.")
+    } finally {
+      setRetrying(false)
+    }
+  }
+
+  /** Cancela el análisis en curso. */
+  async function cancelAnalysis() {
+    if (!imported) return
+    try {
+      await fetch(`/api/admin/games/${imported.id}/analysis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel" }),
+      })
+    } catch {
+      /* el siguiente sondeo refleja el estado */
+    }
+  }
+
+  // Sondeo del análisis de la partida importada: mientras el motor trabaja
+  // en el servidor, este efecto consulta el estado cada 1,5 s y muestra el
+  // progreso. Al terminar, refresca los componentes servidor.
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    let stop = false
+    async function poll() {
+      if (!imported || stop) return
+      try {
+        const res = await fetch(`/api/admin/games/${imported.id}/analysis`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? "No se pudo consultar el análisis.")
+        const s = data as AnalysisPollState
+        setAnalysis(s)
+        if (s.active || s.game.analysisStatus === "pending" || s.game.analysisStatus === "in_progress") {
+          pollRef.current = setTimeout(poll, 1500)
+        } else {
+          router.refresh()
+        }
+      } catch {
+        pollRef.current = setTimeout(poll, 3000)
+      }
+    }
+    void poll()
+    return () => {
+      stop = true
+      if (pollRef.current) clearTimeout(pollRef.current)
+    }
+  }, [imported, router])
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -143,8 +229,10 @@ export function ImportFlow({
       <section className="rounded-[10px] border border-line bg-bg2 p-5">
         <h2 className="text-[15px] font-semibold text-tx1">1 · Seleccionar PGN</h2>
         <p className="mt-1 text-[13px] leading-5 text-tx2">
-          Sube un archivo <span className="font-mono">.pgn</span> analizado (p. ej. con Mouseslip u otra herramienta) o pega
-          su contenido. Un archivo con varias partidas se puede importar jugada a jugada sin perder la separación.
+          Sube un archivo <span className="font-mono">.pgn</span> en bruto (Chess.com, Lichess, cualquier exportador) o
+          pega su contenido. No hace falta que venga analizado: al confirmar, el servidor analiza la partida
+          automáticamente con Stockfish (evaluaciones, calidad de cada jugada y precisión). Un archivo con varias
+          partidas se importa una a una sin perder la separación.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -257,6 +345,14 @@ export function ImportFlow({
                   <dt className={fieldLabel}>Evaluaciones</dt>
                   <dd className="font-mono text-tx2">{report.evalCount}</dd>
                 </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <dt className={fieldLabel}>Análisis con motor (automático)</dt>
+                  <dd className="text-tx2">
+                    Se analizarán <span className="font-mono">{report.analysisPlan.positions}</span> posiciones con
+                    Stockfish a profundidad fija <span className="font-mono">{report.analysisPlan.depth}</span> al
+                    confirmar la importación. Sin pasos manuales ni herramientas externas.
+                  </dd>
+                </div>
               </dl>
 
               {report.errors.length > 0 ? (
@@ -285,8 +381,8 @@ export function ImportFlow({
               {report.classifiedCount === 0 && report.warnings.every((w) => !w.includes("clasificaciones")) ? (
                 <div className="mt-2">
                   <Notice kind="info">
-                    El PGN no incluye clasificaciones de jugadas: se importará correctamente y los movimientos
-                    se mostrarán como «sin clasificar».
+                    El PGN no trae clasificaciones propias: no pasa nada — el análisis con Stockfish asignará la
+                    calidad de cada jugada automáticamente al confirmar la importación.
                   </Notice>
                 </div>
               ) : null}
@@ -383,6 +479,12 @@ export function ImportFlow({
                   </Link>
                   .
                 </Notice>
+                <AnalysisMonitor
+                  analysis={analysis}
+                  onRetry={retryAnalysis}
+                  onCancel={cancelAnalysis}
+                  retrying={retrying}
+                />
               </div>
             ) : null}
 
@@ -404,6 +506,104 @@ export function ImportFlow({
           </div>
         </section>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Monitor del análisis con Stockfish de la partida recién importada:
+ * estado en vivo (posiciones evaluadas / total), versión del motor,
+ * profundidad y resumen final. Nunca muestra «analizada» si el motor no
+ * terminó correctamente: incomplete/failed muestran el motivo y el botón
+ * de reintento seguro.
+ */
+function AnalysisMonitor({
+  analysis,
+  onRetry,
+  onCancel,
+  retrying,
+}: {
+  analysis: AnalysisPollState | null
+  onRetry: () => void
+  onCancel: () => void
+  retrying: boolean
+}) {
+  if (!analysis) return null
+  const status = analysis.game.analysisStatus
+  const running = analysis.active || status === "pending" || status === "in_progress"
+  const job = analysis.job
+  const total = job?.total ?? analysis.stats?.positions ?? 0
+  const done = job?.done ?? 0
+  const progress = total > 0 && running ? Math.round((done / total) * 100) : null
+  const classifiedCount = analysis.stats
+    ? Object.values(analysis.stats.white ?? {}).reduce((a, b) => a + b, 0) +
+      Object.values(analysis.stats.black ?? {}).reduce((a, b) => a + b, 0)
+    : null
+
+  return (
+    <div className="mt-3 rounded-[10px] border border-line bg-bg3/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] font-semibold text-tx1">Análisis automático con Stockfish</p>
+        <span className="font-mono text-[12px] text-tx2">
+          {analysis.game.analysisEngine ?? "motor en preparación…"}
+          {analysis.game.analysisDepth ? ` · profundidad ${analysis.game.analysisDepth}` : ""}
+        </span>
+      </div>
+
+      {running ? (
+        <div className="mt-3">
+          <div className="h-2 overflow-hidden rounded-full bg-bginset">
+            <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progress ?? 0}%` }} />
+          </div>
+          <p className="mt-1.5 text-[12.5px] text-tx2" aria-live="polite">
+            Estado: <span className="font-semibold">analizando…</span> · posiciones analizadas: {done}
+            {total ? <span className="font-mono"> / {total}</span> : null}
+            {job?.cancelRequested ? " · cancelando…" : ""}
+          </p>
+          <div className="mt-2">
+            <button type="button" className={buttonClass("ghost")} onClick={onCancel}>
+              Cancelar análisis
+            </button>
+          </div>
+        </div>
+      ) : status === "analyzed" ? (
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-4">
+          <div>
+            <dt className="text-tx3">Posiciones analizadas</dt>
+            <dd className="font-mono text-tx1">{analysis.stats?.evaluated ?? "—"}/{analysis.stats?.positions ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-tx3">Evaluaciones obtenidas</dt>
+            <dd className="font-mono text-tx1">{analysis.stats?.evaluated ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-tx3">Movimientos clasificados</dt>
+            <dd className="font-mono text-tx1">{classifiedCount ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-tx3">Precisión (B/N)</dt>
+            <dd className="font-mono text-tx1">
+              {analysis.game.accuracyWhite != null ? `${analysis.game.accuracyWhite.toFixed(1)}%` : "—"} /{" "}
+              {analysis.game.accuracyBlack != null ? `${analysis.game.accuracyBlack.toFixed(1)}%` : "—"}
+            </dd>
+          </div>
+        </dl>
+      ) : status === "incomplete" || status === "failed" ? (
+        <div className="mt-3">
+          <Notice kind="warning">
+            El motor no terminó correctamente ({status === "failed" ? "análisis fallido" : "análisis incompleto"}):{" "}
+            {analysis.game.analysisError ?? "sin detalles"}. La partida NO aparece como analizada.
+          </Notice>
+          <div className="mt-2">
+            <button type="button" className={buttonClass("secondary")} onClick={onRetry} disabled={retrying}>
+              {retrying ? "Reintentando…" : "Reintentar análisis"}
+            </button>
+            <span className="ml-2 text-[12px] text-tx3">El reintento no duplica la partida.</span>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2 text-[12.5px] text-tx2">Estado: {status}. El análisis arrancará en unos segundos.</p>
+      )}
     </div>
   )
 }
