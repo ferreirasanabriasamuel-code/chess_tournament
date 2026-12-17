@@ -36,12 +36,13 @@ const DIVISIONS = [
 ]
 
 // ---------------------------------------------------------------------------
-// Partida oficial del torneo — PGN original intacto. Sin evaluaciones ni
-// clasificaciones: este PGN no las trae y la plataforma nunca las inventa.
+// Partida oficial del torneo — PGN original intacto, usado verbatim. Sin
+// evaluaciones ni clasificaciones: este PGN no las trae y la plataforma
+// nunca las inventa.
 // ---------------------------------------------------------------------------
 const PARTIDA_OFICIAL_PGN = `[Event "TokaiTeio16 vs. samuk_xx"]
 [Site "Chess.com"]
-[Date "2026.12.15"]
+[Date "2026-12-15"]
 [White "TokaiTeio16"]
 [Black "samuk_xx"]
 [Result "1-0"]

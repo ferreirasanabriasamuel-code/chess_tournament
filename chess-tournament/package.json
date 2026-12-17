@@ -10,6 +10,7 @@
     "db:push": "prisma db push",
     "db:reset": "prisma db push --force-reset && npm run seed",
     "seed": "tsx prisma/seed.ts",
+    "seed:demo": "echo \"Sin datos de demostración: la semilla ya carga la partida oficial del torneo (TokaiTeio16 vs. samuk_xx). Los datos demo fueron eliminados del repositorio.\"",
     "reset-admin": "tsx scripts/reset-admin.ts",
     "test:parser": "tsx scripts/test-parser.ts",
     "test:import": "tsx scripts/test-import.ts",

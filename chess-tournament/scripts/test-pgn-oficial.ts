@@ -4,7 +4,7 @@ import { parsePgn } from '../src/lib/pgn/parser'
 
 const PGN = `[Event "TokaiTeio16 vs. samuk_xx"]
 [Site "Chess.com"]
-[Date "2026.12.15"]
+[Date "2026-12-15"]
 [White "TokaiTeio16"]
 [Black "samuk_xx"]
 [Result "1-0"]
