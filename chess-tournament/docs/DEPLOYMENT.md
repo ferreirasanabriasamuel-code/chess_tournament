@@ -130,6 +130,23 @@ el archivo histórico de la comunidad.
 
 ---
 
+## Demo estática en GitHub Pages (rama `gh-pages`)
+
+GitHub Pages solo sirve archivos estáticos: **no puede ejecutar** esta
+aplicación (rutas dinámicas, API del panel y base de datos SQLite exigen un
+servidor Node.js). Por eso el repositorio ofrece una **demo de solo lectura**
+en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>:
+
+- Es una instantánea estática de la web pública generada desde la aplicación
+  en ejecución con los datos de ejemplo (`npm run seed:demo`): navegación,
+  visor de partidas, tablero y anotaciones funcionan.
+- **No funcionan** el panel de administración, la importación de PGN ni
+  ningún cambio en la base de datos (no hay servidor).
+- La rama `gh-pages` es un artefacto de publicación: no contiene el código
+  fuente y se regenera por completo; cualquier corrección se hace en `main`.
+
+---
+
 ## Lista de comprobación pre-publicación
 
 - [ ] Contraseña de administrador cambiada (distinta de la del `.env` de desarrollo).

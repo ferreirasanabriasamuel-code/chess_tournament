@@ -4,6 +4,8 @@ Plataforma web para **almacenar, organizar, reproducir y consultar** las partida
 
 **No es una plataforma de análisis**: las clasificaciones y evaluaciones se leen de las anotaciones ya presentes en los PGN (NAG, glifos `!?`/`??`, comentarios en español/inglés y `[%eval …]`). Nunca se calculan ni se inventan.
 
+> **Demo estática**: [ferreirasanabriasamuel-code.github.io/chess_tournament](https://ferreirasanabriasamuel-code.github.io/chess_tournament/) — instantánea de solo lectura publicada en GitHub Pages (rama `gh-pages`) con datos de ejemplo. La aplicación completa (panel de administración, importación de PGN, base de datos) se ejecuta en local o en cualquier alojamiento Node.js; ver [Despliegue](#despliegue) y [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ---
 
 ## Contenido
