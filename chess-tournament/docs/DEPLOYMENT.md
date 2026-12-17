@@ -69,9 +69,7 @@ DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_PASSWORD="clave-seg
 ### 5. Primer arranque
 
 1. Entra en `https://<tu-dominio>/admin` y cambia la contraseña.
-2. Elimina los datos de demostración si los sembraste (Resumen → «Eliminar
-   datos de demostración»).
-3. Importa los PGN reales de la comunidad.
+2. Importa los PGN reales de la comunidad.
 
 ---
 
@@ -130,18 +128,19 @@ el archivo histórico de la comunidad.
 
 ---
 
-## Demo estática en GitHub Pages (rama `gh-pages`)
+## Sitio público en GitHub Pages (rama `gh-pages`)
 
 GitHub Pages solo sirve archivos estáticos: **no puede ejecutar** esta
 aplicación (rutas dinámicas, API del panel y base de datos SQLite exigen un
-servidor Node.js). Por eso el repositorio ofrece una **demo de solo lectura**
-en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
+servidor Node.js). Por eso el repositorio publica una **versión de solo
+lectura** en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
 
-- La demo se reconstruye automáticamente en cada push a `main` que modifique
+- El sitio se reconstruye automáticamente en cada push a `main` que modifique
   `chess-tournament/` o `scripts/` (también puede iniciarse manualmente desde
   la pestaña Actions).
 - El workflow `.github/workflows/gh-pages.yml` crea una base SQLite temporal,
-  ejecuta la semilla de demostración, compila Next.js, arranca el servidor y
+  ejecuta la semilla (divisiones, administrador y la partida oficial del
+  torneo: TokaiTeio16 vs. samuk_xx), compila Next.js, arranca el servidor y
   captura todas las URL públicas — la lista se deriva de la base real con
   `chess-tournament/scripts/mirror-url-list.ts`, incluidos los saltos directos
   a jugadas concretas (`/partidas/N/ply-M`) y los filtros ECO — y publica el
@@ -162,7 +161,8 @@ en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
 
 - [ ] Contraseña de administrador cambiada (distinta de la del `.env` de desarrollo).
 - [ ] Ninguna credencial real versionada (`git status` limpio; `.env` ignorado).
-- [ ] Datos de demostración eliminados (si se sembraron).
+- [ ] Base de datos con los datos reales del torneo (`npm run db:reset` para un
+      reinicio limpio, si hace falta).
 - [ ] `npm run build` sin errores y `npm run lint` limpio.
 - [ ] Importación de un PGN real de la herramienta de la comunidad comprobada
       en el entorno de producción.

@@ -1,10 +1,10 @@
 # Chess Tournament
 
-Plataforma web para **almacenar, organizar, reproducir y consultar** las partidas y resultados de una comunidad de ajedrez: torneos por categoría (7 divisiones), enfrentamientos entre divisiones con contador histórico de victorias, jugadas brillantes, errores determinantes y aperturas — todo alimentado por PGN analizados externamente (p. ej. con [Mouseslip](https://mouseslip.com)).
+Plataforma web para **almacenar, organizar, reproducir y consultar** las partidas y resultados de una comunidad de ajedrez: torneos por categoría (8 divisiones), enfrentamientos entre divisiones con contador histórico de victorias, jugadas brillantes, errores determinantes y aperturas — todo alimentado por PGN analizados externamente (p. ej. con [Mouseslip](https://mouseslip.com)).
 
 **No es una plataforma de análisis**: las clasificaciones y evaluaciones se leen de las anotaciones ya presentes en los PGN (NAG, glifos `!?`/`??`, comentarios en español/inglés y `[%eval …]`). Nunca se calculan ni se inventan.
 
-> **Demo estática**: [ferreirasanabriasamuel-code.github.io/chess_tournament](https://ferreirasanabriasamuel-code.github.io/chess_tournament/) — instantánea de solo lectura publicada en GitHub Pages (rama `gh-pages`) con datos de ejemplo. La aplicación completa (panel de administración, importación de PGN, base de datos) se ejecuta en local o en cualquier alojamiento Node.js; ver [Despliegue](#despliegue) y [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> **Sitio público**: [ferreirasanabriasamuel-code.github.io/chess_tournament](https://ferreirasanabriasamuel-code.github.io/chess_tournament/) — versión de solo lectura publicada en GitHub Pages (rama `gh-pages`) que se regenera en cada envío a `main` con los datos reales del torneo (hoy, la partida oficial TokaiTeio16 vs. samuk_xx). La aplicación editable (panel de administración, importación de PGN, base de datos) se ejecuta en local o en cualquier alojamiento Node.js; ver [Despliegue](#despliegue) y [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
@@ -16,7 +16,7 @@ Plataforma web para **almacenar, organizar, reproducir y consultar** las partida
 - [Cómo importar partidas](#cómo-importar-partidas)
 - [Acceso administrativo](#acceso-administrativo)
 - [Formatos de anotación compatibles](#formatos-de-anotación-compatibles)
-- [Datos de demostración](#datos-de-demostración)
+- [Datos de ejemplo y reinicio real](#datos-de-ejemplo-y-reinicio-real)
 - [Pruebas](#pruebas)
 - [Despliegue](#despliegue)
 - [Limitaciones conocidas](#limitaciones-conocidas)
@@ -31,10 +31,13 @@ Requisitos: Node.js 20+ (probado con 24) y npm.
 cp .env.example .env   # y edita los valores (ver tabla inferior)
 npm install            # dependencias
 npm run db:push        # crea/actualiza la base de datos SQLite
-npm run seed           # crea las 7 divisiones y el usuario administrador
-npm run seed:demo      # (opcional) añade datos de demostración marcados como DEMO
+npm run seed           # divisiones + administrador + partida oficial del torneo
 npm run dev            # servidor de desarrollo en http://localhost:3000
 ```
+
+> `npm run db:reset` hace un **reinicio real** de la base de datos: borra todos
+> los registros, recrea el esquema y vuelve a ejecutar la semilla. Ejecutar
+> `npm run seed` sobre una base existente NO borra registros previos.
 
 Variables de entorno (plantilla en `.env.example`; `.env` **nunca** se versiona):
 
@@ -62,9 +65,9 @@ Next.js 16 (App Router, React 19, TypeScript)
 ├── Interfaz pública — Server Components con acceso directo a Prisma
 │   ├── /                      Portada: dos apartados principales + opciones compactas
 │   ├── /partidas              Listado + /partidas/[id] reproductor interactivo
-│   ├── /categorias            7 divisiones + /categorias/[code] historial de torneos
+│   ├── /categorias            8 divisiones + /categorias/[code] historial de torneos
 │   ├── /torneos/[id]          Ficha del torneo (finalistas, campeón, partida final)
-│   ├── /enfrentamientos       3 pareos + /enfrentamientos/[slug] historial y contadores
+│   ├── /enfrentamientos       4 pareos + /enfrentamientos/[slug] historial y contadores
 │   ├── /jugadas/{brillantes,errores,aperturas}
 │   └── Botón flotante «Analizar en Chesserly» (solo enlaza a la herramienta)
 ├── Panel administrativo — /admin (protegido por sesión)
@@ -87,7 +90,7 @@ Modelos principales (ver el esquema completo en `prisma/schema.prisma`):
 
 | Modelo         | Descripción |
 | -------------- | ----------- |
-| `Division`     | Las 7 divisiones: C1A, C1B, C2A, C2B, C3A, C3B, C4A (Categoría 1 = nivel más alto). |
+| `Division`     | Las 8 divisiones: C1A, C1B, C2A, C2B, C3A, C3B, C4A, C4B (Categoría 1 = nivel más alto). |
 | `Tournament`   | Torneos por división (historial completo): fecha, finalistas, resultado, campeón y partida final (`finalGameId`). |
 | `Encounter`    | Enfrentamientos 1A–1B, 2A–2B, 3A–3B: jugadores, color, **resultado registrado** (`A`/`B`/`DRAW`) y partida asociada. Los contadores públicos se calculan SIEMPRE desde estos resultados. |
 | `Game`         | Partida: metadatos (jugadores, fecha, ECO, apertura…), `pgnOriginal` intacto, `pgnHash` anti-duplicados (SHA-256), y `moves` (JSON con jugadas + FEN + anotaciones + variantes). |
@@ -145,8 +148,9 @@ errores de login son siempre genéricos: no se revela si el usuario existe.
 
 El panel permite: crear/editar/eliminar torneos y enfrentamientos, importar y
 editar partidas (metadatos, ECO/apertura manual, sustituir PGN, corrección
-manual de clasificaciones por jugada), editar las descripciones de las 7
-divisiones y eliminar de una sola vez todos los datos de demostración.
+manual de clasificaciones por jugada), editar las descripciones de las 8
+divisiones y eliminar de una sola vez los registros marcados como DEMO que
+pudieran existir.
 
 ## Formatos de anotación compatibles
 
@@ -180,14 +184,18 @@ variantes `( … )` se conservan en crudo y pueden consultarse en el reproductor
 > inmediatamente (0 jugadas clasificadas), y las clasificaciones pueden
 > corregirse manualmente por jugada desde el panel mientras se adapta el lector.
 
-## Datos de demostración
+## Datos de ejemplo y reinicio real
 
-`npm run seed:demo` inserta 4 partidas históricas reales de dominio público
-(Ópera 1858, Inmortal 1851, Kasparov–Topalov 1999, Byrne–Fischer 1956) con
-anotaciones que ejercitan todos los formatos, más torneos y enfrentamientos
-de ejemplo. Todo va marcado con la insignia **DEMO** y puede eliminarse de una
-vez desde el panel (Resumen → «Eliminar datos de demostración») o directamente
-sin sembrarlo.
+Esta plataforma ya **no incluye datos de demostración**: la semilla crea las
+divisiones, el administrador y la partida oficial del torneo (TokaiTeio16 vs.
+samuk_xx, Chess.com, 15/12/2026, 15 min, victoria por tiempo), importada
+íntegra desde su PGN y sin evaluaciones inventadas.
+
+Los antiguos juegos de ejemplo (Ópera 1858, Inmortal 1851, Kasparov–Topalov
+1999, Byrne–Fischer 1956) se eliminaron del repositorio. Si una base de datos
+antigua todavía los contiene (insignia **DEMO**), elimínalos de una vez desde
+el panel (Resumen → «Eliminar datos de demostración») o haz un reinicio real
+con `npm run db:reset`.
 
 ## Pruebas
 
@@ -236,8 +244,7 @@ Vercel, una base PostgreSQL gestionada tipo Supabase). Pasos generales:
    con un proxy inverso (nginx/Caddy). SQLite persiste en disco; añade copias de
    seguridad del archivo `prisma/chess.db` (o la ruta de `DATABASE_URL`).
 
-4. Tras el primer arranque: cambiar la contraseña del administrador y eliminar
-   los datos de demostración si se sembraron.
+4. Tras el primer arranque: cambiar la contraseña del administrador.
 
 ## Limitaciones conocidas
 
