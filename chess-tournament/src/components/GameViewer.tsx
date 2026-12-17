@@ -42,6 +42,22 @@ export interface ViewerGameInfo {
   timeControl?: string | null;
   /** Texto del encabezado Termination del PGN (cómo terminó la partida). */
   termination?: string | null;
+  /** --- Análisis automático con motor (opcional; solo si fue analizada) --- */
+  analysisStatus?: string | null;
+  analysisEngine?: string | null;
+  analysisDepth?: number | null;
+  analyzedAt?: string | null;
+  accuracyWhite?: number | null;
+  accuracyBlack?: number | null;
+  analysisStats?: AnalysisStatsView | null;
+}
+
+/** Conteos por clasificación y jugador (JSON de Game.analysisStats). */
+export interface AnalysisStatsView {
+  white: Record<string, number>;
+  black: Record<string, number>;
+  positions: number;
+  evaluated: number;
 }
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -256,12 +272,15 @@ export function GameViewer({
               orientation={orientation}
             />
           </div>
-          {/* Barra de evaluación */}
+          {/* Barra de evaluación (también en móvil, estrecha) */}
           {whiteRatio !== null ? (
-            <div className="relative hidden w-7 shrink-0 overflow-hidden rounded-lg border border-line sm:block" aria-label="Barra de evaluación">
+            <div
+              className="relative w-3.5 shrink-0 overflow-hidden rounded-md border border-line sm:w-6 sm:rounded-lg"
+              aria-label="Barra de evaluación"
+            >
               <div className="absolute inset-0 bg-[#3B3833]" />
               <div
-                className="absolute inset-x-0 bottom-0 bg-[#E8E6E1] transition-[height] duration-300"
+                className="absolute inset-x-0 bottom-0 bg-[#E8E6E1] transition-[height] duration-300 ease-out"
                 style={{ height: `${whiteRatio * 100}%` }}
               />
               {current?.evalText ? (
@@ -386,7 +405,22 @@ export function GameViewer({
             ) : null}
           </div>
           {current?.evalText ? (
-            <p className="mt-1.5 font-mono text-[13px] text-tx2">Evaluación: {current.evalText}</p>
+            <p className="mt-1.5 font-mono text-[13px] text-tx2">
+              Evaluación: {current.evalText}
+              {current.engine ? (
+                <span className="ml-2 text-[11px] text-tx3">
+                  (pérdida {current.engine.lossCp} cp)
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+          {current?.engine?.bestMoveSan && !current.engine.isBestMatch ? (
+            <p className="mt-1 text-[12.5px] text-tx3">
+              Mejor jugada del motor: <span className="font-mono font-semibold text-tx2">{current.engine.bestMoveSan}</span>
+              {current.engine.secondBestLossCp != null && current.engine.secondBestLossCp >= 200 ? (
+                <span className="ml-1.5">(la única que mantenía la posición)</span>
+              ) : null}
+            </p>
           ) : null}
           {current && cleanComment(current.comment) ? (
             <p className="mt-2 border-l-2 border-line pl-3 text-[13px] leading-5 text-tx2">{cleanComment(current.comment)}</p>
@@ -470,6 +504,9 @@ export function GameViewer({
 
         {/* Leyenda de clasificaciones presentes en la partida */}
         <MoveLegend moves={moves} />
+
+        {/* Resumen de precisión (solo con análisis real terminado) */}
+        <AccuracySummary game={game} />
       </div>
     </div>
   );
@@ -501,4 +538,79 @@ function MoveLegend({ moves }: { moves: ParsedMove[] }) {
       </div>
     </div>
   )
+}
+
+/**
+ * Resumen de calidad de la partida: precisión estimada de cada jugador
+ * (fórmula documentada basada en la pérdida de ventaja/win% — no reproduce
+ * el porcentaje exacto de Chess.com) y conteos por clasificación. Solo se
+ * muestra si la partida fue analizada por el motor (estado analyzed o
+ * incomplete) y hay estadísticas guardadas: nunca se inventan datos.
+ */
+function AccuracySummary({ game }: { game: ViewerGameInfo }) {
+  const stats = game.analysisStats;
+  const analyzed = game.analysisStatus === "analyzed" || game.analysisStatus === "incomplete";
+  if (!analyzed || !stats) return null;
+
+  const order: ClassificationKey[] = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+  const rows = order
+    .map((key) => ({
+      key,
+      meta: CLASSIFICATIONS[key],
+      white: stats.white?.[key] ?? 0,
+      black: stats.black?.[key] ?? 0,
+    }))
+    .filter((r) => r.white > 0 || r.black > 0);
+  if (rows.length === 0) return null;
+
+  const acc = (v?: number | null) => (v == null ? "—" : `${v.toFixed(1)}%`);
+
+  return (
+    <div className="rounded-[10px] border border-line bg-bg2 px-4 py-3">
+      <span className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-tx2">
+        Precisión del análisis{game.analysisEngine ? ` · ${game.analysisEngine}` : ""}
+        {game.analysisDepth ? ` · profundidad ${game.analysisDepth}` : ""}
+      </span>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border border-line bg-bginset px-3 py-2">
+          <p className="text-[11px] text-tx3">{game.white}</p>
+          <p className="font-mono text-[16px] font-bold text-tx1">{acc(game.accuracyWhite)}</p>
+        </div>
+        <div className="rounded-lg border border-line bg-bginset px-3 py-2">
+          <p className="text-[11px] text-tx3">{game.black}</p>
+          <p className="font-mono text-[16px] font-bold text-tx1">{acc(game.accuracyBlack)}</p>
+        </div>
+        <div className="col-span-2 rounded-lg border border-line bg-bginset px-3 py-2">
+          <table className="w-full text-[11.5px]">
+            <thead>
+              <tr className="text-tx3">
+                <th className="text-left font-medium">Jugadas</th>
+                <th className="w-10 text-right font-medium">B</th>
+                <th className="w-10 text-right font-medium">N</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td className="py-0.5">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ClassificationBadge classification={r.key} size="sm" />
+                      <span className="text-tx2">{r.meta.label}</span>
+                    </span>
+                  </td>
+                  <td className="text-right font-mono text-tx2">{r.white}</td>
+                  <td className="text-right font-mono text-tx2">{r.black}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p className="mt-2 text-[11px] leading-4 text-tx3">
+        Precisión estimada con la fórmula de win% basada en la pérdida de ventaja (estilo Lichess); no
+        reproduce el porcentaje exacto de Chess.com. B = blancas · N = negras.
+        {game.analysisStatus === "incomplete" ? " Análisis incompleto: los porcentajes cubren solo las jugadas evaluadas." : ""}
+      </p>
+    </div>
+  );
 }

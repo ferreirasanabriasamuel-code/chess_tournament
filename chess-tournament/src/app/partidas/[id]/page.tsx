@@ -55,6 +55,19 @@ export default async function GamePage({
     divisionName: game.division?.name ?? null,
     timeControl: formatTimeControl(headers.TimeControl),
     termination: headers.Termination || null,
+    analysisStatus: game.analysisStatus,
+    analysisEngine: game.analysisEngine,
+    analysisDepth: game.analysisDepth,
+    analyzedAt: game.analyzedAt?.toISOString() ?? null,
+    accuracyWhite: game.accuracyWhite,
+    accuracyBlack: game.accuracyBlack,
+    analysisStats: (() => {
+      try {
+        return game.analysisStats ? JSON.parse(game.analysisStats) : null
+      } catch {
+        return null
+      }
+    })(),
   }
 
   const breadcrumbs: { label: string; href?: string }[] = [{ label: "Inicio", href: "/" }, { label: "Partidas", href: "/partidas" }]
@@ -89,7 +102,14 @@ export default async function GamePage({
       <GameViewer game={info} moves={parsed.moves} initialFen={parsed.initialFen} startPly={startPly} />
 
       <p className="mt-6 text-[12.5px] text-tx3">
-        Clasificaciones según el PGN original · Navegación con ← →
+        {game.analysisStatus === "analyzed" || game.analysisStatus === "incomplete" ? (
+          <>
+            Análisis automático con {game.analysisEngine} · profundidad {game.analysisDepth} · Navegación con ← →
+            {game.analysisStatus === "incomplete" ? " · ANÁLISIS INCOMPLETO" : ""}
+          </>
+        ) : (
+          "Clasificaciones según el PGN original · Navegación con ← →"
+        )}
       </p>
     </PageContainer>
   )
