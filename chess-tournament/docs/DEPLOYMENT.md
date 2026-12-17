@@ -135,11 +135,20 @@ el archivo histórico de la comunidad.
 GitHub Pages solo sirve archivos estáticos: **no puede ejecutar** esta
 aplicación (rutas dinámicas, API del panel y base de datos SQLite exigen un
 servidor Node.js). Por eso el repositorio ofrece una **demo de solo lectura**
-en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>:
+en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
 
-- Es una instantánea estática de la web pública generada desde la aplicación
-  en ejecución con los datos de ejemplo (`npm run seed:demo`): navegación,
-  visor de partidas, tablero y anotaciones funcionan.
+- La demo se reconstruye automáticamente en cada push a `main` que modifique
+  `chess-tournament/` (también puede iniciarse manualmente desde Actions).
+- El workflow `.github/workflows/deploy-demo.yml` crea una base SQLite temporal,
+  ejecuta `npm run seed:demo`, compila Next.js con el prefijo
+  `/chess_tournament`, inicia el servidor y captura las páginas públicas y sus
+  recursos en HTML/CSS/JS. Después publica el resultado completo en `gh-pages`.
+- `npm run export:demo` ejecuta localmente el capturador. Requiere que la
+  aplicación ya esté ejecutándose con `GITHUB_PAGES=true` y que
+  `DEMO_BASE_URL` apunte a su URL, normalmente
+  `http://127.0.0.1:3000/chess_tournament/`.
+- La base de datos y el usuario administrador de Actions son efímeros: no se
+  publican ni se usan en producción.
 - **No funcionan** el panel de administración, la importación de PGN ni
   ningún cambio en la base de datos (no hay servidor).
 - La rama `gh-pages` es un artefacto de publicación: no contiene el código
