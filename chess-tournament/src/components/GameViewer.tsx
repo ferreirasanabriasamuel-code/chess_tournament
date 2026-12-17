@@ -275,18 +275,19 @@ export function GameViewer({
           {/* Barra de evaluación (también en móvil, estrecha) */}
           {whiteRatio !== null ? (
             <div
-              className="relative w-3.5 shrink-0 overflow-hidden rounded-md border border-line sm:w-6 sm:rounded-lg"
-              aria-label="Barra de evaluación"
+              className="relative w-3.5 shrink-0 sm:w-6"
+              aria-label={current?.evalText ? `Barra de evaluación: ${current.evalText}` : "Barra de evaluación"}
             >
-              <div className="absolute inset-0 bg-[#3B3833]" />
-              <div
-                className="absolute inset-x-0 bottom-0 bg-[#E8E6E1] transition-[height] duration-300 ease-out"
-                style={{ height: `${whiteRatio * 100}%` }}
-              />
+              <div className="absolute inset-0 overflow-hidden rounded-md border border-line bg-[#3B3833] sm:rounded-lg">
+                <div
+                  className="absolute inset-x-0 bottom-0 bg-[#E8E6E1] transition-[height] duration-300 ease-out"
+                  style={{ height: `${whiteRatio * 100}%` }}
+                />
+              </div>
               {current?.evalText ? (
                 <span
-                  className="absolute left-1/2 -translate-x-1/2 rounded bg-bginset/90 px-1 font-mono text-[9.5px] font-semibold text-tx1"
-                  style={{ bottom: `calc(${Math.min(Math.max(whiteRatio, 0.08), 0.92) * 100}% - 8px)` }}
+                  className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-bginset/95 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-tx1 shadow"
+                  style={{ bottom: `calc(${Math.min(Math.max(whiteRatio, 0.08), 0.92) * 100}% - 7px)` }}
                 >
                   {current.evalText}
                 </span>
