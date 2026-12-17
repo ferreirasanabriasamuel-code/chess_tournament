@@ -269,6 +269,17 @@ export function GameViewer({
               fen={fen}
               lastMove={current ? { from: current.from, to: current.to } : null}
               checkSquare={current?.checkSquare ?? null}
+              moveClassification={current?.classification ?? null}
+              bestMove={
+                current?.engine?.bestMoveUci &&
+                !current.engine.isBestMatch &&
+                /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(current.engine.bestMoveUci)
+                  ? {
+                      from: current.engine.bestMoveUci.slice(0, 2),
+                      to: current.engine.bestMoveUci.slice(2, 4),
+                    }
+                  : null
+              }
               orientation={orientation}
             />
           </div>
