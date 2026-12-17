@@ -144,6 +144,12 @@ en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>:
   ningún cambio en la base de datos (no hay servidor).
 - La rama `gh-pages` es un artefacto de publicación: no contiene el código
   fuente y se regenera por completo; cualquier corrección se hace en `main`.
+- La regeneración es automática: el flujo de trabajo
+  `.github/workflows/gh-pages.yml` (GitHub Actions) reconstruye la demo con
+  `npm run seed:demo` y publica la rama en cada envío a `main`. Para
+  regenerarla a mano desde local existe `scripts/build-pages-mirror.sh`
+  (raíz del repositorio), que usa la base de datos indicada en lugar de la
+  semilla.
 
 ---
 

@@ -18,11 +18,12 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-ROOT=/home/z/my-project
+# Raíz del repositorio (en CI: $GITHUB_WORKSPACE; en local: /home/z/my-project)
+ROOT="${ROOT:-/home/z/my-project}"
 PROJ=$ROOT/chess-tournament
 SCRIPTS=$ROOT/scripts
 OUT=/tmp/mirror/chess_tournament
-PORT=3111
+PORT="${PORT:-3111}"
 BASE=/chess_tournament
 DB=$ROOT/db/custom.db
 

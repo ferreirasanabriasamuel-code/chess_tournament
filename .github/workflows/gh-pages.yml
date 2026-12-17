@@ -1,0 +1,68 @@
+# Demo estática de solo lectura para GitHub Pages: se regenera completa en
+# cada envío a `main`. La aplicación real (panel, importación, base de datos)
+# se ejecuta con el servidor Node.js del repositorio; ver
+# chess-tournament/docs/DEPLOYMENT.md.
+
+name: Demo estática (gh-pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chess-tournament/**"
+      - "scripts/**"
+      - ".github/workflows/gh-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-demo
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependencias
+        working-directory: chess-tournament
+        run: npm ci
+
+      - name: Base de datos de demostración (semilla idéntica a la documentada)
+        working-directory: chess-tournament
+        env:
+          DATABASE_URL: file:${{ github.workspace }}/db/custom.db
+          ADMIN_USERNAME: admin
+          ADMIN_PASSWORD: SoloParaCI2026
+        run: |
+          mkdir -p "${{ github.workspace }}/db"
+          npx prisma db push
+          npm run seed
+          npm run seed:demo
+
+      - name: Compilar, capturar y post-procesar el espejo estático
+        env:
+          ROOT: ${{ github.workspace }}
+        run: ROOT="${{ github.workspace }}" bash scripts/build-pages-mirror.sh
+
+      - name: Publicar la rama gh-pages
+        run: |
+          set -euo pipefail
+          cd /tmp/mirror/chess_tournament
+          git init -q -b gh-pages .
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Demo estática regenerada desde main (${{ github.sha }})"
+          git push -q --force \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            gh-pages
