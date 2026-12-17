@@ -52,7 +52,7 @@ export const CLASSIFICATION_KEYS = [
 export type ClassificationKey = (typeof CLASSIFICATION_KEYS)[number]
 
 /** Dibujo que lleva la insignia dentro: texto ("!!"), icono SVG o nada. */
-export type BadgeMark = { kind: 'text'; text: string } | { kind: 'icon'; icon: 'check' | 'cross' | 'book' } | { kind: 'none' }
+export type BadgeMark = { kind: 'text'; text: string } | { kind: 'icon'; icon: 'check' | 'cross' | 'book' | 'thumb-up' } | { kind: 'none' }
 
 export interface ClassificationMeta {
   key: ClassificationKey
@@ -87,7 +87,7 @@ export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
   },
   good: {
     key: 'good', label: 'Buena', order: 4, color: '#AED581', kind: 'positive',
-    mark: { kind: 'none' },
+    mark: { kind: 'icon', icon: 'thumb-up' },
     description: 'Jugada correcta y fácil de encontrar.',
   },
   book: {
