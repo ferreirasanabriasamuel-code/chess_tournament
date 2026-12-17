@@ -7,6 +7,9 @@
 // - Piezas cburnett (SVG) — atribución en README.
 // ---------------------------------------------------------------------------
 
+import { ClassificationBadge } from "./ClassificationBadge";
+import type { ClassificationKey } from "@/lib/pgn/classifications";
+
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
@@ -20,6 +23,10 @@ export interface BoardProps {
   lastMove?: { from: string; to: string } | null;
   /** Casilla del rey en jaque para el resalte rojo. */
   checkSquare?: string | null;
+  /** Clasificación de la jugada activa, mostrada sobre su casilla de destino. */
+  moveClassification?: ClassificationKey | null;
+  /** Mejor jugada del motor en UCI (origen + destino), si difiere de la jugada realizada. */
+  bestMove?: { from: string; to: string } | null;
   /** Orientación del tablero. */
   orientation?: "white" | "black";
   /** Clase adicional del contenedor. */
@@ -49,7 +56,7 @@ export function piecesFromFen(fen: string): Map<string, string> {
   return map
 }
 
-export function Board({ fen, lastMove, checkSquare, orientation = "white", className = "" }: BoardProps) {
+export function Board({ fen, lastMove, checkSquare, moveClassification, bestMove, orientation = "white", className = "" }: BoardProps) {
   const pieces = piecesFromFen(fen)
 
   // Casillas en orden de renderizado (64) según orientación
@@ -120,10 +127,41 @@ export function Board({ fen, lastMove, checkSquare, orientation = "white", class
                   className="absolute inset-[4%] h-[92%] w-[92%] object-contain"
                 />
               ) : null}
+              {moveClassification && square === lastTo ? (
+                <div className="absolute right-[3%] top-[3%] z-20 drop-shadow-md">
+                  <ClassificationBadge classification={moveClassification} size="md" withTitle />
+                </div>
+              ) : null}
             </div>
           )
         })}
       </div>
+      {bestMove && bestMove.from.length === 2 && bestMove.to.length === 2 ? (() => {
+        const center = (square: string) => {
+          const file = FILES.indexOf(square[0]);
+          const rank = Number(square[1]);
+          const xIndex = orientation === "white" ? file : 7 - file;
+          const yIndex = orientation === "white" ? 8 - rank : rank - 1;
+          return { x: xIndex * 100 + 50, y: yIndex * 100 + 50 };
+        };
+        const from = center(bestMove.from);
+        const to = center(bestMove.to);
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const ux = dx / length;
+        const uy = dy / length;
+        return (
+          <svg aria-label={`Mejor jugada del motor: ${bestMove.from} a ${bestMove.to}`} className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 800 800" preserveAspectRatio="none">
+            <defs>
+              <marker id="engine-best-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L5,2.5 L0,5 Z" fill="#8BC34A" />
+              </marker>
+            </defs>
+            <line x1={from.x + ux * 25} y1={from.y + uy * 25} x2={to.x - ux * 30} y2={to.y - uy * 30} stroke="#8BC34A" strokeWidth="15" strokeLinecap="round" opacity="0.72" markerEnd="url(#engine-best-arrow)" />
+          </svg>
+        );
+      })() : null}
     </div>
   )
 }
