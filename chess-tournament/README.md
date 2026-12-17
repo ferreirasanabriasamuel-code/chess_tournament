@@ -1,8 +1,8 @@
 # Chess Tournament
 
-Plataforma web para **almacenar, organizar, reproducir y consultar** las partidas y resultados de una comunidad de ajedrez: torneos por categoría (8 divisiones), enfrentamientos entre divisiones con contador histórico de victorias, jugadas brillantes, errores determinantes y aperturas — todo alimentado por PGN analizados externamente (p. ej. con [Mouseslip](https://mouseslip.com)).
+Plataforma web para **almacenar, organizar, reproducir y consultar** las partidas y resultados de una comunidad de ajedrez: torneos por categoría (8 divisiones), enfrentamientos entre divisiones con contador histórico de victorias, jugadas brillantes, errores determinantes y aperturas — todo alimentado por PGN en bruto (Chess.com, Lichess, cualquier exportador).
 
-**No es una plataforma de análisis**: las clasificaciones y evaluaciones se leen de las anotaciones ya presentes en los PGN (NAG, glifos `!?`/`??`, comentarios en español/inglés y `[%eval …]`). Nunca se calculan ni se inventan.
+**Análisis automático con Stockfish**: al importar un PGN, el servidor analiza cada posición de la partida con **Stockfish** (paquete oficial `stockfish`, compilación WASM; profundidad fija `go depth 10`), calcula evaluaciones (perspectiva de blancas), pérdida de ventaja por jugada (perspectiva del jugador), clasificación automática (brillante, gran jugada, mejor, excelente, buena, de libro, imprecisión, error, fallo, error garrafal — umbrales documentados en `src/lib/analysis/classify.ts`), mejor jugada del motor y precisión por jugador (fórmula win% estilo Lichess). La versión EXACTA del motor queda registrada en cada partida. Las anotaciones tradicionales del PGN (NAG, glifos `!?`/`??`) se muestran aparte, como símbolo de texto, y las clasificaciones **manuales del administrador y las directivas del PGN tienen prioridad** sobre las calculadas.
 
 > **Sitio público**: [ferreirasanabriasamuel-code.github.io/chess_tournament](https://ferreirasanabriasamuel-code.github.io/chess_tournament/) — versión de solo lectura publicada en GitHub Pages (rama `gh-pages`) que se regenera en cada envío a `main` con los datos reales del torneo (hoy, la partida oficial TokaiTeio16 vs. samuk_xx). La aplicación editable (panel de administración, importación de PGN, base de datos) se ejecuta en local o en cualquier alojamiento Node.js; ver [Despliegue](#despliegue) y [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -38,6 +38,12 @@ npm run dev            # servidor de desarrollo en http://localhost:3000
 > `npm run db:reset` hace un **reinicio real** de la base de datos: borra todos
 > los registros, recrea el esquema y vuelve a ejecutar la semilla. Ejecutar
 > `npm run seed` sobre una base existente NO borra registros previos.
+
+> **Motor de análisis**: el paquete oficial WASM `stockfish` (≈100 MB) no va
+> en las dependencias para mantener la instalación ligera y `npm ci` rápido;
+> la primera vez que la semilla o el panel necesiten analizar, lo instalan
+> automáticamente con versión exacta (`npm install --no-save stockfish@19.0.2`).
+> También sirve un binario del sistema en el PATH (`apt install stockfish`).
 
 Variables de entorno (plantilla en `.env.example`; `.env` **nunca** se versiona):
 
@@ -108,27 +114,36 @@ Relaciones importantes:
 
 Flujo recomendado (apartado 6 de la especificación):
 
-1. El administrador consigue la partida y la analiza con **Mouseslip** u otra herramienta.
-2. Descarga el **PGN anotado**.
-3. Entra en el panel → **Importar PGN**.
-4. Sube el archivo `.pgn` (o pega el texto).
-5. Pulsa **Analizar PGN**: el sistema muestra un diagnóstico por partida
-   (jugadores, fecha, resultado, ECO, nº de jugadas clasificadas y evaluaciones,
-   avisos y detección de duplicados). Si el archivo contiene varias partidas se
-   navega entre ellas sin perder la separación.
-6. Elige la **división**, el **torneo** o el **enfrentamiento** correspondiente
+1. El administrador consigue el **PGN en bruto** de la partida (Chess.com, Lichess,
+   cualquier exportador — no hace falta analizarlo fuera de la plataforma).
+2. Entra en el panel → **Importar PGN**.
+3. Sube el archivo `.pgn` (o pega el texto).
+4. Pulsa **Analizar PGN**: el sistema muestra un diagnóstico por partida
+   (jugadores, fecha, resultado, ECO, nº de jugadas, avisos y detección de
+   duplicados). Si el archivo contiene varias partidas se navega entre ellas
+   sin perder la separación.
+5. Elige la **división**, el **torneo** o el **enfrentamiento** correspondiente
    (opcional) y confirma.
-7. La partida queda disponible públicamente; si se marcó «es la partida final»,
+6. Al confirmar, el **servidor analiza la partida automáticamente con
+   Stockfish** (profundidad fija 10): el panel muestra el progreso en vivo
+   (posiciones evaluadas / total) y, al terminar, el resumen (evaluaciones
+   obtenidas, jugadas clasificadas, precisión B/N, versión del motor). Si el
+   análisis falla, la partida NO queda marcada como analizada y puede
+   reintentarse sin duplicar nada (o cancelarse mientras corre).
+7. La partida queda disponible públicamente con evaluaciones, clasificaciones,
+   barra de evaluación y estadísticas; si se marcó «es la partida final»,
    se asocia al torneo.
 
 Reglas de seguridad de la importación:
 
 - Nunca se sobrescribe una partida existente en silencio (hash anti-duplicados).
-- Un PGN con movimientos ilegales se rechaza indicando la media-jugada exacta.
-- Las partidas sin clasificaciones se admiten, avisando de que se mostrarán «sin clasificar».
+- Un PGN con movimientos ilegales o ambiguos se rechaza indicando la media-jugada exacta.
+- Las partidas sin clasificaciones del PGN se admiten: el motor las clasifica todas.
 - Al sustituir el PGN de una partida existente: un PGN con errores o con
   varias partidas se rechaza (hay que dejar una sola) y la partida original
-  permanece intacta hasta que la nueva versión supera todas las validaciones.
+  permanece intacta hasta que la nueva versión supera todas las validaciones;
+  el análisis anterior se invalida y se relanza automáticamente, y las
+  clasificaciones MANUALES del administrador se conservan.
 - El PGN y las solicitudes tienen límites de tamaño (512 KB por PGN, 50
   partidas por archivo).
 
@@ -189,7 +204,8 @@ variantes `( … )` se conservan en crudo y pueden consultarse en el reproductor
 Esta plataforma ya **no incluye datos de demostración**: la semilla crea las
 divisiones, el administrador y la partida oficial del torneo (TokaiTeio16 vs.
 samuk_xx, Chess.com, 15/12/2026, 15 min, victoria por tiempo), importada
-íntegra desde su PGN y sin evaluaciones inventadas.
+íntegra desde su PGN y **analizada en el propio proceso de siembra con
+Stockfish** (el despliegue de GitHub Pages regenera ese análisis en cada build).
 
 Los antiguos juegos de ejemplo (Ópera 1858, Inmortal 1851, Kasparov–Topalov
 1999, Byrne–Fischer 1956) se eliminaron del repositorio. Si una base de datos
@@ -200,6 +216,8 @@ con `npm run db:reset`.
 ## Pruebas
 
 ```bash
+npm run test:stockfish  # wrapper del motor: versión exacta, depth 10, signos, mate, MultiPV, FEN inválidos
+npm run test:analysis   # pipeline completo: import → Stockfish → datos (manual preservado, duplicados, cancelación)
 npm run test:parser     # 109 pruebas del parser PGN (formatos, asociación, límites, errores)
 npm run test:import     # 41 pruebas de importación/clasificación/sustitución (BD temporal)
 npm run test:ratelimit  # 9 pruebas del límite de intentos de login (BD temporal)
@@ -251,8 +269,11 @@ Vercel, una base PostgreSQL gestionada tipo Supabase). Pasos generales:
 - Las variantes se conservan y muestran en crudo, pero **no se reproducen**
   en el tablero (según la especificación, inicialmente solo se reproduce la
   línea principal).
-- No hay motor de análisis ni evaluación propia de jugadas (decisión de diseño
-  de la especificación).
+- El motor corre SOLO en el entorno administrativo (servidor Node.js con la
+  base de datos): **GitHub Pages es estático y no ejecuta Stockfish ni la
+  API** — el sitio público muestra los resultados ya calculados y guardados.
+- La precisión estimada usa la fórmula win% (estilo Lichess) documentada;
+  no reproduce el porcentaje exacto de Chess.com.
 - El recuento de aperturas depende de los metadatos ECO/Opening del PGN o de la
   cumplimentación manual desde el panel.
 - SQLite admite un administrador único (el flujo pensado para esta comunidad).

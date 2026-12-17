@@ -80,7 +80,7 @@ Adecuado si el sitio vive en una máquina de la comunidad.
 ```bash
 # 1. Clonar e instalar
 git clone <URL_DEL_REPOSITORIO> && cd chess-tournament
-npm ci
+npm ci   # el lock es el original: la dependencia del motor (≈100 MB) no viaja en él
 
 # 2. Base de datos y semilla
 cp .env.example .env       # edita DATABASE_URL y ADMIN_PASSWORD
@@ -140,7 +140,10 @@ lectura** en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
   la pestaña Actions).
 - El workflow `.github/workflows/gh-pages.yml` crea una base SQLite temporal,
   ejecuta la semilla (divisiones, administrador y la partida oficial del
-  torneo: TokaiTeio16 vs. samuk_xx), compila Next.js, arranca el servidor y
+  torneo: TokaiTeio16 vs. samuk_xx, **analizada en el propio build con
+  Stockfish** a profundidad fija — la semilla instala el motor WASM
+  automáticamente con versión exacta (`npm install --no-save
+  stockfish@19.0.2`) antes de analizar), compila Next.js, arranca el servidor y
   captura todas las URL públicas — la lista se deriva de la base real con
   `chess-tournament/scripts/mirror-url-list.ts`, incluidos los saltos directos
   a jugadas concretas (`/partidas/N/ply-M`) y los filtros ECO — y publica el
