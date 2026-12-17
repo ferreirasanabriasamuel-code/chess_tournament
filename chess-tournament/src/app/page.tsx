@@ -111,7 +111,7 @@ export default async function HomePage() {
           href="/categorias"
           icon={<TrophyIcon />}
           title="Torneos por categoría"
-          description={`Las ${stats.divisions} divisiones, con su historial completo de torneos, campeones y partidas finales.`}
+          description="Las 4 Categorías y sus 8 secciones, con su historial completo de torneos, campeones y partidas finales."
         />
         <PortalCard
           href="/enfrentamientos"
