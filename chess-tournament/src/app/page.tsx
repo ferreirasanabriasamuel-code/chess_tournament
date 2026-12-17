@@ -117,7 +117,7 @@ export default async function HomePage() {
           href="/enfrentamientos"
           icon={<SwordsIcon />}
           title="Enfrentamientos entre divisiones"
-          description="1A vs 1B, 2A vs 2B y 3A vs 3B: historial de cada duelo y contador de victorias."
+          description="1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B: historial de cada duelo y contador de victorias."
         />
       </div>
 
