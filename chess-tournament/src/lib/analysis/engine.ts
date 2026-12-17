@@ -6,7 +6,7 @@
 // stockfishchess.org en la web). La versión EXACTA se registra en cada
 // análisis leyendo la línea `id name …` del propio motor: nunca se asume.
 //
-// Se usa la variante «single» (red completa, un solo hilo): funciona en
+// Se usa la variante «single» (red completa, un hilo): funciona en
 // cualquier Node moderno sin SharedArrayBuffer, en local y en CI.
 //
 // Protocolo aplicado por posición (exactamente lo que exige la
@@ -31,12 +31,13 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { Chess } from "chess.js";
-import { findEngine } from "stockfish";
 
 /** Profundidad fija del análisis (especificación: «go depth 10»). */
 export const ANALYSIS_DEPTH = 10;
 /** Sabor del motor oficial: red completa, un hilo. */
 export const ENGINE_FLAVOR = "single";
+/** Versión EXACTA del paquete oficial que instala la aplicación si falta. */
+export const STOCKFISH_PACKAGE_SPEC = "stockfish@19.0.2";
 /** Valor cp de un mate (el mate más corto siempre puntúa más). */
 export const MATE_SCORE = 100000;
 /** Timeout por posición (ms). Una búsqueda depth 10 tarda normalmente ≪ 1 s. */
@@ -78,6 +79,43 @@ interface Waiter {
   resolve: (match: RegExpMatchArray | null) => void;
 }
 
+/** Comando para arrancar el motor: paquete npm (JS+WASM vía node) o
+ *  binario del sistema en PATH. Ambos son compilaciones oficiales. */
+interface EngineCommand {
+  cmd: string;
+  args: string[];
+}
+
+/**
+ * Resuelve el comando del motor SIN depender del paquete en tiempo de
+ * compilación: el paquete npm «stockfish» se importa dinámicamente si está
+ * instalado; si no, se usa el binario «stockfish» del sistema (PATH). Así
+ * el build de producción no exige la dependencia (≈100 MB) y el despliegue
+ * en CI sigue siendo viable con `npm ci` sobre un lock sin el motor.
+ */
+async function resolveEngineCommand(): Promise<EngineCommand> {
+  try {
+    const mod = (await import("stockfish")) as unknown as {
+      findEngine?: (flavor?: string) => string;
+      default?: { findEngine?: (flavor?: string) => string };
+    };
+    const findEngine = mod.findEngine ?? mod.default?.findEngine;
+    if (findEngine) {
+      const enginePath = findEngine(ENGINE_FLAVOR);
+      if (enginePath) return { cmd: process.execPath, args: [enginePath] };
+    }
+  } catch {
+    // Paquete no instalado: se prueba el binario del sistema.
+  }
+  // Binario oficial del sistema (p. ej. apt install stockfish). El arranque
+  // real verifica que hable UCI; si no existe, spawn lanza ENOENT y start()
+  // lo traduce a un error claro.
+  return { cmd: "stockfish", args: [] };
+}
+
+export const NO_ENGINE_ERROR =
+  "No se encontró ningún motor de análisis: instala el paquete oficial (npm install stockfish@19.0.2) o el binario del sistema (stockfish).";
+
 export class StockfishEngine {
   private child: ChildProcessWithoutNullStreams | null = null;
   private buffer = "";
@@ -97,9 +135,22 @@ export class StockfishEngine {
 
   async start(): Promise<void> {
     if (this.alive) return;
-    const enginePath = findEngine(ENGINE_FLAVOR);
-    this.child = spawn(process.execPath, [enginePath], { stdio: "pipe" });
+    const { cmd, args } = await resolveEngineCommand();
     this.buffer = "";
+    this.waiters = [];
+    let spawnFailed: ((err: Error) => void) | null = null;
+    const spawnError = new Promise<never>((_, reject) => {
+      spawnFailed = (err) => {
+        this.child = null;
+        reject(new Error(`${NO_ENGINE_ERROR} (detalle: ${err.message})`));
+      };
+    });
+    try {
+      this.child = spawn(cmd, args, { stdio: "pipe" });
+    } catch (err) {
+      throw new Error(`${NO_ENGINE_ERROR} (detalle: ${err instanceof Error ? err.message : String(err)})`);
+    }
+    this.child.on("error", (err: Error) => spawnFailed?.(err));
     this.child.stdout.setEncoding("utf8");
     this.child.stdout.on("data", (chunk: string) => this.onData(chunk));
     this.child.stderr.setEncoding("utf8");
@@ -110,9 +161,10 @@ export class StockfishEngine {
       this.child = null;
     });
 
-    // Saludo UCI: uci → uciok (capturando el nombre EXACTO del motor)
+    // Saludo UCI: uci → uciok (capturando el nombre EXACTO del motor).
+    // Si el binario no existe, spawnError gana la carrera con un mensaje claro.
     this.send("uci");
-    await this.waitLine(/^uciok$/, 10000);
+    await Promise.race([this.waitLine(/^uciok$/, 15000), spawnError]);
 
     // MultiPV 2: devuelve la mejor y la segunda mejor en una sola búsqueda.
     // La segunda mejor es necesaria para justificar «gran jugada» (única
