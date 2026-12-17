@@ -1,6 +1,6 @@
 "use client";
 
-// Gestión de enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B):
+// Gestión de enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B):
 // creación, edición, eliminación, resultado registrado manualmente y
 // sugerencia automática a partir de la partida asociada.
 
