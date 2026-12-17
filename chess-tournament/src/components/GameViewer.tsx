@@ -295,14 +295,6 @@ export function GameViewer({
                   style={{ height: `${whiteRatio * 100}%` }}
                 />
               </div>
-              {current?.evalText ? (
-                <span
-                  className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-bginset/95 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-tx1 shadow"
-                  style={{ bottom: `calc(${Math.min(Math.max(whiteRatio, 0.08), 0.92) * 100}% - 7px)` }}
-                >
-                  {current.evalText}
-                </span>
-              ) : null}
             </div>
           ) : null}
         </div>
