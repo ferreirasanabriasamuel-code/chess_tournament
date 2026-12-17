@@ -11,7 +11,7 @@ MIRROR = "/tmp/mirror/chess_tournament"
 
 open(os.path.join(MIRROR, ".nojekyll"), "w").write("")
 
-internal = re.compile(r'href="(/chess_tournament/[^"#]*)"?')
+internal = re.compile(r'href="(/chess_tournament/[^"]#]*)"?')
 missing: dict[str, set] = {}
 checked: set[str] = set()
 
@@ -44,5 +44,5 @@ if missing:
     print("ENLACES ROTOS:")
     for href, srcs in sorted(missing.items()):
         print(f"  {href}  <- {', '.join(sorted(srcs)[:3])}")
-else:
-    print("TODOS LOS ENLACES RESUELVEN ✓")
+    raise SystemExit(1)
+print("TODOS LOS ENLACES RESUELVEN ✓")

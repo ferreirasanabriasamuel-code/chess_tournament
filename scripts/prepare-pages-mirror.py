@@ -7,7 +7,7 @@
 3. Convierte cada X.html en X/index.html para que las URLs sin extensión
    funcionen en cualquier servidor estático (GitHub Pages incluido).
 4. Inyecta un script de navegación dura (evita el router cliente de Next.js,
-   que no funciona sin servidor) y un distintivo de "demo estática".
+   que no funciona sin servidor).
 """
 import glob
 import os
@@ -16,7 +16,7 @@ import shutil
 
 ROOT = "/tmp/mirror/chess_tournament"
 
-NAV_SCRIPT = """<script>(function(){
+NAV_SCRIPT = """<script id="static-nav-script">(function(){
   'use strict';
   function sameTargetLink(a){return a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#') && a.target !== '_blank';}
   document.addEventListener('click', function(e){
@@ -28,14 +28,13 @@ NAV_SCRIPT = """<script>(function(){
     e.preventDefault(); e.stopImmediatePropagation();
     location.href = a.href;
   }, true);
-})();</script>
-<div id="static-demo-badge" style="position:fixed;left:0.75rem;bottom:0.75rem;z-index:20;padding:0.25rem 0.6rem;border-radius:9999px;background:rgba(23,19,10,0.85);border:1px solid #e2b436;color:#e2b436;font-size:11px;line-height:1.4;letter-spacing:0.02em;font-family:ui-sans-serif,system-ui,sans-serif" title="Instantánea de solo lectura para GitHub Pages. La aplicación completa (panel de administración, importación de PGN, filtros y base de datos) requiere el servidor Node.js del repositorio.">Demo estática</div>"""
+})();</script>"""
 
 
 def inject(html_path: str) -> None:
     with open(html_path, encoding="utf-8") as f:
         content = f.read()
-    if "static-demo-badge" in content or "</body>" not in content:
+    if 'id="static-nav-script"' in content or "</body>" not in content:
         return
     idx = content.rfind("</body>")
     content = content[:idx] + NAV_SCRIPT + "\n" + content[idx:]
@@ -94,7 +93,7 @@ def main() -> None:
             shutil.copy(hf, os.path.join(target_dir, "index.html"))
             os.remove(hf)
 
-    # --- 4. inyectar script + distintivo ------------------------------------
+    # --- 4. inyectar script de navegación dura ------------------------------
     for hf in sorted(glob.glob(ROOT + "/**/*.html", recursive=True)):
         inject(hf)
 
