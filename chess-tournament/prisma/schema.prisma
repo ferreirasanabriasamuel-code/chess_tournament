@@ -106,6 +106,18 @@ model Game {
   headers     String // JSON: encabezados originales completos
   plyCount    Int
   hasEvals    Boolean     @default(false)
+
+  // --- Análisis automático con motor (Stockfish, ejecutado en la importación) ---
+  // Estado del análisis; nunca se marca «analyzed» una partida que solo fue
+  // parseada. Valores: none | pending | in_progress | analyzed | incomplete | failed
+  analysisStatus String      @default("none")
+  analysisEngine String? // versión EXACTA registrada por el motor al iniciar (p. ej. "Stockfish 19 WASM")
+  analysisDepth  Int? // profundidad UCI usada ("go depth N"); se guarda tal cual se ejecutó
+  analyzedAt     DateTime?
+  analysisError  String? // motivo si el estado es incomplete/failed (posiciones fallidas, cancelación…)
+  accuracyWhite  Float? // precisión estimada de blancas (%) — solo si el análisis terminó
+  accuracyBlack  Float? // precisión estimada de negras (%)
+  analysisStats  String? // JSON: { white: {…conteos…}, black: {…conteos…}, positions, evaluated }
   divisionId  Int?
   division    Division?   @relation(fields: [divisionId], references: [id])
   tournamentId Int?

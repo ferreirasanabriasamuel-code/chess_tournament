@@ -9,6 +9,10 @@ const basePath = process.env.GITHUB_PAGES === "true" ? "/chess_tournament" : und
 
 const nextConfig: NextConfig = {
   basePath,
+  // Stockfish (WASM) se carga en runtime desde node_modules — nunca debe ser
+  // empaquetado por el bundler (su findEngine resuelve rutas relativas a
+  // __dirname del paquete). Prisma queda igualmente fuera del bundle.
+  serverExternalPackages: ["stockfish"],
   env: {
     // Rutas de recursos estáticos propios (piezas del tablero) para que
     // respeten el basePath en el build de Pages. Vacío en el sitio normal.

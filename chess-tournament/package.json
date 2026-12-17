@@ -14,14 +14,17 @@
     "reset-admin": "tsx scripts/reset-admin.ts",
     "test:parser": "tsx scripts/test-parser.ts",
     "test:import": "tsx scripts/test-import.ts",
-    "test:ratelimit": "tsx scripts/test-ratelimit.ts"
+    "test:ratelimit": "tsx scripts/test-ratelimit.ts",
+    "test:stockfish": "tsx scripts/test-stockfish.ts",
+    "test:analysis": "tsx scripts/test-analysis.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "chess.js": "^1.4.0",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "stockfish": "19.0.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
