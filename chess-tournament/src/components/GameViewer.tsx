@@ -155,9 +155,13 @@ export function GameViewer({
     activeBtnRef.current?.scrollIntoView({ block: "nearest" });
   }, [ply]);
 
-  // Enlace profundo: mantener ?ply=N en la URL sin recargar
+  // Enlace profundo: mantener ?ply=N en la URL sin recargar. La base se
+  // deriva del pathname actual: en la demo estática de GitHub Pages la app
+  // vive bajo /chess_tournament/, y sin anteponerla la URL dejaría de ser
+  // recargable allí (404). En local la base es simplemente "/".
   useEffect(() => {
-    const url = ply > 0 ? `/partidas/${game.id}?ply=${ply}` : `/partidas/${game.id}`;
+    const base = window.location.pathname.match(/^(.*\/)partidas\//)?.[1] ?? "/";
+    const url = ply > 0 ? `${base}partidas/${game.id}?ply=${ply}` : `${base}partidas/${game.id}`;
     window.history.replaceState(null, "", url);
   }, [ply, game.id]);
 

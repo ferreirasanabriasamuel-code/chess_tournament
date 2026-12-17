@@ -52,6 +52,7 @@ jobs:
       - name: Compilar, capturar y post-procesar el espejo estático
         env:
           ROOT: ${{ github.workspace }}
+          DATABASE_URL: file:${{ github.workspace }}/db/custom.db
         run: ROOT="${{ github.workspace }}" bash scripts/build-pages-mirror.sh
 
       - name: Publicar la rama gh-pages
