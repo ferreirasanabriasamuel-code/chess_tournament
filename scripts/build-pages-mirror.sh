@@ -91,7 +91,7 @@ import glob, re, sys
 out, base = sys.argv[1], sys.argv[2]
 # href|src="/algo"  →  href|src="/chess_tournament/algo"
 # (se omiten //, #, data:, mailto:, y las que ya llevan el prefijo)
-root_rel = re.compile(r'((?:href|src)=")/((?!/|#|chess_tournament)[^"]*)(")')
+root_rel = re.compile(r'((?:href|src)=")/((?!/|#|chess_tournament)[^"#]*)(")')
 fixed = 0
 for hf in glob.glob(out + "/**/*.html", recursive=True):
     with open(hf, encoding="utf-8") as f:

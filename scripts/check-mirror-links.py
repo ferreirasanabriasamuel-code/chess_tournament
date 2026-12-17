@@ -11,7 +11,7 @@ MIRROR = "/tmp/mirror/chess_tournament"
 
 open(os.path.join(MIRROR, ".nojekyll"), "w").write("")
 
-internal = re.compile(r'href="(/chess_tournament/[^"]#]*)"?')
+internal = re.compile(r'href="(/chess_tournament/[^"#]*)"?')
 missing: dict[str, set] = {}
 checked: set[str] = set()
 
