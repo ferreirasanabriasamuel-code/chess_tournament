@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, UnauthorizedError } from "@/lib/auth";
 import { reparseGame, setMoveClassification } from "@/lib/import";
+import { enqueueAnalysis } from "@/lib/analysis/jobs";
 import { parseId, parseOptionalId, parseOptionalDate, requiredText, capText, MAX_PGN_CHARS } from "@/lib/validate";
 
 async function guard() {
@@ -58,6 +59,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     const result = await reparseGame(gameId, typeof body.pgn === "string" && body.pgn.trim() ? body.pgn : undefined)
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+    // Tras sustituir el PGN, re-lanzar el análisis automático (la cola es
+    // idempotente y los datos anteriores ya fueron reiniciados por reparseGame).
+    enqueueAnalysis(gameId)
     return NextResponse.json({ ok: true })
   }
 

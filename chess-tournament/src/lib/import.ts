@@ -139,6 +139,9 @@ export async function storeGame(input: StoreGameInput): Promise<StoreGameResult>
           headers: JSON.stringify(headers),
           plyCount: parsed.moves.length,
           hasEvals: parsed.moves.some((m) => m.evalText),
+          // La partida entra a la cola de análisis con motor: aún NO está
+          // analizada — solo parseada. El pipeline actualiza este estado.
+          analysisStatus: "pending",
           divisionId: input.divisionId ?? null,
           tournamentId: input.tournamentId ?? null,
           isDemo: input.isDemo ?? false,
@@ -261,6 +264,17 @@ export async function reparseGame(gameId: number, newPgn?: string): Promise<{ ok
           headers: JSON.stringify(g.headers),
           plyCount: g.moves.length,
           hasEvals: g.moves.some((m) => m.evalText),
+          // El nuevo PGN invalida el análisis anterior: se reinician las
+          // columnas de análisis (el pipeline las vuelve a llenar). Las
+          // clasificaciones manuales ya se conservaron arriba.
+          analysisStatus: "pending",
+          analysisEngine: null,
+          analysisDepth: null,
+          analyzedAt: null,
+          analysisError: null,
+          accuracyWhite: null,
+          accuracyBlack: null,
+          analysisStats: null,
         },
       })
       await tx.notableMove.deleteMany({ where: { gameId } })

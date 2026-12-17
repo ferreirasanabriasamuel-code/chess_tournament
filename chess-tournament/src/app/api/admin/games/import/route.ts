@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAuth, UnauthorizedError } from "@/lib/auth";
 import { splitPgnGames, parsePgnGame, pgnHash } from "@/lib/pgn/parser";
 import { storeGame } from "@/lib/import";
+import { enqueueAnalysis } from "@/lib/analysis/jobs";
+import { ANALYSIS_DEPTH } from "@/lib/analysis/engine";
 import { parseOptionalId, MAX_PGN_CHARS, MAX_IMPORT_GAMES } from "@/lib/validate";
 import { prisma } from "@/lib/prisma";
 
@@ -84,6 +86,14 @@ export async function POST(request: Request) {
           ? { id: duplicate.id, white: duplicate.white, black: duplicate.black }
           : null,
         importable: parsed.moves.length > 0 && parsed.errors.length === 0,
+        // El análisis con Stockfish se ejecuta SOLO al confirmar la
+        // importación: cada partida genera plyCount + 1 posiciones a
+        // analizar a profundidad fija. Sin pasos manuales.
+        analysisPlan: {
+          automatic: true,
+          positions: parsed.moves.length + 1,
+          depth: ANALYSIS_DEPTH,
+        },
       })
     }
     return NextResponse.json({ ok: true, games: reports })
@@ -137,5 +147,18 @@ export async function POST(request: Request) {
       : NextResponse.json({ error: result.error }, { status: 400 })
   }
 
-  return NextResponse.json({ ok: true, id: result.gameId })
+  // Análisis automático con Stockfish: sin pasos manuales. El trabajo corre
+  // en segundo plano (cola serial) y el panel consulta su progreso en
+  // GET /api/admin/games/[id]/analysis.
+  const analysisJob = enqueueAnalysis(result.gameId!)
+
+  return NextResponse.json({
+    ok: true,
+    id: result.gameId,
+    analysis: {
+      queued: true,
+      status: analysisJob.status,
+      depth: ANALYSIS_DEPTH,
+    },
+  })
 }

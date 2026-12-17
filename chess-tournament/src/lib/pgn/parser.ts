@@ -48,12 +48,45 @@ export interface ParsedMove {
   nags: number[] // NAGs numéricos tal cual (anotaciones tradicionales, sistema A)
   comment?: string // comentario completo en crudo (incluye directivas)
   evalText?: string // "+0.35" | "-1.20" | "#3" | "#-2"
+  /** Evaluación que trajo el PGN ORIGINAL (se conserva cuando el motor
+   *  recalcula evalText, para no perder el dato de la fuente). */
+  pgnEvalText?: string
   classification?: ClassificationKey // solo de fuentes reales (sistema B)
-  classificationSource?: ClassificationSource // 'directive' | 'comment' | 'manual'
+  classificationSource?: ClassificationSource // 'directive' | 'comment' | 'manual' | 'engine'
   variations: string[] // texto crudo de variantes "( … )", conservado
   isCheck: boolean
   isMate: boolean
   checkSquare?: string // casilla del rey en jaque (para resaltarlo)
+  /** Datos del análisis con motor (Stockfish), presentes solo si la partida
+   *  fue analizada. Ver src/lib/analysis/classify.ts. */
+  engine?: EngineAnalysisData
+}
+
+/** Datos que el análisis con Stockfish guarda para cada media-jugada. Todas
+ *  las evaluaciones están NORMALIZADAS a la perspectiva de blancas.
+ *  La convención de evalText: "+1.25" ventaja blanca, "-0.80" ventaja negra,
+ *  "0.00" igualdad, "#3" mate de blancas en 3, "#-2" mate de negras en 2. */
+export interface EngineAnalysisData {
+  /** Evaluación (cp, blancas) de la posición ANTES de la jugada. */
+  evalBeforeCp: number
+  /** Evaluación (cp, blancas) de la posición DESPUÉS de la jugada. */
+  evalAfterCp: number
+  /** Pérdida de ventaja en cp desde la perspectiva del jugador que movió. */
+  lossCp: number
+  /** ¿La jugada coincide con la mejor del motor para la posición anterior? */
+  isBestMatch: boolean
+  /** Mejor jugada del motor para la posición ANTES (SAN) y su forma UCI. */
+  bestMoveSan?: string
+  bestMoveUci?: string
+  /** Segunda mejor (SAN) y su ventaja (cp del jugador, tras normalizar):
+   *  permite justificar «gran jugada» / «fallo» con la alternativa real. */
+  secondBestSan?: string
+  secondBestLossCp?: number
+  /** Sacrificio material real detectado en la casilla de destino (SEE, cp).
+   *  Presente solo si es ≥ 100 (umbral de jugada brillante). */
+  sacrificedCp?: number
+  /** Profundidad UCI alcanzada en la posición anterior (normalmente 10). */
+  depth: number
 }
 
 export interface ParsedGame {
@@ -473,7 +506,7 @@ export function parsePgnGame(block: RawGameBlock): ParsedGame {
   const classified = moves.filter((m) => m.classification).length
   if (classified === 0) {
     warnings.push(
-      'El PGN no contiene clasificaciones de jugadas: se mostrarán como movimientos sin clasificar.'
+      'El PGN no contiene clasificaciones de jugadas: el análisis con motor las asignará automáticamente tras la importación.'
     )
   }
   if (gameComments.length > 0 || pendingComment) {
