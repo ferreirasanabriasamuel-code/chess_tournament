@@ -6,7 +6,7 @@
 // stockfishchess.org en la web). La versión EXACTA se registra en cada
 // análisis leyendo la línea `id name …` del propio motor: nunca se asume.
 //
-// Se usa la variante «single» (red completa, un hilo): funciona en
+// Se usa la variante «single» (red completa, un solo hilo): funciona en
 // cualquier Node moderno sin SharedArrayBuffer, en local y en CI.
 //
 // Protocolo aplicado por posición (exactamente lo que exige la
