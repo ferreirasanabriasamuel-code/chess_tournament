@@ -3,25 +3,31 @@
 // GitHub Pages, derivada SIEMPRE de la base de datos real (partidas,
 // torneos, divisiones, enfrentamientos, jugadas destacadas y aperturas).
 // Formato de salida: <ruta-de-archivo>\t<url>  (una por línea).
+// La URL lleva el prefijo MIRROR_BASE (/chess_tournament) porque el build
+// del espejo se hace con basePath y el servidor sirve bajo ese prefijo.
 //
-// Uso: npx tsx scripts/mirror-url-list.ts
+// Uso: MIRROR_BASE=/chess_tournament npx tsx scripts/mirror-url-list.ts
 // ---------------------------------------------------------------------------
 
 import { PrismaClient } from '@prisma/client'
+import { MATCHUP_PAIRINGS } from '../src/lib/queries'
 
 const prisma = new PrismaClient()
+const MIRROR_BASE = (process.env.MIRROR_BASE ?? '').replace(/\/$/, '')
 
 async function main() {
   const lines: string[] = []
 
-  const add = (save: string, url: string) => lines.push(`${save}\t${url}`)
+  const add = (save: string, url: string) => lines.push(`${save}\t${MIRROR_BASE}${url}`)
 
   // Rutas estáticas
   add('index.html', '/')
   add('partidas.html', '/partidas')
   add('categorias.html', '/categorias')
   add('enfrentamientos.html', '/enfrentamientos')
-  for (const slug of ['c1a-c1b', 'c2a-c2b', 'c3a-c3b']) {
+  // Enfrentamientos: los cuatro pareos definidos en la aplicación
+  for (const [codeA, codeB] of MATCHUP_PAIRINGS) {
+    const slug = `${codeA}-${codeB}`.toLowerCase()
     add(`enfrentamientos/${slug}.html`, `/enfrentamientos/${slug}`)
   }
   add('jugadas/brillantes.html', '/jugadas/brillantes')

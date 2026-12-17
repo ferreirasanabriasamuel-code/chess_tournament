@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(join(__dirname, "..", "chess-tournament", "package.json"));
 
 async function main() {
   const url = process.env.DATABASE_URL;
