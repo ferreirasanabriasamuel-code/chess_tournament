@@ -1,0 +1,177 @@
+// Chess Tournament — Esquema de base de datos (SQLite vía Prisma)
+// Documentación de los modelos en la sección «Estructura de la base de datos»
+// del README.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Divisiones (las 7 categorías de la comunidad)
+// ---------------------------------------------------------------------------
+model Division {
+  id             Int      @id @default(autoincrement())
+  code           String   @unique // C1A, C1B, C2A, C2B, C3A, C3B, C4A
+  categoryNumber Int // 1 (más alto) … 4 (principiante)
+  divisionLetter String // "A" | "B"
+  name           String // "Categoría N° 1 — División A"
+  shortName      String // "1A"
+  description    String?
+  sortOrder      Int
+
+  tournaments   Tournament[]
+  games         Game[]
+  encountersAsA Encounter[] @relation("EncounterDivisionA")
+  encountersAsB Encounter[] @relation("EncounterDivisionB")
+
+  @@index([sortOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Torneos (varios por división, historial completo)
+// ---------------------------------------------------------------------------
+model Tournament {
+  id          Int        @id @default(autoincrement())
+  divisionId  Int
+  division    Division   @relation(fields: [divisionId], references: [id])
+  name        String
+  date        String? // fecha (o rango) en texto libre ISO-like "2024-05-12"
+  sortDate    String? // clave de ordenación normalizada "20240512"
+  location    String?
+  finalist1   String?
+  finalist2   String?
+  result      String?
+  champion    String?
+  notes       String?
+  finalGameId Int?       @unique
+  finalGame   Game?      @relation("TournamentFinalGame", fields: [finalGameId], references: [id], onDelete: SetNull)
+  games       Game[]     @relation("TournamentGames")
+  isDemo      Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([divisionId, sortDate])
+}
+
+// ---------------------------------------------------------------------------
+// Enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B)
+// ---------------------------------------------------------------------------
+model Encounter {
+  id          Int       @id @default(autoincrement())
+  divisionAId Int
+  divisionBId Int
+  divisionA   Division  @relation("EncounterDivisionA", fields: [divisionAId], references: [id])
+  divisionB   Division  @relation("EncounterDivisionB", fields: [divisionBId], references: [id])
+  date        String?
+  sortDate    String?
+  playerA     String // jugador de la división A
+  playerB     String // jugador de la división B
+  playerAColor String  @default("white") // color del jugador de la división A
+  result      String? // "A" | "B" | "DRAW" | null (pendiente)
+  gameId      Int?      @unique
+  game        Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  notes       String?
+  isDemo      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([divisionAId, divisionBId, sortDate])
+}
+
+// ---------------------------------------------------------------------------
+// Partidas (PGN original + estructura parseada)
+// ---------------------------------------------------------------------------
+model Game {
+  id          Int         @id @default(autoincrement())
+  white       String
+  black       String
+  whiteElo    String?
+  blackElo    String?
+  event       String?
+  site        String?
+  date        String? // fecha PGN original "2024.05.12"
+  sortDate    String?
+  round       String?
+  result      String // "1-0" | "0-1" | "1/2-1/2" | "*"
+  eco         String?
+  openingName String?
+  pgnOriginal String // PGN original intacto
+  pgnHash     String      @unique // sha256 del PGN normalizado (anti-duplicados)
+  moves       String // JSON: ParsedGame (movimientos + anotaciones + FEN)
+  headers     String // JSON: encabezados originales completos
+  plyCount    Int
+  hasEvals    Boolean     @default(false)
+  divisionId  Int?
+  division    Division?   @relation(fields: [divisionId], references: [id])
+  tournamentId Int?
+  tournament  Tournament? @relation("TournamentGames", fields: [tournamentId], references: [id], onDelete: SetNull)
+  finalFor    Tournament? @relation("TournamentFinalGame")
+  encounter   Encounter?
+  notableMoves NotableMove[]
+  isDemo      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([divisionId])
+  @@index([tournamentId])
+  @@index([eco])
+  @@index([sortDate])
+}
+
+// ---------------------------------------------------------------------------
+// Jugadas destacadas (derivadas de las anotaciones del PGN)
+// ---------------------------------------------------------------------------
+model NotableMove {
+  id             Int    @id @default(autoincrement())
+  gameId         Int
+  game           Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  ply            Int
+  moveNumber     Int
+  color          String // "white" | "black"
+  san            String
+  classification String // clave de CLASSIFICATIONS (brilliant, great, …, blunder)
+  comment        String?
+  evalText       String?
+  fenBefore      String
+  fenAfter       String
+
+  @@index([classification])
+  @@index([gameId, ply])
+}
+
+// ---------------------------------------------------------------------------
+// Administración
+// ---------------------------------------------------------------------------
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String // scrypt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AdminSession {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique // sha256 del token de la cookie
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+// Intentos de inicio de sesión (protección contra fuerza bruta). El registro
+// es persistente: sirve aunque el despliegue use varias instancias que
+// compartan la base de datos. Ver src/lib/rateLimit.ts.
+model LoginAttempt {
+  id        Int      @id @default(autoincrement())
+  ip        String
+  username  String // normalizado a minúsculas
+  success   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([ip, username, createdAt])
+  @@index([createdAt])
+}

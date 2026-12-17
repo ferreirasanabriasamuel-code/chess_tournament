@@ -1,0 +1,37 @@
+{
+  "name": "chess-tournament",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "lint": "eslint",
+    "db:push": "prisma db push",
+    "seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seed.ts --demo",
+    "reset-admin": "tsx scripts/reset-admin.ts",
+    "test:parser": "tsx scripts/test-parser.ts",
+    "test:import": "tsx scripts/test-import.ts",
+    "test:ratelimit": "tsx scripts/test-ratelimit.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "chess.js": "^1.4.0",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.2",
+    "prisma": "^6.19.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}

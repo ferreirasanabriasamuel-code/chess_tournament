@@ -1,0 +1,362 @@
+"use client";
+
+// Gestión de enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B):
+// creación, edición, eliminación, resultado registrado manualmente y
+// sugerencia automática a partir de la partida asociada.
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { buttonClass } from "@/components/ui";
+import { api, DeleteButton } from "@/components/AdminActions";
+import type { AdminDivision, AdminGameOption } from "./TournamentManager";
+
+export interface AdminEncounter {
+  id: number
+  divisionACode: string
+  divisionBCode: string
+  date: string | null
+  playerA: string
+  playerB: string
+  playerAColor: string
+  result: string | null
+  gameId: number | null
+  notes: string | null
+  isDemo: boolean
+}
+
+const inputCls =
+  "h-[36px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[13.5px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
+const fieldLabel = "mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-tx2"
+
+export function EncounterManager({
+  encounters,
+  games,
+  pairings,
+}: {
+  divisions?: AdminDivision[]
+  encounters: AdminEncounter[]
+  games: AdminGameOption[]
+  pairings: [string, string][]
+}) {
+  const router = useRouter()
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const emptyForm = () => ({
+    pairing: `${pairings[0]?.[0] ?? ""}|${pairings[0]?.[1] ?? ""}`,
+    date: "",
+    playerA: "",
+    playerB: "",
+    playerAColor: "white",
+    result: "",
+    gameId: "",
+    notes: "",
+    isDemo: false,
+  })
+  const [form, setForm] = useState(emptyForm())
+
+  function startCreate() {
+    setEditingId(null)
+    setCreating(true)
+    setForm(emptyForm())
+    setError(null)
+  }
+
+  function startEdit(e: AdminEncounter) {
+    setCreating(false)
+    setEditingId(e.id)
+    setForm({
+      pairing: `${e.divisionACode}|${e.divisionBCode}`,
+      date: e.date ?? "",
+      playerA: e.playerA,
+      playerB: e.playerB,
+      playerAColor: e.playerAColor,
+      result: e.result ?? "",
+      gameId: e.gameId ? String(e.gameId) : "",
+      notes: e.notes ?? "",
+      isDemo: e.isDemo,
+    })
+    setError(null)
+  }
+
+  // Sugerencia de resultado a partir de la partida seleccionada
+  const selectedGame = games.find((g) => String(g.id) === String(form.gameId))
+  const suggestion = selectedGame && selectedGame.result
+    ? selectedGame.result === "1-0"
+      ? form.playerAColor === "white" ? "A" : "B"
+      : selectedGame.result === "0-1"
+        ? form.playerAColor === "white" ? "B" : "A"
+        : selectedGame.result === "1/2-1/2"
+          ? "DRAW"
+          : null
+    : null
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const [codeA, codeB] = form.pairing.split("|")
+      const payload = {
+        divisionACode: codeA,
+        divisionBCode: codeB,
+        date: form.date || null,
+        playerA: form.playerA,
+        playerB: form.playerB,
+        playerAColor: form.playerAColor,
+        result: form.result || null,
+        gameId: form.gameId === "" ? null : form.gameId,
+        notes: form.notes,
+        isDemo: form.isDemo,
+      }
+      if (editingId) {
+        // El pareo no se edita (regla del sistema); el resto sí
+        await api(`/api/admin/encounters/${editingId}`, "PATCH", {
+          date: payload.date,
+          playerA: payload.playerA,
+          playerB: payload.playerB,
+          playerAColor: payload.playerAColor,
+          result: payload.result,
+          gameId: payload.gameId,
+          notes: payload.notes,
+        })
+      } else {
+        await api("/api/admin/encounters", "POST", payload)
+      }
+      setCreating(false)
+      setEditingId(null)
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al guardar.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const showForm = creating || editingId !== null
+  const short = (code: string) => code.replace(/^C/, "")
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] text-tx2">
+          {encounters.length} enfrentamiento{encounters.length === 1 ? "" : "s"} registrado
+          {encounters.length === 1 ? "" : "s"}
+        </p>
+        {!showForm ? (
+          <button type="button" className={buttonClass("primary")} onClick={startCreate}>
+            Registrar enfrentamiento
+          </button>
+        ) : null}
+      </div>
+
+      {showForm ? (
+        <form
+          onSubmit={submit}
+          className="rounded-[10px] border border-accent/30 bg-bg2 p-5"
+          aria-label={editingId ? "Editar enfrentamiento" : "Registrar enfrentamiento"}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold text-tx1">
+              {editingId ? "Editar enfrentamiento" : "Nuevo enfrentamiento"}
+            </h2>
+            <button
+              type="button"
+              className="text-[12.5px] text-tx3 hover:text-tx1"
+              onClick={() => {
+                setCreating(false)
+                setEditingId(null)
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={fieldLabel}>Pareo *</label>
+              <select
+                required
+                disabled={editingId !== null}
+                value={form.pairing}
+                onChange={(e) => setForm({ ...form, pairing: e.target.value })}
+                className={`${inputCls} disabled:opacity-50`}
+              >
+                {pairings.map(([a, b]) => (
+                  <option key={`${a}-${b}`} value={`${a}|${b}`}>
+                    {short(a)} vs {short(b)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={fieldLabel}>Fecha</label>
+              <input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Jugador de la división {short(form.pairing.split("|")[0] ?? "")} *</label>
+              <input
+                required
+                value={form.playerA}
+                onChange={(e) => setForm({ ...form, playerA: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Jugador de la división {short(form.pairing.split("|")[1] ?? "")} *</label>
+              <input
+                required
+                value={form.playerB}
+                onChange={(e) => setForm({ ...form, playerB: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Color del jugador A</label>
+              <select
+                value={form.playerAColor}
+                onChange={(e) => setForm({ ...form, playerAColor: e.target.value })}
+                className={inputCls}
+              >
+                <option value="white">Blancas</option>
+                <option value="black">Negras</option>
+              </select>
+            </div>
+            <div>
+              <label className={fieldLabel}>Resultado registrado *</label>
+              <select
+                required
+                value={form.result}
+                onChange={(e) => setForm({ ...form, result: e.target.value })}
+                className={inputCls}
+              >
+                <option value="">Selecciona…</option>
+                <option value="A">Ganó {short(form.pairing.split("|")[0] ?? "")}</option>
+                <option value="B">Ganó {short(form.pairing.split("|")[1] ?? "")}</option>
+                <option value="DRAW">Empate</option>
+              </select>
+              {suggestion && form.result !== suggestion ? (
+                <p className="mt-1.5 text-[12px] text-tx3">
+                  Según la partida asociada, la sugerencia es:{" "}
+                  <button
+                    type="button"
+                    className="font-medium text-accent hover:text-accenthi"
+                    onClick={() => setForm({ ...form, result: suggestion })}
+                  >
+                    {suggestion === "A" ? `Ganó ${short(form.pairing.split("|")[0])}` : suggestion === "B" ? `Ganó ${short(form.pairing.split("|")[1])}` : "Empate"}
+                  </button>
+                </p>
+              ) : null}
+            </div>
+            <div className="sm:col-span-2">
+              <label className={fieldLabel}>Partida asociada</label>
+              <select
+                value={String(form.gameId)}
+                onChange={(e) => setForm({ ...form, gameId: e.target.value })}
+                className={inputCls}
+              >
+                <option value="">Sin partida</option>
+                {games.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-[12px] leading-4 text-tx3">
+                Si el PGN aún no está importado, puedes crear el enfrentamiento primero y asociar la partida editándolo después.
+              </p>
+            </div>
+            <label className="flex items-center gap-2.5 text-[13px] text-tx2 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={form.isDemo}
+                onChange={(e) => setForm({ ...form, isDemo: e.target.checked })}
+                className="h-4 w-4 accent-[#86B656]"
+              />
+              Marcar como dato de demostración
+            </label>
+          </div>
+
+          {error ? (
+            <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-4 flex gap-2">
+            <button type="submit" disabled={busy} className={buttonClass("primary")}>
+              {busy ? "Guardando…" : editingId ? "Guardar cambios" : "Registrar enfrentamiento"}
+            </button>
+            <button
+              type="button"
+              className={buttonClass("ghost")}
+              onClick={() => {
+                setCreating(false)
+                setEditingId(null)
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {encounters.length === 0 && !showForm ? (
+        <div className="rounded-[10px] border border-dashed border-line px-6 py-10 text-center">
+          <p className="text-sm text-tx2">No hay enfrentamientos registrados todavía.</p>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {encounters.map((e) => {
+            const resultText =
+              e.result === "A" ? `Ganó ${short(e.divisionACode)}` : e.result === "B" ? `Ganó ${short(e.divisionBCode)}` : e.result === "DRAW" ? "Empate" : "Pendiente"
+            return (
+              <li key={e.id} className="rounded-[10px] border border-line bg-bg2 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-tx1">
+                      <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">
+                        {short(e.divisionACode)}v{short(e.divisionBCode)}
+                      </span>
+                      {e.playerA} <span className="text-tx3">vs</span> {e.playerB}
+                      {e.isDemo ? (
+                        <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-amber">Demo</span>
+                      ) : null}
+                    </p>
+                    <p className="mt-1 text-[12.5px] text-tx3">
+                      {e.date ? e.date.replace(/\./g, "-") : "Sin fecha"} · {resultText}
+                      {e.playerAColor === "black" ? ` · ${e.playerA} con negras` : ""}
+                      {e.gameId ? " · Con partida" : " · Sin partida"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {e.gameId ? (
+                      <Link href={`/partidas/${e.gameId}`} className={buttonClass("ghost")}>
+                        Partida
+                      </Link>
+                    ) : null}
+                    <button type="button" className={buttonClass("secondary")} onClick={() => startEdit(e)}>
+                      Editar
+                    </button>
+                    <DeleteButton
+                      url={`/api/admin/encounters/${e.id}`}
+                      confirmText={`¿Eliminar el enfrentamiento ${e.playerA} vs ${e.playerB}? La partida asociada se conservará.`}
+                    />
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

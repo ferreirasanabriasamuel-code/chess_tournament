@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Chess Tournament — tokens de diseño (ver DESIGN.md)
+   Tema único oscuro, inspirado en Chesserly con identidad propia.
+   ========================================================================== */
+
+@theme {
+  /* Fondos y superficies */
+  --color-bg0: #111111;
+  --color-bg1: #161616;
+  --color-bg2: #1b1b1a;
+  --color-bg3: #232322;
+  --color-bginset: #0d0d0d;
+
+  /* Texto */
+  --color-tx1: #e8e6e1;
+  --color-tx2: #9e9a93;
+  --color-tx3: #85827c; /* ≥4.5:1 sobre bg0/bg2 (AA) */
+
+  /* Bordes */
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-linest: rgba(255, 255, 255, 0.14);
+
+  /* Acentos */
+  --color-accent: #86b656;
+  --color-accenthi: #9acb68;
+  --color-accentdim: rgba(134, 182, 86, 0.15);
+  --color-amber: #d9a521;
+  --color-danger: #e5484d;
+
+  /* Tipografía */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jbmono), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-bg0);
+}
+
+body {
+  background: var(--color-bg0);
+  color: var(--color-tx1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden; /* red de seguridad; el diseño no debe desbordar */
+}
+
+/* ----------------------------- Detalles --------------------------------- */
+
+::selection {
+  background: rgba(134, 182, 86, 0.3);
+}
+
+/* Scrollbars finos al estilo Chesserly */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Foco visible accesible */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skeleton de carga (pulso suave, sin spinners) */
+@keyframes ct-skeleton {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ct-skeleton {
+  background: var(--color-bg3);
+  border-radius: 8px;
+  animation: ct-skeleton 1.2s ease-in-out infinite;
+}
+
+/* Aparición discreta de contenido (una sola vez, sin cascadas) */
+@keyframes ct-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ct-fade {
+  animation: ct-fade 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-fade,
+  .ct-skeleton {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Respeto al movimiento reducido en toda la interfaz */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

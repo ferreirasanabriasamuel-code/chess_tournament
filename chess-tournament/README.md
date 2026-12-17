@@ -1,0 +1,247 @@
+# Chess Tournament
+
+Plataforma web para **almacenar, organizar, reproducir y consultar** las partidas y resultados de una comunidad de ajedrez: torneos por categoría (7 divisiones), enfrentamientos entre divisiones con contador histórico de victorias, jugadas brillantes, errores determinantes y aperturas — todo alimentado por PGN analizados externamente (p. ej. con [Mouseslip](https://mouseslip.com)).
+
+**No es una plataforma de análisis**: las clasificaciones y evaluaciones se leen de las anotaciones ya presentes en los PGN (NAG, glifos `!?`/`??`, comentarios en español/inglés y `[%eval …]`). Nunca se calculan ni se inventan.
+
+---
+
+## Contenido
+
+- [Puesta en marcha](#puesta-en-marcha)
+- [Arquitectura](#arquitectura)
+- [Estructura de la base de datos](#estructura-de-la-base-de-datos)
+- [Cómo importar partidas](#cómo-importar-partidas)
+- [Acceso administrativo](#acceso-administrativo)
+- [Formatos de anotación compatibles](#formatos-de-anotación-compatibles)
+- [Datos de demostración](#datos-de-demostración)
+- [Pruebas](#pruebas)
+- [Despliegue](#despliegue)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+
+---
+
+## Puesta en marcha
+
+Requisitos: Node.js 20+ (probado con 24) y npm.
+
+```bash
+cp .env.example .env   # y edita los valores (ver tabla inferior)
+npm install            # dependencias
+npm run db:push        # crea/actualiza la base de datos SQLite
+npm run seed           # crea las 7 divisiones y el usuario administrador
+npm run seed:demo      # (opcional) añade datos de demostración marcados como DEMO
+npm run dev            # servidor de desarrollo en http://localhost:3000
+```
+
+Variables de entorno (plantilla en `.env.example`; `.env` **nunca** se versiona):
+
+| Variable          | Descripción                                                              |
+| ----------------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`    | Ruta de la base de datos SQLite (p. ej. `file:./chess.db`, relativa a `prisma/`). SQLite necesita almacenamiento persistente en el servidor (ver [Despliegue](#despliegue)) |
+| `ADMIN_USERNAME`  | Usuario administrador (solo se usa al crear o restablecer el admin)      |
+| `ADMIN_PASSWORD`  | Contraseña inicial del administrador (requisitos abajo)                 |
+
+**Credenciales del administrador**:
+
+- No hay valores por defecto: el seed falla con un error claro si faltan.
+- La contraseña debe tener **10 caracteres o más combinando letras y números**
+  (se valida en `npm run seed` y en `npm run reset-admin`).
+- `npm run reset-admin` restablece el administrador con las credenciales del
+  `.env` e invalida todas las sesiones anteriores.
+- Cambia la contraseña desde el panel tras el primer arranque y **antes de
+  cualquier publicación**. Nunca escribas credenciales reales en la
+  documentación, issues o commits.
+
+## Arquitectura
+
+```
+Next.js 16 (App Router, React 19, TypeScript)
+├── Interfaz pública — Server Components con acceso directo a Prisma
+│   ├── /                      Portada: dos apartados principales + opciones compactas
+│   ├── /partidas              Listado + /partidas/[id] reproductor interactivo
+│   ├── /categorias            7 divisiones + /categorias/[code] historial de torneos
+│   ├── /torneos/[id]          Ficha del torneo (finalistas, campeón, partida final)
+│   ├── /enfrentamientos       3 pareos + /enfrentamientos/[slug] historial y contadores
+│   ├── /jugadas/{brillantes,errores,aperturas}
+│   └── Botón flotante «Analizar en Chesserly» (solo enlaza a la herramienta)
+├── Panel administrativo — /admin (protegido por sesión)
+└── API — /api/admin/* (todas las mutaciones verifican sesión en servidor)
+```
+
+Decisiones técnicas principales:
+
+- **SQLite + Prisma** en lugar de Supabase/PostgreSQL: cero servicios externos para empezar, mismo modelo de datos. La migración a PostgreSQL (p. ej. Supabase) es un cambio de `provider` en `prisma/schema.prisma` + `DATABASE_URL` (ver [Despliegue](#despliegue)).
+- **Parser PGN propio** (`src/lib/pgn/parser.ts`): conservación total del original, semántica correcta de comentarios (un comentario *siguiente* a una jugada pertenece a esa jugada), NAG, glifos, variantes en crudo y archivos multi-partida.
+- **chess.js** únicamente para validar jugadas y calcular FEN/casillas — no para analizar.
+- **Tablero propio** (`src/components/chess/Board.tsx`) con piezas cburnett (SVG), resalte de última jugada y de jaque, coordenadas internas estilo Chesserly y orientación invertible.
+- **Autenticación**: contraseña con scrypt (sal por usuario), sesiones con token aleatorio almacenado como SHA-256 (la cookie nunca contiene datos sensibles), cookie `HttpOnly` + `SameSite=Lax`. Todas las operaciones de escritura devuelven 401 sin sesión válida — la seguridad no depende de ocultar botones. El inicio de sesión está limitado contra fuerza bruta (ver [Acceso administrativo](#acceso-administrativo)).
+- **Integridad de datos**: la importación, la sustitución de PGN y las correcciones de clasificación se ejecutan en transacciones; un PGN con errores o varias partidas se rechaza sin tocar la partida original.
+- **Sistema visual**: ver [`DESIGN.md`](./DESIGN.md) (paleta, tipografías, componentes, tablero, estados, responsive).
+
+## Estructura de la base de datos
+
+Modelos principales (ver el esquema completo en `prisma/schema.prisma`):
+
+| Modelo         | Descripción |
+| -------------- | ----------- |
+| `Division`     | Las 7 divisiones: C1A, C1B, C2A, C2B, C3A, C3B, C4A (Categoría 1 = nivel más alto). |
+| `Tournament`   | Torneos por división (historial completo): fecha, finalistas, resultado, campeón y partida final (`finalGameId`). |
+| `Encounter`    | Enfrentamientos 1A–1B, 2A–2B, 3A–3B: jugadores, color, **resultado registrado** (`A`/`B`/`DRAW`) y partida asociada. Los contadores públicos se calculan SIEMPRE desde estos resultados. |
+| `Game`         | Partida: metadatos (jugadores, fecha, ECO, apertura…), `pgnOriginal` intacto, `pgnHash` anti-duplicados (SHA-256), y `moves` (JSON con jugadas + FEN + anotaciones + variantes). |
+| `NotableMove`  | Jugadas destacadas derivadas de las anotaciones del PGN (una fila por media-jugada clasificada). Alimenta las secciones de brillantes y errores. |
+| `AdminUser` / `AdminSession` | Credenciales y sesiones del panel. |
+| `LoginAttempt` | Intentos de inicio de sesión (protección contra fuerza bruta, persistente para despliegues multi-instancia). |
+
+Relaciones importantes:
+
+- Borrar un torneo **no** borra sus partidas (quedan sin torneo).
+- Borrar una partida elimina sus jugadas destacadas en cascada y desvincula torneos/enfrentamientos.
+- El recuento de aperturas se calcula agregando `Game.eco` + `Game.openingName`.
+
+## Cómo importar partidas
+
+Flujo recomendado (apartado 6 de la especificación):
+
+1. El administrador consigue la partida y la analiza con **Mouseslip** u otra herramienta.
+2. Descarga el **PGN anotado**.
+3. Entra en el panel → **Importar PGN**.
+4. Sube el archivo `.pgn` (o pega el texto).
+5. Pulsa **Analizar PGN**: el sistema muestra un diagnóstico por partida
+   (jugadores, fecha, resultado, ECO, nº de jugadas clasificadas y evaluaciones,
+   avisos y detección de duplicados). Si el archivo contiene varias partidas se
+   navega entre ellas sin perder la separación.
+6. Elige la **división**, el **torneo** o el **enfrentamiento** correspondiente
+   (opcional) y confirma.
+7. La partida queda disponible públicamente; si se marcó «es la partida final»,
+   se asocia al torneo.
+
+Reglas de seguridad de la importación:
+
+- Nunca se sobrescribe una partida existente en silencio (hash anti-duplicados).
+- Un PGN con movimientos ilegales se rechaza indicando la media-jugada exacta.
+- Las partidas sin clasificaciones se admiten, avisando de que se mostrarán «sin clasificar».
+- Al sustituir el PGN de una partida existente: un PGN con errores o con
+  varias partidas se rechaza (hay que dejar una sola) y la partida original
+  permanece intacta hasta que la nueva versión supera todas las validaciones.
+- El PGN y las solicitudes tienen límites de tamaño (512 KB por PGN, 50
+  partidas por archivo).
+
+## Acceso administrativo
+
+1. `npm run seed` crea el usuario con `ADMIN_USERNAME`/`ADMIN_PASSWORD`
+   (sin contraseñas por defecto; ver [Puesta en marcha](#puesta-en-marcha)).
+2. Entra en `/admin` (enlace «Panel de administración» al pie de la barra lateral).
+3. **Cambia la contraseña** desde el panel (Sección «Seguridad»). Al cambiarla
+   caducan todas las sesiones.
+
+El inicio de sesión está protegido contra fuerza bruta: 5 fallos por
+combinación IP+usuario en 15 minutos aplican un bloqueo temporal progresivo
+(30 s → 15 min). El registro de intentos es persistente (tabla
+`LoginAttempt`), válido también en despliegues con varias instancias. Los
+errores de login son siempre genéricos: no se revela si el usuario existe.
+
+El panel permite: crear/editar/eliminar torneos y enfrentamientos, importar y
+editar partidas (metadatos, ECO/apertura manual, sustituir PGN, corrección
+manual de clasificaciones por jugada), editar las descripciones de las 7
+divisiones y eliminar de una sola vez todos los datos de demostración.
+
+## Formatos de anotación compatibles
+
+El lector reconoce (comprobado con 53 pruebas automatizadas, `npm run test:parser`):
+
+| Formato                    | Ejemplo                                     | Clasificación resultante |
+| -------------------------- | ------------------------------------------- | ------------------------ |
+| Comentario ES              | `{Brillante}`, `{Gran jugada}`, `{Imprecisión: …}` | la indicada |
+| Comentario EN              | `{Brilliant!}`, `{Best move.}`, `{Blunder.}` | la indicada |
+| Glifo pegado al SAN        | `Nxb5!!`, `Bg4?!`, `Nf6??`, `Qb3!`, `e5?`   | !!→Brillante, ?!→Imprecisión, ??→Garrafal… |
+| NAG numérico               | `$1`(!), `$2`(?), `$3`(!!), `$4`(??), `$5`(!?), `$6`(?!) | equivalente al glifo |
+| Evaluación lichess y derivados | `{[%eval 0.35]}`, `{[%eval -2.4]}`, `{[%eval #3]}` | valor mostrado en la barra y el panel |
+
+Prioridad: comentario explícito > NAG > glifo. Si una jugada no tiene nada,
+permanece **«sin clasificar»**. Las variantes `( … )` se conservan en crudo y
+pueden consultarse en el reproductor (desplegable «Variante»). El PGN original
+se guarda íntegro en `Game.pgnOriginal`.
+
+> **Nota**: si la herramienta de análisis de la comunidad exporta un formato de
+> anotación distinto, el paso de diagnóstico de la importación lo hará visible
+> inmediatamente (0 jugadas clasificadas), y las clasificaciones pueden
+> corregirse manualmente por jugada desde el panel mientras se adapta el lector.
+
+## Datos de demostración
+
+`npm run seed:demo` inserta 4 partidas históricas reales de dominio público
+(Ópera 1858, Inmortal 1851, Kasparov–Topalov 1999, Byrne–Fischer 1956) con
+anotaciones que ejercitan todos los formatos, más torneos y enfrentamientos
+de ejemplo. Todo va marcado con la insignia **DEMO** y puede eliminarse de una
+vez desde el panel (Resumen → «Eliminar datos de demostración») o directamente
+sin sembrarlo.
+
+## Pruebas
+
+```bash
+npm run test:parser     # 53 pruebas del parser PGN (formatos, límites, errores)
+npm run test:import     # 21 pruebas de importación/sustitución/clasificación (BD temporal)
+npm run test:ratelimit  # 9 pruebas del límite de intentos de login (BD temporal)
+npm run lint            # ESLint (0 errores, 0 avisos)
+npm run build           # build de producción con verificación de tipos
+```
+
+Los scripts `test:import` y `test:ratelimit` exigen un `DATABASE_URL` que
+apunte a una base de datos de prueba (comprueban el nombre y abortan si
+detectan la real); la cabecera de cada script indica el comando exacto.
+
+Además se realizaron pruebas funcionales con navegador real (navegación,
+importación por UI, duplicados, contadores, CRUD completo, deep-links,
+teclado) y revisión visual en escritorio (1440px) y móvil (390px).
+
+## Despliegue
+
+**GitHub y despliegue son cosas distintas.** GitHub será el repositorio del
+código fuente; publicar la aplicación requiere además un servicio de
+alojamiento compatible con Next.js **con almacenamiento persistente para la
+base de datos** (con SQLite, un VPS; en plataformas con disco efímero como
+Vercel, una base PostgreSQL gestionada tipo Supabase). Pasos generales:
+
+1. **Subir a GitHub** (cuando el proyecto se apruebe):
+   ```bash
+   git init && git add . && git commit -m "Chess Tournament"
+   git remote add origin <URL_DEL_REPOSITORIO>
+   git push -u origin main
+   ```
+   `.env` está en `.gitignore`; usa los secretos de la plataforma para
+   `DATABASE_URL`, `ADMIN_USERNAME` y `ADMIN_PASSWORD`.
+
+2. **Opción A — Vercel (u otra plataforma con disco efímero):** la base SQLite
+   en disco se reinicia con cada despliegue. Para datos persistentes, crea una
+   base PostgreSQL (p. ej. Supabase) y:
+   - En `prisma/schema.prisma` cambia `provider = "sqlite"` por `"postgresql"`.
+   - Define `DATABASE_URL` con la cadena de conexión de Supabase.
+   - Ejecuta `npx prisma db push` y `npm run seed` (con las variables de entorno
+     de producción) para crear tablas y administrador.
+
+3. **Opción B — VPS/servidor propio:** `npm run build && npm start` (puerto 3000)
+   con un proxy inverso (nginx/Caddy). SQLite persiste en disco; añade copias de
+   seguridad del archivo `prisma/chess.db` (o la ruta de `DATABASE_URL`).
+
+4. Tras el primer arranque: cambiar la contraseña del administrador y eliminar
+   los datos de demostración si se sembraron.
+
+## Limitaciones conocidas
+
+- Las variantes se conservan y muestran en crudo, pero **no se reproducen**
+  en el tablero (según la especificación, inicialmente solo se reproduce la
+  línea principal).
+- No hay motor de análisis ni evaluación propia de jugadas (decisión de diseño
+  de la especificación).
+- El recuento de aperturas depende de los metadatos ECO/Opening del PGN o de la
+  cumplimentación manual desde el panel.
+- SQLite admite un administrador único (el flujo pensado para esta comunidad).
+
+---
+
+**Créditos**: piezas de ajedrez SVG del conjunto *cburnett* (Colin M.L. Burnett,
+licencia CC-BY-SA, vía [lichess](https://github.com/lichess-org/lila)), con las
+que se construyó este tablero. Diseño inspirado en el lenguaje visual de
+[Chesserly](https://chesserly.blitzo.workers.dev/) (sin copiar código, marca ni
+contenido).

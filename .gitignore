@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+
+# Skills y artefactos locales del entorno de trabajo (no forman parte del proyecto)
+skills/
+research/
+tool-results/
+download/
+zip-staging/
+zip-export/
+
+# Entorno: los valores reales nunca se versionan (solo la plantilla de ejemplo)
+.env
+.env.*
+!.env.example
+
+# Bases de datos, copias de seguridad y logs
+db/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.log

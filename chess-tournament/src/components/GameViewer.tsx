@@ -1,0 +1,469 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// Reproductor de partidas (componente cliente)
+//
+// - Tablero con resalte de última jugada y jaque, orientación invertible.
+// - Controles: inicio, anterior, reproducir/pausar, siguiente, final, girar.
+// - Historial clicable con puntos de clasificación y auto-scroll.
+// - Panel de jugada actual: clasificación, evaluación y comentario (del PGN).
+// - Barra de evaluación cuando la partida tiene evaluaciones.
+// - Enlace profundo: /partidas/[id]?ply=N navega hasta esa media-jugada.
+// - Teclado: ← → Inicio Fin.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Board } from "./chess/Board";
+import {
+  CLASSIFICATIONS,
+  annotationGlyph,
+  type ClassificationKey,
+} from "@/lib/pgn/classifications";
+import { cleanComment, evalToWhiteRatio, formatDate, resultLabel } from "@/lib/format";
+import type { ParsedMove } from "@/lib/pgn/parser";
+
+export interface ViewerGameInfo {
+  id: number;
+  white: string;
+  black: string;
+  whiteElo?: string | null;
+  blackElo?: string | null;
+  date?: string | null;
+  event?: string | null;
+  result: string;
+  eco?: string | null;
+  openingName?: string | null;
+  isDemo: boolean;
+  tournamentName?: string | null;
+  divisionName?: string | null;
+}
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+function CtrlButton({
+  onClick,
+  disabled,
+  label,
+  children,
+  accent = false,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  label: string;
+  children: React.ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        accent
+          ? "bg-accent text-[#10130B] hover:bg-accenthi"
+          : "border border-linest bg-bg3 text-tx2 hover:border-accent hover:text-tx1"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const stroke = {
+  width: 17,
+  height: 17,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.9,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+export function GameViewer({
+  game,
+  moves,
+  initialFen,
+  startPly = 0,
+}: {
+  game: ViewerGameInfo;
+  moves: ParsedMove[];
+  initialFen?: string | null;
+  startPly?: number;
+}) {
+  const total = moves.length;
+  const [ply, setPly] = useState(() => Math.max(0, Math.min(startPly, total)));
+  const [flipped, setFlipped] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeBtnRef = useRef<HTMLButtonElement>(null);
+
+  const current = ply > 0 ? moves[ply - 1] : null;
+  // Símbolo de anotación de la jugada activa: glifo pegado al SAN ("Nf3!?")
+  // o su equivalente NAG ($1–$6). Nunca se inventa: sin anotación no hay símbolo.
+  const currentGlyph = current ? annotationGlyph(current) : undefined;
+  const fen = current ? current.fenAfter : initialFen || START_FEN;
+  const orientation: "white" | "black" = flipped ? "black" : "white";
+  const hasEvals = useMemo(() => moves.some((m) => m.evalText), [moves]);
+
+  const goTo = useCallback(
+    (n: number) => {
+      setPly(Math.max(0, Math.min(n, total)));
+    },
+    [total]
+  );
+
+  // Autoplay: la detención al llegar al final se hace dentro del temporizador
+  useEffect(() => {
+    if (!playing) return;
+    if (ply >= total) return;
+    const t = setTimeout(() => {
+      setPly((p) => (p < total ? p + 1 : p));
+      if (ply + 1 >= total) setPlaying(false);
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [playing, ply, total]);
+
+  // Teclado
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "ArrowLeft") {
+        setPlaying(false);
+        setPly((p) => Math.max(0, p - 1));
+      } else if (e.key === "ArrowRight") {
+        setPlaying(false);
+        setPly((p) => Math.min(total, p + 1));
+      } else if (e.key === "Home") {
+        setPlaying(false);
+        setPly(0);
+      } else if (e.key === "End") {
+        setPlaying(false);
+        setPly(total);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [total]);
+
+  // Auto-scroll del historial hacia la jugada activa
+  useEffect(() => {
+    activeBtnRef.current?.scrollIntoView({ block: "nearest" });
+  }, [ply]);
+
+  // Enlace profundo: mantener ?ply=N en la URL sin recargar
+  useEffect(() => {
+    const url = ply > 0 ? `/partidas/${game.id}?ply=${ply}` : `/partidas/${game.id}`;
+    window.history.replaceState(null, "", url);
+  }, [ply, game.id]);
+
+  // Agrupar jugadas por número para el historial (con su símbolo de anotación:
+  // glifo del SAN o NAG equivalente, para que nunca falte en la lista)
+  const rows = useMemo(() => {
+    const out: {
+      number: number;
+      white?: ParsedMove;
+      black?: ParsedMove;
+      whiteGlyph?: string;
+      blackGlyph?: string;
+    }[] = [];
+    for (const m of moves) {
+      let row = out[out.length - 1];
+      if (m.color === "white") {
+        row = { number: m.moveNumber, white: m, whiteGlyph: annotationGlyph(m) };
+        out.push(row);
+      } else {
+        if (!row || row.number !== m.moveNumber) {
+          row = { number: m.moveNumber, black: m, blackGlyph: annotationGlyph(m) };
+          out.push(row);
+        } else {
+          row.black = m;
+          row.blackGlyph = annotationGlyph(m);
+        }
+      }
+    }
+    return out;
+  }, [moves]);
+
+  const whiteRatio = current?.evalText
+    ? evalToWhiteRatio(current.evalText)
+    : hasEvals
+      ? 0.5
+      : null;
+
+  const clsMeta = current?.classification ? CLASSIFICATIONS[current.classification as ClassificationKey] : null;
+
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      {/* Columna izquierda: tablero + controles */}
+      <div className="mx-auto w-full max-w-[560px] lg:max-w-none">
+        {/* Jugadores */}
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-[10px] border border-line bg-bg2 px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-[13.5px] font-semibold text-tx1">
+              {game.black}
+              {game.blackElo ? <span className="ml-1.5 font-mono text-[12px] text-tx3">{game.blackElo}</span> : null}
+            </p>
+            <p className="text-[11.5px] text-tx3">Negras</p>
+          </div>
+          <span className="shrink-0 font-mono text-[13px] font-semibold text-tx2">{resultLabel(game.result).split(" · ")[0]}</span>
+          <div className="min-w-0 text-right">
+            <p className="truncate text-[13.5px] font-semibold text-tx1">
+              {game.white}
+              {game.whiteElo ? <span className="ml-1.5 font-mono text-[12px] text-tx3">{game.whiteElo}</span> : null}
+            </p>
+            <p className="text-[11.5px] text-tx3">Blancas</p>
+          </div>
+        </div>
+
+        <div className="flex gap-2.5">
+          <div className="relative min-w-0 flex-1">
+            <Board
+              fen={fen}
+              lastMove={current ? { from: current.from, to: current.to } : null}
+              checkSquare={current?.checkSquare ?? null}
+              orientation={orientation}
+            />
+          </div>
+          {/* Barra de evaluación */}
+          {whiteRatio !== null ? (
+            <div className="relative hidden w-7 shrink-0 overflow-hidden rounded-lg border border-line sm:block" aria-label="Barra de evaluación">
+              <div className="absolute inset-0 bg-[#3B3833]" />
+              <div
+                className="absolute inset-x-0 bottom-0 bg-[#E8E6E1] transition-[height] duration-300"
+                style={{ height: `${whiteRatio * 100}%` }}
+              />
+              {current?.evalText ? (
+                <span
+                  className="absolute left-1/2 -translate-x-1/2 rounded bg-bginset/90 px-1 font-mono text-[9.5px] font-semibold text-tx1"
+                  style={{ bottom: `calc(${Math.min(Math.max(whiteRatio, 0.08), 0.92) * 100}% - 8px)` }}
+                >
+                  {current.evalText}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Controles del reproductor */}
+        <div className="mt-3 flex items-center justify-center gap-2 rounded-[10px] border border-line bg-bg2 px-3 py-2.5">
+          <CtrlButton onClick={() => { setPlaying(false); goTo(0); }} disabled={ply === 0} label="Ir al inicio">
+            <svg {...stroke}><path d="M18 5v14L8 12l10-7Z" fill="currentColor" stroke="none" /><path d="M6 5v14" /></svg>
+          </CtrlButton>
+          <CtrlButton onClick={() => { setPlaying(false); goTo(ply - 1); }} disabled={ply === 0} label="Jugada anterior">
+            <svg {...stroke}><path d="m14 7-5 5 5 5" /></svg>
+          </CtrlButton>
+          <CtrlButton
+            onClick={() => {
+              if (ply >= total) goTo(0);
+              setPlaying((v) => !v);
+            }}
+            label={playing ? "Pausar" : "Reproducir"}
+            accent
+          >
+            {playing ? (
+              <svg {...stroke}><path d="M8 5v14M16 5v14" /></svg>
+            ) : (
+              <svg {...stroke}><path d="M7 5v14l11-7L7 5Z" fill="currentColor" stroke="none" /></svg>
+            )}
+          </CtrlButton>
+          <CtrlButton onClick={() => { setPlaying(false); goTo(ply + 1); }} disabled={ply >= total} label="Jugada siguiente">
+            <svg {...stroke}><path d="m10 7 5 5-5 5" /></svg>
+          </CtrlButton>
+          <CtrlButton onClick={() => { setPlaying(false); goTo(total); }} disabled={ply >= total} label="Ir al final">
+            <svg {...stroke}><path d="M6 5v14l10-7L6 5Z" fill="currentColor" stroke="none" /><path d="M18 5v14" /></svg>
+          </CtrlButton>
+          <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+          <CtrlButton onClick={() => setFlipped((v) => !v)} label={flipped ? "Blancas abajo" : "Negras abajo"}>
+            <svg {...stroke}><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" /></svg>
+          </CtrlButton>
+          <span className="ml-1 font-mono text-[12px] text-tx3" aria-live="polite">
+            {ply}/{total}
+          </span>
+        </div>
+
+        {/* Información de la partida */}
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-[10px] border border-line bg-bg2 px-4 py-3 text-[12.5px] sm:grid-cols-3">
+          <p className="text-tx3">
+            Fecha <span className="ml-1 text-tx2">{formatDate(game.date)}</span>
+          </p>
+          {game.event ? (
+            <p className="truncate text-tx3">
+              Evento <span className="ml-1 text-tx2">{game.event}</span>
+            </p>
+          ) : null}
+          {game.eco || game.openingName ? (
+            <p className="truncate text-tx3">
+              Apertura{" "}
+              <span className="ml-1 text-tx2">
+                {game.openingName ?? "—"}
+                {game.eco ? <span className="ml-1 font-mono text-tx3">{game.eco}</span> : null}
+              </span>
+            </p>
+          ) : null}
+          {game.divisionName ? (
+            <p className="truncate text-tx3">
+              Categoría <span className="ml-1 text-tx2">{game.divisionName}</span>
+            </p>
+          ) : null}
+          {game.tournamentName ? (
+            <p className="truncate text-tx3">
+              Torneo <span className="ml-1 text-tx2">{game.tournamentName}</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Columna derecha: jugada actual + historial */}
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* Jugada actual */}
+        <div className="rounded-[10px] border border-line bg-bg2 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-[15px] font-semibold text-tx1">
+              {current ? (
+                <>
+                  <span className="text-tx3">{current.moveNumber}{current.color === "white" ? "." : "…"}</span>{" "}
+                  {current.san}
+                  {currentGlyph ? <span className="text-tx2">{currentGlyph}</span> : null}
+                </>
+              ) : (
+                "Posición inicial"
+              )}
+            </p>
+            {clsMeta ? (
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: clsMeta.color }}>
+                <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: clsMeta.color }} />
+                {clsMeta.label}
+              </span>
+            ) : current ? (
+              <span className="text-[12.5px] text-tx3">Sin clasificar</span>
+            ) : null}
+          </div>
+          {current?.evalText ? (
+            <p className="mt-1.5 font-mono text-[13px] text-tx2">Evaluación: {current.evalText}</p>
+          ) : null}
+          {current && cleanComment(current.comment) ? (
+            <p className="mt-2 border-l-2 border-line pl-3 text-[13px] leading-5 text-tx2">{cleanComment(current.comment)}</p>
+          ) : null}
+          {current && current.variations.length > 0 ? (
+            <details className="mt-2.5">
+              <summary className="cursor-pointer text-[12px] font-medium text-tx3 hover:text-tx2">
+                Variante ({current.variations.length})
+              </summary>
+              <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap rounded-lg bg-bginset p-2.5 font-mono text-[11.5px] leading-4 text-tx2">
+                {current.variations.join("\n")}
+              </pre>
+            </details>
+          ) : null}
+          {!current ? (
+            <p className="mt-2 text-[13px] text-tx3">Usa los controles o el teclado (← →) para navegar por la partida.</p>
+          ) : null}
+        </div>
+
+        {/* Historial de jugadas */}
+        <div className="overflow-hidden rounded-[10px] border border-line bg-bg2">
+          <div className="border-b border-line px-4 py-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-tx2">Historial de jugadas</span>
+          </div>
+          <div ref={listRef} className="max-h-[420px] overflow-y-auto overscroll-contain p-1.5">
+            {total === 0 ? (
+              <p className="px-2.5 py-6 text-center text-[13px] text-tx3">Esta partida no tiene jugadas registradas.</p>
+            ) : (
+              <ol className="flex flex-col">
+                {rows.map((row, ri) => (
+                  <li key={ri} className="flex items-stretch gap-0.5 rounded-md px-1.5 hover:bg-white/[0.03]">
+                    <span className="flex w-9 shrink-0 items-center justify-start py-1.5 font-mono text-[12px] text-tx3">
+                      {row.number}.
+                    </span>
+                    {row.white ? (
+                      <button
+                        ref={ply === row.white.ply ? activeBtnRef : undefined}
+                        type="button"
+                        onClick={() => { setPlaying(false); goTo(row.white!.ply); }}
+                        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left font-mono text-[13.5px] transition-colors ${
+                          ply === row.white.ply
+                            ? "bg-accentdim text-tx1 ring-1 ring-inset ring-accent/40"
+                            : "text-tx2 hover:bg-white/[0.05] hover:text-tx1"
+                        }`}
+                      >
+                        {row.white.classification ? (
+                          <span
+                            aria-hidden="true"
+                            className="h-[6.5px] w-[6.5px] shrink-0 rounded-full"
+                            style={{ backgroundColor: CLASSIFICATIONS[row.white.classification as ClassificationKey].color }}
+                          />
+                        ) : null}
+                        <span className="truncate">{row.white.san}</span>
+                        {row.whiteGlyph ? <span className="shrink-0 text-tx2">{row.whiteGlyph}</span> : null}
+                        {row.white.evalText ? <span className="ml-auto shrink-0 text-[10.5px] text-tx3">{row.white.evalText}</span> : null}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 flex-1" />
+                    )}
+                    {row.black ? (
+                      <button
+                        ref={ply === row.black.ply ? activeBtnRef : undefined}
+                        type="button"
+                        onClick={() => { setPlaying(false); goTo(row.black!.ply); }}
+                        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left font-mono text-[13.5px] transition-colors ${
+                          ply === row.black.ply
+                            ? "bg-accentdim text-tx1 ring-1 ring-inset ring-accent/40"
+                            : "text-tx2 hover:bg-white/[0.05] hover:text-tx1"
+                        }`}
+                      >
+                        {row.black.classification ? (
+                          <span
+                            aria-hidden="true"
+                            className="h-[6.5px] w-[6.5px] shrink-0 rounded-full"
+                            style={{ backgroundColor: CLASSIFICATIONS[row.black.classification as ClassificationKey].color }}
+                          />
+                        ) : null}
+                        <span className="truncate">{row.black.san}</span>
+                        {row.blackGlyph ? <span className="shrink-0 text-tx2">{row.blackGlyph}</span> : null}
+                        {row.black.evalText ? <span className="ml-auto shrink-0 text-[10.5px] text-tx3">{row.black.evalText}</span> : null}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+
+        {/* Leyenda de clasificaciones presentes en la partida */}
+        <MoveLegend moves={moves} />
+      </div>
+    </div>
+  );
+}
+
+function MoveLegend({ moves }: { moves: ParsedMove[] }) {
+  const present = useMemo(() => {
+    const set = new Map<string, number>()
+    for (const m of moves) {
+      if (m.classification) set.set(m.classification, (set.get(m.classification) ?? 0) + 1)
+    }
+    return [...set.entries()].sort((a, b) => CLASSIFICATIONS[a[0] as ClassificationKey].order - CLASSIFICATIONS[b[0] as ClassificationKey].order)
+  }, [moves])
+  if (present.length === 0) return null
+  return (
+    <div className="rounded-[10px] border border-line bg-bg2 px-4 py-3">
+      <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.06em] text-tx2">Clasificaciones en esta partida</span>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+        {present.map(([key, count]) => {
+          const meta = CLASSIFICATIONS[key as ClassificationKey]
+          return (
+            <span key={key} className="inline-flex items-center gap-1.5 text-[12px] text-tx2">
+              <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: meta.color }} />
+              {meta.label}
+              <span className="font-mono text-[11px] text-tx3">{count}</span>
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
