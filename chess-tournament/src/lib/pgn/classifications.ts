@@ -19,8 +19,18 @@
 //          «Best move.», «Imprecisión: …»).
 //       3. Valor ya almacenado en la base de datos (importación previa)
 //          o registrado manualmente por el administrador.
+//       4. Cálculo REAL con motor (Stockfish) durante la importación:
+//          fuente 'engine' (ver src/lib/analysis/classify.ts, donde están
+//          documentados los umbrales). Con esto la clasificación sí se
+//          calcula, pero nunca se INVENTA: cada clave sale de evaluaciones
+//          reales guardadas junto a la jugada (engine evals + pérdida).
 //     Si una media-jugada no tiene ninguna de esas fuentes, permanece
-//     «sin clasificar». NUNCA se calculan ni se inventan (sin motores).
+//     «sin clasificar».
+//
+// PRIORIDAD: manual > directive > engine > comment. Las clasificaciones del
+// administrador nunca se sobrescriben al re-analizar; una directiva explícita
+// del PGN tampoco. La clasificación por motor sustituye solo a la ausente o
+// a la derivada de palabras de comentario (heurística más débil).
 //
 // Las clasificaciones NUNCA se derivan de las anotaciones tradicionales
 // (A): un «?!» es una anotación, no una «Imprecisión» de Chess.com.
@@ -68,7 +78,7 @@ export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
   best: {
     key: 'best', label: 'Mejor', order: 2, color: '#66BB6A', kind: 'positive',
     mark: { kind: 'text', text: '!' },
-    description: 'La mejor jugada según la anotación del PGN.',
+    description: 'La mejor jugada según el PGN o el motor de análisis.',
   },
   excellent: {
     key: 'excellent', label: 'Excelente', order: 3, color: '#8BC34A', kind: 'positive',
@@ -189,7 +199,7 @@ const FULL_COMMENT_LABELS: Record<string, ClassificationKey> = {
   'error garrafal': 'blunder', garrafal: 'blunder', blunder: 'blunder',
 }
 
-export type ClassificationSource = 'directive' | 'comment' | 'manual'
+export type ClassificationSource = 'directive' | 'comment' | 'manual' | 'engine'
 
 /**
  * Determina la clasificación de una media-jugada a partir de su comentario.

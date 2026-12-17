@@ -21,6 +21,8 @@ import { PrismaClient } from '@prisma/client'
 import { hashPassword, validatePasswordStrength } from '../src/lib/password'
 import { parsePgn, pgnHash } from '../src/lib/pgn/parser'
 import { storeGame } from '../src/lib/import'
+import { analyzeGameNow } from '../src/lib/analysis/analyze-game'
+import { ANALYSIS_DEPTH } from '../src/lib/analysis/engine'
 
 const prisma = new PrismaClient()
 
@@ -36,8 +38,9 @@ const DIVISIONS = [
 ]
 
 // ---------------------------------------------------------------------------
-// Partida oficial del torneo — PGN original intacto. Sin evaluaciones ni
-// clasificaciones: este PGN no las trae y la plataforma nunca las inventa.
+// Partida oficial del torneo — PGN original intacto. El PGN no trae
+// evaluaciones ni clasificaciones: las calcula el motor (Stockfish) en el
+// paso 4 con evaluaciones REALES; nada se inventa.
 // ---------------------------------------------------------------------------
 const PARTIDA_OFICIAL_PGN = `[Event "TokaiTeio16 vs. samuk_xx"]
 [Site "Chess.com"]
@@ -97,6 +100,7 @@ async function main() {
   // 3. Partida oficial (idempotente por pgnHash: si ya está, no se duplica)
   const hash = pgnHash(PARTIDA_OFICIAL_PGN)
   const existingGame = await prisma.game.findUnique({ where: { pgnHash: hash } })
+  let officialGameId = existingGame?.id
   if (existingGame) {
     console.log(`✓ Partida oficial ya presente: ${existingGame.white} vs. ${existingGame.black} (id ${existingGame.id})`)
   } else {
@@ -108,7 +112,37 @@ async function main() {
     if (!result.ok || !result.gameId) {
       throw new Error(`No se pudo guardar la partida oficial: ${result.error}`)
     }
+    officialGameId = result.gameId
     console.log(`✓ Partida oficial importada: TokaiTeio16 vs. samuk_xx (id ${result.gameId}, ${parsed[0].moves.length} medias jugadas)`)
+  }
+
+  // 4. Análisis automático de la partida oficial con Stockfish. La partida
+  //    NUNCA queda «solo parseada»: la semilla la deja analizada a
+  //    profundidad fija, con la versión EXACTA del motor registrada en la
+  //    base. Si el motor falla, la semilla avisa con claridad y termina con
+  //    error (así el despliegue no publica una partida sin análisis).
+  if (officialGameId != null) {
+    const g = await prisma.game.findUnique({ where: { id: officialGameId } })
+    if (g && g.analysisStatus !== 'analyzed') {
+      console.log(`→ Analizando la partida oficial con Stockfish (profundidad fija ${ANALYSIS_DEPTH}, ${g.plyCount + 1} posiciones)…`)
+      const started = Date.now()
+      const summary = await analyzeGameNow(officialGameId, (done, total) => {
+        if (done % 10 === 0 || done === total) console.log(`   posición ${done}/${total} evaluada`)
+      })
+      const seconds = Math.round((Date.now() - started) / 100) / 10
+      console.log(
+        `✓ Análisis completado en ${seconds}s con ${summary.engineName}: ` +
+          `${summary.evaluated}/${summary.positions} posiciones (depth ${summary.depth}), ` +
+          `${summary.classifiedMoves} jugadas clasificadas, precisión ` +
+          `${summary.accuracyWhite ?? '—'}% blancas / ${summary.accuracyBlack ?? '—'}% negras`
+      )
+      if (summary.error) console.log(`  aviso: ${summary.error}`)
+      if (summary.status === 'failed') {
+        throw new Error('El análisis con Stockfish falló por completo; revisa el entorno del motor.')
+      }
+    } else if (g) {
+      console.log(`✓ Partida oficial ya analizada (${g.analysisEngine ?? 'motor no registrado'}, depth ${g.analysisDepth ?? '—'})`)
+    }
   }
 
   console.log('\nSemilla completada.')
