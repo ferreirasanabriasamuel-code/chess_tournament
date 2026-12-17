@@ -1,0 +1,80 @@
+name: Publicar demo estática en GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "chess-tournament/**"
+      - ".github/workflows/deploy-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-pages-demo
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chess-tournament
+    env:
+      DATABASE_URL: "file:./chess.db"
+      ADMIN_USERNAME: "demo"
+      ADMIN_PASSWORD: "DemoOnlyPassword123"
+      GITHUB_PAGES: "true"
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: chess-tournament/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Crear la base de datos de demostración
+        run: |
+          npx prisma db push
+          npm run seed:demo
+
+      - name: Compilar la aplicación
+        run: npm run build
+
+      - name: Iniciar la aplicación
+        run: |
+          npm run start > /tmp/chess-tournament.log 2>&1 &
+          echo $! > /tmp/chess-tournament.pid
+
+      - name: Esperar a que la aplicación esté disponible
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/chess_tournament/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/chess-tournament.log
+          exit 1
+
+      - name: Generar la instantánea navegable
+        run: npm run export:demo
+        env:
+          DEMO_BASE_URL: "http://127.0.0.1:3000/chess_tournament/"
+
+      - name: Publicar en GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: chess-tournament/site
+          force_orphan: true
+          commit_message: "Deploy demo from ${{ github.sha }}"

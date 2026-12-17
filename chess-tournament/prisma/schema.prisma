@@ -12,11 +12,11 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Divisiones (las 7 categorías de la comunidad)
+// Divisiones (las 8 secciones de las 4 categorías de la comunidad)
 // ---------------------------------------------------------------------------
 model Division {
   id             Int      @id @default(autoincrement())
-  code           String   @unique // C1A, C1B, C2A, C2B, C3A, C3B, C4A
+  code           String   @unique // C1A, C1B, C2A, C2B, C3A, C3B, C4A, C4B
   categoryNumber Int // 1 (más alto) … 4 (principiante)
   divisionLetter String // "A" | "B"
   name           String // "Categoría N° 1 — División A"

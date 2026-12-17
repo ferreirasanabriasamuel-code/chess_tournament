@@ -23,7 +23,7 @@ export default async function AdminEncountersPage() {
     <PageContainer>
       <PageTitle
         title="Enfrentamientos entre divisiones"
-        subtitle="Registra los duelos 1A vs 1B, 2A vs 2B y 3A vs 3B. Los contadores públicos se calculan a partir de los resultados que registres aquí."
+        subtitle="Registra los duelos 1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B. Los contadores públicos se calculan a partir de los resultados que registres aquí."
       />
       <EncounterManager
         divisions={divisions.map((d) => ({ id: d.id, code: d.code, name: d.name, shortName: d.shortName }))}

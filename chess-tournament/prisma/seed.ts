@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Semilla de la base de datos:
-//  1. Las siete divisiones (idempotente).
+//  1. Las ocho divisiones (idempotente).
 //  2. Usuario administrador (ADMIN_USERNAME / ADMIN_PASSWORD del .env).
 //  3. Con --demo: datos de demostración marcados con isDemo (fáciles de
 //     borrar desde el panel). Son partidas históricas reales (dominio
@@ -26,6 +26,7 @@ const DIVISIONS = [
   { code: 'C3A', categoryNumber: 3, divisionLetter: 'A', name: 'Categoría N° 3 — División A', shortName: '3A', description: 'Nivel intermedio.', sortOrder: 5 },
   { code: 'C3B', categoryNumber: 3, divisionLetter: 'B', name: 'Categoría N° 3 — División B', shortName: '3B', description: 'Segundo grupo del nivel intermedio.', sortOrder: 6 },
   { code: 'C4A', categoryNumber: 4, divisionLetter: 'A', name: 'Categoría N° 4 — División A', shortName: '4A', description: 'Nivel principiante.', sortOrder: 7 },
+  { code: 'C4B', categoryNumber: 4, divisionLetter: 'B', name: 'Categoría N° 4 — División B', shortName: '4B', description: 'Segundo grupo del nivel principiante.', sortOrder: 8 },
 ]
 
 // ---------------------------------------------------------------------------

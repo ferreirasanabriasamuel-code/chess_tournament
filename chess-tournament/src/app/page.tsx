@@ -111,13 +111,13 @@ export default async function HomePage() {
           href="/categorias"
           icon={<TrophyIcon />}
           title="Torneos por categoría"
-          description={`Las ${stats.divisions} divisiones, con su historial completo de torneos, campeones y partidas finales.`}
+          description="Las 4 Categorías y sus 8 secciones, con su historial completo de torneos, campeones y partidas finales."
         />
         <PortalCard
           href="/enfrentamientos"
           icon={<SwordsIcon />}
           title="Enfrentamientos entre divisiones"
-          description="1A vs 1B, 2A vs 2B y 3A vs 3B: historial de cada duelo y contador de victorias."
+          description="1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B: historial de cada duelo y contador de victorias."
         />
       </div>
 

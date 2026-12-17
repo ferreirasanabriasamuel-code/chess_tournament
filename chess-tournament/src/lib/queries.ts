@@ -8,6 +8,7 @@ export const MATCHUP_PAIRINGS: [string, string][] = [
   ['C1A', 'C1B'],
   ['C2A', 'C2B'],
   ['C3A', 'C3B'],
+  ['C4A', 'C4B'],
 ]
 
 export async function getDivisions() {
@@ -42,7 +43,7 @@ export async function getMatchupCounters(divisionAId: number, divisionBId: numbe
   return { winsA, winsB, draws, total: encounters.length }
 }
 
-/** Los tres pareos con sus divisiones y contadores. */
+/** Los cuatro pareos con sus divisiones y contadores. */
 export async function getMatchupsOverview() {
   const divisions = await getDivisions()
   const byCode = new Map(divisions.map((d) => [d.code, d]))

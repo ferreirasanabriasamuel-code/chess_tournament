@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const allowed = MATCHUP_PAIRINGS.some(([a, b]) => a === codeA && b === codeB)
   if (!allowed) {
     return NextResponse.json(
-      { error: "Pareo no permitido: solo 1A vs 1B, 2A vs 2B o 3A vs 3B." },
+      { error: "Pareo no permitido: solo 1A vs 1B, 2A vs 2B, 3A vs 3B o 4A vs 4B." },
       { status: 400 }
     )
   }

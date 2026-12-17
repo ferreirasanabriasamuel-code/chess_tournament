@@ -10,6 +10,7 @@
     "db:push": "prisma db push",
     "seed": "tsx prisma/seed.ts",
     "seed:demo": "tsx prisma/seed.ts --demo",
+    "export:demo": "python3 scripts/export-demo.py",
     "reset-admin": "tsx scripts/reset-admin.ts",
     "test:parser": "tsx scripts/test-parser.ts",
     "test:import": "tsx scripts/test-import.ts",
