@@ -1,27 +1,38 @@
 import type { NextConfig } from "next";
 
-// La versión pública de GitHub Pages vive bajo /chess_tournament; el sitio
-// Node normal conserva la raíz del dominio. El basePath se define EN COMPILACIÓN:
-// el router cliente del build de Pages necesita conocerlo para hidratar y
-// navegar correctamente bajo ese prefijo (los enlaces de next/link lo aplican
-// solos; el tablero lo lee de NEXT_PUBLIC_BASE_PATH).
-const basePath = process.env.GITHUB_PAGES === "true" ? "/chess_tournament" : undefined;
+// ---------------------------------------------------------------------------
+// Chess Tournament — configuración de Next.js
+//
+// La aplicación es un SITIO ESTÁTICO desplegado en GitHub Pages bajo
+// /chess_tournament/ (no hay servidor Node.js en producción: los datos viven
+// en Supabase y se leen/escriben desde el navegador con supabase-js + RLS).
+//
+// GITHUB_PAGES=true (workflow de publicación) → export estático con basePath
+// /chess_tournament. En desarrollo (npm run dev) la app se sirve en la raíz.
+// La ruta base se define EN COMPILACIÓN: el router cliente necesita conocerla
+// para hidratar y navegar bajo ese prefijo (los enlaces de next/link la
+// aplican solos; el tablero lee NEXT_PUBLIC_BASE_PATH).
+// ---------------------------------------------------------------------------
+
+const isPages = process.env.GITHUB_PAGES === "true";
+const basePath = isPages ? "/chess_tournament" : undefined;
 
 const nextConfig: NextConfig = {
   basePath,
-  // Stockfish (WASM) se carga en runtime desde node_modules — nunca debe ser
-  // empaquetado por el bundler (su findEngine resuelve rutas relativas a
-  // __dirname del paquete). Prisma queda igualmente fuera del bundle.
+  // Exportación estática completa: HTML+JS+CSS generados en `out/`. Sin
+  // rutas dinámicas (los detalles van por query params) y sin API Routes.
+  output: "export",
+  // Las imágenes externas no se optimizan en build (no hay servidor que las
+  // sirva); las piezas del tablero son SVG estáticos propios.
+  images: { unoptimized: true },
+  // Stockfish (WASM) se ejecuta SOLO en el worker de GitHub Actions: nada
+  // del motor llega al bundle. Prisma queda igualmente fuera.
   serverExternalPackages: ["stockfish"],
   env: {
     // Rutas de recursos estáticos propios (piezas del tablero) para que
-    // respeten el basePath en el build de Pages. Vacío en el sitio normal.
+    // respeten el basePath en el build de Pages. Vacío en desarrollo.
     NEXT_PUBLIC_BASE_PATH: basePath ?? "",
   },
-  // Chess Tournament consulta la base de datos en cada visita (archivo vivo
-  // con mutaciones desde el panel), así que se desactiva el caché de
-  // componentes y se sirven páginas dinámicas.
-  cacheComponents: false,
   // Ocultar el indicador flotante de desarrollo (se superponía al pie del sidebar)
   devIndicators: false,
   turbopack: {
