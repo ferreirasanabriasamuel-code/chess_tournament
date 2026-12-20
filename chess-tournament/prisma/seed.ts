@@ -1,29 +1,25 @@
 // ---------------------------------------------------------------------------
-// Semilla de la base de datos (versión principal del torneo):
+// Semilla de la base de datos de Supabase (versión principal del torneo):
 //  1. Las ocho divisiones (idempotente).
-//  2. Usuario administrador (ADMIN_USERNAME / ADMIN_PASSWORD del .env).
-//  3. La partida oficial del torneo: TokaiTeio16 vs. samuk_xx (Chess.com,
+//  2. La partida oficial del torneo: TokaiTeio16 vs. samuk_xx (Chess.com,
 //     15/12/2026, 15 min, victoria de TokaiTeio16 por tiempo). Se importa
 //     intacta desde su PGN original; el hash anti-duplicados la hace
 //     idempotente (si ya está en la base, no se toca).
+//  3. Su trabajo de análisis queda EN COLA (AnalysisJob pending): lo ejecuta
+//     el worker de GitHub Actions (Stockfish WASM, profundidad fija 10).
+//     La semilla NO instala ni ejecuta el motor — la analyzed la deja el
+//     worker. Ejecutar la semilla sobre una base existente NO borra nada.
 //
-// Los antiguos datos de demostración (partidas históricas marcadas isDemo)
-// se eliminaron por completo: esta plataforma ya no es una demo. Para
-// reiniciar de verdad la base de datos usa `npm run db:reset` (borra todo,
-// recrea el esquema y vuelve a semillar) — ejecutar la semilla sobre una
-// base existente NO borra registros previos.
+// El administrador ya NO se crea aquí: las cuentas viven en Supabase Auth y
+// se activan con un registro en AdminProfile (ver docs/SUPABASE.md §Primer
+// administrador).
 //
-// Uso:  npm run seed        → divisiones + admin + partida oficial
-//       npm run db:reset    → reinicio real + semilla
+// Uso:  DATABASE_URL="postgresql://…" npx tsx prisma/seed.ts
 // ---------------------------------------------------------------------------
 
 import { PrismaClient } from '@prisma/client'
-import { execSync } from 'node:child_process'
-import { hashPassword, validatePasswordStrength } from '../src/lib/password'
 import { parsePgn, pgnHash } from '../src/lib/pgn/parser'
 import { storeGame } from '../src/lib/import'
-import { analyzeGameNow } from '../src/lib/analysis/analyze-game'
-import { ANALYSIS_DEPTH, STOCKFISH_PACKAGE_SPEC } from '../src/lib/analysis/engine'
 
 const prisma = new PrismaClient()
 
@@ -40,8 +36,8 @@ const DIVISIONS = [
 
 // ---------------------------------------------------------------------------
 // Partida oficial del torneo — PGN original intacto. El PGN no trae
-// evaluaciones ni clasificaciones: las calcula el motor (Stockfish) en el
-// paso 4 con evaluaciones REALES; nada se inventa.
+// evaluaciones ni clasificaciones: las calcula el worker (Stockfish) con
+// evaluaciones REALES; nada se inventa.
 // ---------------------------------------------------------------------------
 const PARTIDA_OFICIAL_PGN = `[Event "TokaiTeio16 vs. samuk_xx"]
 [Site "Chess.com"]
@@ -78,28 +74,8 @@ async function main() {
   }
   console.log(`✓ Divisiones: ${DIVISIONS.length} aseguradas`)
 
-  // 2. Usuario administrador. No hay valores por defecto: si hay que crearlo,
-  //    las credenciales deben venir del entorno y la contraseña pasar la
-  //    validación de fortaleza (ver .env.example y README).
-  const existingAdmin = await prisma.adminUser.findFirst()
-  if (!existingAdmin) {
-    const username = (process.env.ADMIN_USERNAME || '').trim()
-    const password = process.env.ADMIN_PASSWORD || ''
-    if (!username) {
-      throw new Error('Falta ADMIN_USERNAME en el entorno (no se admiten valores por defecto).')
-    }
-    const strength = validatePasswordStrength(password)
-    if (!strength.ok) {
-      throw new Error(`ADMIN_PASSWORD: ${strength.error}`)
-    }
-    await prisma.adminUser.create({ data: { username, passwordHash: hashPassword(password) } })
-    console.log(`✓ Administrador creado: "${username}" (cambia la contraseña desde el panel)`)
-  } else {
-    console.log('✓ Administrador ya existe (no se modifica)')
-  }
-
-  // 3. Partida oficial (idempotente por pgnHash: si ya está, no se duplica)
-  const hash = pgnHash(PARTIDA_OFICIAL_PGN)
+  // 2. Partida oficial (idempotente por pgnHash: si ya está, no se duplica)
+  const hash = await pgnHash(PARTIDA_OFICIAL_PGN)
   const existingGame = await prisma.game.findUnique({ where: { pgnHash: hash } })
   let officialGameId = existingGame?.id
   if (existingGame) {
@@ -117,46 +93,28 @@ async function main() {
     console.log(`✓ Partida oficial importada: TokaiTeio16 vs. samuk_xx (id ${result.gameId}, ${parsed[0].moves.length} medias jugadas)`)
   }
 
-  // 4. Análisis automático de la partida oficial con Stockfish. La partida
-  //    NUNCA queda «solo parseada»: la semilla la deja analizada a
-  //    profundidad fija, con la versión EXACTA del motor registrada en la
-  //    base. Si el motor falla, la semilla avisa con claridad y termina con
-  //    error (así el despliegue no publica una partida sin análisis).
+  // 3. Trabajo de análisis en cola (lo ejecuta el worker de GitHub Actions).
+  //    Idempotente: si ya hay un trabajo activo para esta partida, no se crea otro.
   if (officialGameId != null) {
     const g = await prisma.game.findUnique({ where: { id: officialGameId } })
-    if (g && g.analysisStatus !== 'analyzed') {
-      // Auto-instalación del motor (una sola vez, CLI/semilla solamente): el
-      // paquete oficial WASM ≈100 MB no viaja en el lock para que `npm ci`
-      // siga siendo viable en CI; si falta, la semilla lo instala aquí con
-      // versión EXACTA antes de analizar.
-      try {
-        await import('stockfish')
-      } catch {
-        console.log(`→ Motor de análisis no encontrado: instalando ${STOCKFISH_PACKAGE_SPEC} (una sola vez)…`)
-        execSync(`npm install --no-save ${STOCKFISH_PACKAGE_SPEC}`, { stdio: 'inherit' })
-      }
-      console.log(`→ Analizando la partida oficial con Stockfish (profundidad fija ${ANALYSIS_DEPTH}, ${g.plyCount + 1} posiciones)…`)
-      const started = Date.now()
-      const summary = await analyzeGameNow(officialGameId, (done, total) => {
-        if (done % 10 === 0 || done === total) console.log(`   posición ${done}/${total} evaluada`)
+    if (g && g.analysisStatus === 'none') {
+      await prisma.game.update({ where: { id: officialGameId }, data: { analysisStatus: 'pending' } })
+    }
+    const activeJob = await prisma.analysisJob.findFirst({
+      where: { gameId: officialGameId, status: { in: ['pending', 'running'] } },
+    })
+    if (!activeJob) {
+      await prisma.analysisJob.create({
+        data: { gameId: officialGameId, status: 'pending', total: (g?.plyCount ?? 0) + 1 },
       })
-      const seconds = Math.round((Date.now() - started) / 100) / 10
-      console.log(
-        `✓ Análisis completado en ${seconds}s con ${summary.engineName}: ` +
-          `${summary.evaluated}/${summary.positions} posiciones (depth ${summary.depth}), ` +
-          `${summary.classifiedMoves} jugadas clasificadas, precisión ` +
-          `${summary.accuracyWhite ?? '—'}% blancas / ${summary.accuracyBlack ?? '—'}% negras`
-      )
-      if (summary.error) console.log(`  aviso: ${summary.error}`)
-      if (summary.status === 'failed') {
-        throw new Error('El análisis con Stockfish falló por completo; revisa el entorno del motor.')
-      }
-    } else if (g) {
-      console.log(`✓ Partida oficial ya analizada (${g.analysisEngine ?? 'motor no registrado'}, depth ${g.analysisDepth ?? '—'})`)
+      console.log('→ Trabajo de análisis creado (pending): el worker de GitHub Actions lo ejecutará (workflow «Análisis Stockfish», barrido periódico ≤ 30 min o disparo manual).')
+    } else {
+      console.log(`✓ Ya hay un trabajo de análisis activo (id ${activeJob.id}, estado ${activeJob.status})`)
     }
   }
 
   console.log('\nSemilla completada.')
+  console.log('Recuerda: el administrador se crea en Supabase Auth + AdminProfile (docs/SUPABASE.md).')
 }
 
 main()
