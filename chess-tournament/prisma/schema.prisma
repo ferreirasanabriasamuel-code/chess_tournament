@@ -1,13 +1,21 @@
-// Chess Tournament — Esquema de base de datos (SQLite vía Prisma)
+// Chess Tournament — Esquema de base de datos (PostgreSQL / Supabase vía Prisma)
 // Documentación de los modelos en la sección «Estructura de la base de datos»
 // del README.md.
+//
+// IMPORTANTE: las tablas se crean con las migraciones SQL versionadas de
+// supabase/migrations/ (fuente de verdad, incluye RLS y funciones RPC).
+// Este esquema mantiene el cliente Prisma del worker de análisis y de los
+// scripts en sincronía exacta con esas migraciones. NUNCA ejecutes
+// `prisma db push` contra el proyecto de Supabase: ignoraría las políticas
+// RLS y las funciones. La autenticación vive en Supabase Auth (auth.users);
+// AdminUser/AdminSession quedaron sustituidos por auth.users + AdminProfile.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -125,6 +133,7 @@ model Game {
   finalFor    Tournament? @relation("TournamentFinalGame")
   encounter   Encounter?
   notableMoves NotableMove[]
+  analysisJobs AnalysisJob[]
   isDemo      Boolean     @default(false)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -159,31 +168,56 @@ model NotableMove {
 // ---------------------------------------------------------------------------
 // Administración
 // ---------------------------------------------------------------------------
-model AdminUser {
-  id           Int      @id @default(autoincrement())
-  username     String   @unique
-  passwordHash String // scrypt
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+// La autenticación la provee Supabase Auth (tabla auth.users, gestionada por
+// la plataforma: contraseñas hasheadas y sesiones persistentes). AdminProfile
+// vincula cada usuario autenticado con su rol en el panel. Las políticas RLS
+// (supabase/migrations/0002_rls_policies.sql) comprueban is_admin() para TODA
+// escritura: los permisos se validan en el servidor, no ocultando botones.
+model AdminProfile {
+  id          String   @id @db.Uuid // UUID de auth.users
+  email       String
+  role        String   @default("admin") // por ahora solo 'admin'
+  displayName String?
+  createdAt   DateTime @default(now())
 }
 
-model AdminSession {
-  id        Int      @id @default(autoincrement())
-  tokenHash String   @unique // sha256 del token de la cookie
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-}
-
-// Intentos de inicio de sesión (protección contra fuerza bruta). El registro
-// es persistente: sirve aunque el despliegue use varias instancias que
-// compartan la base de datos. Ver src/lib/rateLimit.ts.
+// Auditoría de intentos de inicio de sesión (complemento del limitador
+// integrado de Supabase Auth). La inserta la función RPC log_login_attempt.
 model LoginAttempt {
   id        Int      @id @default(autoincrement())
-  ip        String
-  username  String // normalizado a minúsculas
+  ip        String?
+  username  String // email normalizado a minúsculas
   success   Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  @@index([ip, username, createdAt])
+  @@index([username, createdAt])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Cola de trabajos de análisis (ejecutados por el worker de GitHub Actions)
+// ---------------------------------------------------------------------------
+// Estados: pending → running → done | failed. El worker reclama cada trabajo
+// con claim_analysis_job() (SELECT … FOR UPDATE SKIP LOCKED): dos workers
+// nunca analizan el mismo trabajo. attempts cuenta los intentos (límite 5);
+// requeue_stale_analysis_jobs() recupera los trabajos interrumpidos. La barra
+// de progreso del panel lee progress/total; cancelRequested permite la
+// cancelación cooperativa entre posiciones.
+model AnalysisJob {
+  id             Int      @id @default(autoincrement())
+  gameId         Int
+  game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  status         String   @default("pending") // pending | running | done | failed
+  attempts       Int      @default(0)
+  progress       Int      @default(0)
+  total          Int      @default(0)
+  cancelRequested Boolean @default(false)
+  error          String?
+  summary        String? // JSON con el resumen del análisis
+  createdAt      DateTime @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@index([status, createdAt])
 }
