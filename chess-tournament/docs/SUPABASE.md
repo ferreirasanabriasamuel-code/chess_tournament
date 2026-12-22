@@ -61,8 +61,9 @@ La función se encuentra en ../supabase/functions/trigger-analysis/index.ts. Val
 En Supabase → Edge Functions → Secrets deben existir:
 - GH_REPO = ferreirasanabriasamuel-code/chess_tournament
 - GH_PAT = token de GitHub con Actions: write y acceso al repositorio.
+- GH_REF (opcional) = rama que ejecuta el workflow. Por defecto "main".
 
-SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. No las copies al frontend. La función despacha stockfish-analysis.yml con ref main, así que el workflow debe estar disponible en la rama predeterminada para que el disparo inmediato desde el panel funcione.
+SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. No las copies al frontend. La función despacha stockfish-analysis.yml en la rama GH_REF (por defecto main): el workflow debe existir en esa rama para que el disparo inmediato desde el panel funcione. Mientras la migración no se fusione, stockfish-analysis.yml SOLO existe en migration/complete-supabase: configura GH_REF = migration/complete-supabase durante esa etapa y vuelve a "main" (o elimina el secret) tras el merge. El barrido programado (cron cada 30 min) solo actúa desde la rama predeterminada, así que también queda pendiente del merge.
 
 La función debe desplegarse desde el proyecto Supabase correcto. Tras desplegarla, prueba el flujo con una sesión de administrador; una llamada sin sesión debe rechazarse.
 

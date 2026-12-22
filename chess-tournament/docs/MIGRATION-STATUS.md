@@ -1,6 +1,6 @@
 # Estado de la migración: Supabase + GitHub Pages
 
-Última actualización: 2026-12-22
+Última actualización: 2026-12-23
 
 ## Rama de trabajo
 
@@ -54,12 +54,19 @@ No guardar claves privadas ni tokens en el repositorio. La clave anon/publishabl
 - npm run lint: 0 errores, 0 advertencias. npx tsc --noEmit: limpio. prisma validate: esquema válido. Build estático GITHUB_PAGES=true: 20 rutas prerenderizadas, basePath /chess_tournament aplicado, redirector 404 generado, sin rutas API ni Prisma en el bundle.
 - npm run seed verificado idempotente contra base aislada (8 divisiones, partida oficial, trabajo en cola).
 
+### Resueltos en esta auditoría (2026-12-23)
+
+- Enlace de crear/restablecer contraseña roto en GitHub Pages: el redirectTo apuntaba a /admin/set-password/ (barra final) y el export sin trailingSlash no genera index.html de directorio → 404 redirector → portada. Corregido a la ruta canónica y el redirector 404 ahora canoniza cualquier URL con barra final mediante un mapa de rutas generado en build (simulación del redirector: 9/9, incluido el ?code=PKCE del correo).
+- Edge Function trigger-analysis: ref del workflow pasa a ser el secret opcional GH_REF (por defecto main). Antes del merge el disparo inmediato con ref main fallaría (el workflow solo existe en esta rama).
+- Re-verificación completa en el HEAD final: tsc y lint limpios; build estático 20 rutas; test:parser 108/108; test:import 50/50; test:analysis, test:stockfish y worker con la partida oficial (146/146 posiciones) superados; batería RLS ampliada (anon / autenticado sin rol / admin / propietario): 46/46.
+
 ### Pendientes del propietario (acciones concretas)
 
 1. GitHub → Settings → Secrets and variables → Actions: crear NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (variables) y DATABASE_URL (secret) con los valores del proyecto Supabase existente. El build de esta auditoría usó la URL pública conocida y una anon key de marcador: el sitio publicado real necesita las variables auténticas.
-2. Supabase → Edge Functions → Secrets: verificar que existen GH_REPO (ferreirasanabriasamuel-code/chess_tournament) y GH_PAT (Actions: write). No se pueden comprobar desde el repositorio: mostraría «No autenticado / faltan secrets» al invocar sin sesión y 403 con sesión sin rol admin; un 502 «GitHub rechazó el disparo» indicaría PAT ausente o sin permisos.
-3. Tras autorizar la integración a main: el workflow stockfish-analysis.yml debe existir en la rama predeterminada para que el cron cada 30 minutos y el disparo desde la Edge Function (ref main) funcionen. Hoy sólo está en esta rama.
-4. Probar el flujo completo con el administrador real: login del panel, importación PGN, cola y análisis (requiere los secrets de los puntos 1 y 2).
+2. Supabase → Edge Functions: desplegar trigger-analysis (todavía no está desplegada) y configurar sus secrets GH_REPO, GH_PAT y, mientras no se fusione la migración, GH_REF = migration/complete-supabase. Sin GH_REF la función dispara ref main, donde stockfish-analysis.yml todavía no existe, y GitHub responde 502. Tras el merge, eliminar GH_REF o volver a "main". Un 403 al invocar con sesión indicaría falta de fila AdminProfile; un 500, secrets ausentes.
+3. Supabase → Authentication → URL Configuration → Redirect URLs: añadir https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password (SIN barra final). Sin esa entrada, Supabase rechaza el envío del correo de crear/restablecer contraseña.
+4. Tras autorizar la integración a main: el workflow stockfish-analysis.yml debe existir en la rama predeterminada para que el cron cada 30 minutos y el disparo desde la Edge Function (ref main) funcionen. Hoy sólo está en esta rama.
+5. Probar el flujo completo con el administrador real: login del panel, importación PGN, cola y análisis (requiere los puntos 1, 2 y 3).
 
 ## Restricciones
 
