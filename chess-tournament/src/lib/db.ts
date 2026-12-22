@@ -539,3 +539,17 @@ export async function getNotableMoveCounts(keys: string[]): Promise<Record<strin
   );
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Re-exportaciones de db-extensions.ts: las vistas públicas importan todas las
+// funciones de datos desde este módulo (barrel), incluidas las que viven en la
+// extensión (contexto resuelto en cliente). El ciclo db → db-extensions → db es
+// seguro: las funciones solo se usan en tiempo de ejecución, nunca al enlazar.
+// ---------------------------------------------------------------------------
+export {
+  getGamesListWithContext,
+  getRecentChampions,
+  getCategoriesOverview,
+  getMatchupDetail,
+  getNotableMovesWithCards,
+} from "./db-extensions";

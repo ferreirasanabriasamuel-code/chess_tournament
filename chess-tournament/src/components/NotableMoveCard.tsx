@@ -6,16 +6,20 @@ import { cleanComment, formatDate } from "@/lib/format";
 import { DemoBadge } from "@/components/ui";
 
 export interface NotableMoveCardData {
-  id: number;
-  ply: number;
-  moveNumber: number;
-  color: string;
-  san: string;
-  classification: string;
-  comment?: string | null;
-  evalText?: string | null;
-  fenBefore: string;
-  fenAfter: string;
+  /** La media-jugada destacada (fila NotableMove). */
+  move: {
+    id: number;
+    ply: number;
+    moveNumber: number;
+    color: string;
+    san: string;
+    classification: string;
+    comment?: string | null;
+    evalText?: string | null;
+    fenBefore: string;
+    fenAfter: string;
+  };
+  /** La partida a la que pertenece, con su contexto resuelto. */
   game: {
     id: number;
     white: string;
@@ -25,34 +29,27 @@ export interface NotableMoveCardData {
     isDemo: boolean;
     tournament?: { id: number; name: string } | null;
     division?: { code: string; shortName: string; name: string } | null;
-    encounter?: {
-      id: number
-      divisionA: { code: string; shortName: string }
-      divisionB: { code: string; shortName: string }
-    } | null
-  }
+  };
+  /** Casillas origen/destino de la jugada (resalte del mini-tablero). */
+  from: string;
+  to: string;
 }
 
 /**
  * Tarjeta de jugada destacada: mini-tablero con la posición ANTES de la
  * jugada y sus casillas origen/destino resaltadas, más el contexto completo.
+ * Enlaza al visor por query params (sitio estático): /partidas/ver?id=N&ply=P.
  */
-export function NotableMoveCard({
-  move,
-  from,
-  to,
-}: {
-  move: NotableMoveCardData
-  from: string
-  to: string
-}) {
+export function NotableMoveCard({ data }: { data: NotableMoveCardData }) {
+  const { move, game, from, to } = data;
   const meta = CLASSIFICATIONS[move.classification as ClassificationKey]
-  const player = move.color === "white" ? move.game.white : move.game.black
-  const context = move.game.tournament?.name ?? move.game.event ?? null
+  const player = move.color === "white" ? game.white : game.black
+  const context = game.tournament?.name ?? game.event ?? null
+  const href = `/partidas/ver?id=${game.id}&ply=${move.ply}`
 
   return (
     <article className="overflow-hidden rounded-[10px] border border-line bg-bg2 transition-colors hover:border-accent/40">
-      <Link href={`/partidas/${move.game.id}?ply=${move.ply}`} className="block" aria-label={`Ver la partida: ${move.game.white} contra ${move.game.black}`}>
+      <Link href={href} className="block" aria-label={`Ver la partida: ${game.white} contra ${game.black}`}>
         <Board fen={move.fenBefore} lastMove={{ from, to }} className="!rounded-none !border-0" />
       </Link>
       <div className="p-3.5">
@@ -77,13 +74,13 @@ export function NotableMoveCard({
           {player} <span className="text-tx3">· {move.color === "white" ? "blancas" : "negras"}</span>
         </p>
         <p className="mt-1.5 truncate text-[12px] text-tx3">
-          {move.game.white} vs {move.game.black}
-          {move.game.date ? <span className="ml-1.5">· {formatDate(move.game.date)}</span> : null}
+          {game.white} vs {game.black}
+          {game.date ? <span className="ml-1.5">· {formatDate(game.date)}</span> : null}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-tx3">
-          {move.game.division ? <span className="font-mono">{move.game.division.shortName}</span> : null}
+          {game.division ? <span className="font-mono">{game.division.shortName}</span> : null}
           {context ? <span className="truncate">· {context}</span> : null}
-          {move.game.isDemo ? <DemoBadge /> : null}
+          {game.isDemo ? <DemoBadge /> : null}
         </p>
         {cleanComment(move.comment ?? "") ? (
           <p className="mt-2 line-clamp-2 border-l-2 border-line pl-2.5 text-[12px] leading-4 text-tx2">
@@ -91,7 +88,7 @@ export function NotableMoveCard({
           </p>
         ) : null}
         <Link
-          href={`/partidas/${move.game.id}?ply=${move.ply}`}
+          href={href}
           className="mt-3 inline-block text-[12.5px] font-medium text-accent hover:text-accenthi"
         >
           Ver partida y navegar hasta esta jugada →

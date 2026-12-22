@@ -27,7 +27,6 @@
 // ---------------------------------------------------------------------------
 
 import { Chess } from 'chess.js'
-import { createHash } from 'node:crypto'
 import {
   detectClassification,
   splitSanGlyph,
@@ -35,12 +34,16 @@ import {
   type ClassificationSource,
 } from './classifications'
 
+// El hash anti-duplicados es ASÍNCRONO (Web Crypto): el mismo código funciona
+// en el navegador (panel) y en Node ≥ 18 (semilla, worker) sin node:crypto.
+export { pgnHash } from './hash'
+
 export interface ParsedMove {
   ply: number // 1-based (1 = primera media-jugada)
   moveNumber: number // número de jugada (1, 2, 3…)
   color: 'white' | 'black'
   san: string // SAN limpio (sin glifos)
-  sanGlyph?: string // glifo pegado al SAN ("!", "?!", …)
+  sanGlyph?: string // glifo pegado al SAN ("", "?!", …)
   from: string // casilla de origen (p. ej. "e2")
   to: string // casilla de destino (p. ej. "e4")
   fenBefore: string
@@ -101,6 +104,8 @@ export interface ParsedGame {
 export interface RawGameBlock {
   headers: Record<string, string>
   movetext: string
+  /** Texto ORIGINAL del bloque (encabezados + texto de jugadas, sin tocar). */
+  raw: string
 }
 
 const RESULT_TOKENS = new Set(['1-0', '0-1', '1/2-1/2', '*'])
@@ -127,11 +132,13 @@ export function splitPgnGames(raw: string): RawGameBlock[] {
         current = null
         inMovetext = false
       }
-      if (!current) current = { headers: {}, movetext: '' }
+      if (!current) current = { headers: {}, movetext: '', raw: '' }
       current.headers[m[1]] = m[2]
+      current.raw += line + '\n'
     } else {
-      if (!current) current = { headers: {}, movetext: '' }
+      if (!current) current = { headers: {}, movetext: '', raw: '' }
       current.movetext += line + '\n'
+      current.raw += line + '\n'
       if (line.trim().length > 0) inMovetext = true
     }
   }
@@ -287,12 +294,6 @@ function normalizeEvalText(raw: string): string {
 // ---------------------------------------------------------------------------
 // 4) Parser principal de una partida
 // ---------------------------------------------------------------------------
-
-/** Normaliza un PGN para el hash anti-duplicados. */
-export function pgnHash(pgn: string): string {
-  const normalized = pgn.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim().toLowerCase()
-  return createHash('sha256').update(normalized).digest('hex')
-}
 
 /** Limpia un token SAN para chess.js (quita glifos y rarezas). */
 function cleanSan(token: string): { san: string; glyph?: string } {

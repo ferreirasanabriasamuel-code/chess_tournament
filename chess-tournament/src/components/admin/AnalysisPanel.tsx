@@ -2,13 +2,17 @@
 
 // ---------------------------------------------------------------------------
 // Panel de análisis (admin): estado del análisis de una partida, progreso en
-// vivo y acciones (re-analizar / cancelar). El motor corre en el SERVIDOR
-// durante la importación o al pulsar «Re-analizar»: nunca en el navegador
-// ni en el sitio público de GitHub Pages.
+// vivo y acciones (re-analizar / cancelar). El motor corre en el WORKER de
+// GitHub Actions (Stockfish WASM): el panel encola el trabajo (RPC
+// enqueue_analysis), dispara el workflow (Edge Function trigger-analysis) y
+// SONDEA AnalysisJob/Game para mostrar el progreso. Nunca en el navegador.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/ui";
+import { getSupabase } from "@/lib/supabase";
+import { getAnalysisState } from "@/lib/db-extensions";
+import { triggerAnalysisWorkflow } from "@/lib/analysis-trigger";
 
 interface AnalysisState {
   game: {
@@ -22,9 +26,11 @@ interface AnalysisState {
     plyCount: number;
   };
   job: {
+    id: number;
     status: string;
-    done: number;
+    progress: number;
     total: number;
+    attempts: number;
     cancelRequested: boolean;
     error: string | null;
   } | null;
@@ -49,19 +55,20 @@ const STATUS_COLOR: Record<string, string> = {
   failed: "#E5484D",
 };
 
-export function AnalysisPanel({ gameId }: { gameId: number }) {
+export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged?: () => void }) {
   const [state, setState] = useState<AnalysisState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/admin/games/${gameId}/analysis`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo consultar el análisis.");
-      setState(data);
-      return data as AnalysisState;
+      const s = await getAnalysisState(gameId);
+      if (!s) return null;
+      const merged: AnalysisState = { ...s, job: s.job ? { ...s.job } : null };
+      setState(merged);
+      return merged;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al consultar el análisis.");
       return null;
@@ -77,6 +84,8 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
       const needsPolling = s?.active || s?.game.analysisStatus === "pending" || s?.game.analysisStatus === "in_progress";
       if (needsPolling) {
         timerRef.current = setTimeout(tick, 1500);
+      } else if (s) {
+        onChanged?.();
       }
     };
     void tick();
@@ -90,14 +99,12 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
   async function start() {
     setBusy(true);
     setError(null);
+    setNote(null);
     try {
-      const res = await fetch(`/api/admin/games/${gameId}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start" }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo iniciar el análisis.");
+      const { error: rpcError } = await getSupabase().rpc("enqueue_analysis", { game_id: gameId });
+      if (rpcError) throw rpcError;
+      const trigger = await triggerAnalysisWorkflow();
+      if (!trigger.ok && trigger.note) setNote(trigger.note);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al iniciar el análisis.");
@@ -109,11 +116,12 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
   async function cancel() {
     setBusy(true);
     try {
-      await fetch(`/api/admin/games/${gameId}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "cancel" }),
-      });
+      if (state?.job) {
+        await getSupabase()
+          .from("AnalysisJob")
+          .update({ cancelRequested: true, updatedAt: new Date().toISOString() })
+          .eq("id", state.job.id);
+      }
       await load();
     } finally {
       setBusy(false);
@@ -124,8 +132,9 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
   const status = g?.analysisStatus ?? "none";
   const job = state?.job;
   const running = state?.active === true || status === "pending" || status === "in_progress";
-  const progress =
-    job && job.total > 0 && (job.status === "running" || job.status === "queued") ? job.done / job.total : null;
+  const done = job?.progress ?? 0;
+  const total = job?.total ?? 0;
+  const progress = job && total > 0 && (job.status === "pending" || job.status === "running") ? done / total : null;
 
   return (
     <section className="rounded-[10px] border border-line bg-bg2 p-5">
@@ -172,7 +181,7 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
             />
           </div>
           <p className="mt-1.5 text-[12px] text-tx3" aria-live="polite">
-            {job?.status === "queued" ? "En cola…" : `Analizando posición ${job?.done ?? 0} de ${job?.total ?? 0}…`}
+            {job?.status === "pending" ? "En cola (esperando al worker de GitHub Actions)…" : `Analizando posición ${done} de ${total}…`}
             {job?.cancelRequested ? " · cancelando…" : ""}
           </p>
         </div>
@@ -181,6 +190,11 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
       {g?.analysisError && !running ? (
         <div className="mt-3">
           <Notice kind="warning">{g.analysisError}</Notice>
+        </div>
+      ) : null}
+      {note ? (
+        <div className="mt-3">
+          <Notice kind="info">{note}</Notice>
         </div>
       ) : null}
       {error ? (
@@ -209,8 +223,8 @@ export function AnalysisPanel({ gameId }: { gameId: number }) {
           </button>
         ) : null}
         <span className="text-[12px] text-tx3">
-          El análisis corre en este servidor Node.js con profundidad fija; la versión exacta del motor
-          queda registrada en la partida. El sitio público muestra los resultados ya calculados.
+          El análisis corre en GitHub Actions (Stockfish WASM, profundidad fija {g?.analysisDepth ?? 10}); el
+          sitio público muestra los resultados ya calculados.
         </span>
       </div>
     </section>

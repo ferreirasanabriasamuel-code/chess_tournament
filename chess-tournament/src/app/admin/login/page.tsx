@@ -1,37 +1,74 @@
 "use client";
 
+// ---------------------------------------------------------------------------
+// Inicio de sesión del panel con Supabase Auth. Las credenciales viven en la
+// plataforma; el ROL se comprueba contra AdminProfile (RLS) una vez dentro.
+// ---------------------------------------------------------------------------
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, ConfigNotice } from "@/components/ui";
+import { getSupabase, isSupabaseConfigured, supabaseErrorMessage } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter()
-  const [username, setUsername] = useState("")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [recoveryLoading, setRecoveryLoading] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  async function sendPasswordLink() {
+    setRecoveryLoading(true)
+    setError(null)
+    setNotice(null)
+    try {
+      if (!email.trim()) throw new Error("Escribe primero tu correo.")
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+      // Sin barra final: en GitHub Pages el export estático sirve
+      // /admin/set-password.html en la ruta SIN extensión; con barra final
+      // buscaría /admin/set-password/index.html (no existe) y caería en el
+      // 404 redirector.
+      const redirectTo = `${window.location.origin}${basePath}/admin/set-password`
+      const { error: recoveryError } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo })
+      if (recoveryError) throw recoveryError
+      setNotice("Te enviamos un enlace para crear o cambiar tu contraseña. Revisa tu correo.")
+    } catch (err) {
+      setError(supabaseErrorMessage(err))
+    } finally {
+      setRecoveryLoading(false)
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    let ok = false
     try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+      const { error: authError } = await getSupabase().auth.signInWithPassword({
+        email: email.trim(),
+        password,
       })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error ?? "No se pudo iniciar sesión.")
-      } else {
-        router.push("/admin")
-        router.refresh()
-      }
-    } catch {
-      setError("Error de conexión. Inténtalo de nuevo.")
+      if (authError) throw authError
+      ok = true
+      router.push("/admin")
+      router.refresh()
+    } catch (err) {
+      const msg = supabaseErrorMessage(err)
+      setError(
+        msg.toLowerCase().includes("invalid login")
+          ? "Correo o contraseña incorrectos."
+          : `No se pudo iniciar sesión: ${msg}`
+      )
     } finally {
       setLoading(false)
+      if (isSupabaseConfigured && email.trim()) {
+        void getSupabase()
+          .rpc("log_login_attempt", { p_username: email.trim().toLowerCase(), p_success: ok })
+          .then(() => undefined, () => undefined)
+      }
     }
   }
 
@@ -49,44 +86,59 @@ export default function LoginPage() {
           <h1 className="text-[20px] font-semibold text-tx1">Panel de administración</h1>
           <p className="mt-1 text-[13px] text-tx2">Acceso restringido a la gestión de Chess Tournament.</p>
         </div>
-        <form onSubmit={onSubmit} className="rounded-[10px] border border-line bg-bg2 p-5">
-          <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-tx2">
-            Usuario
-          </label>
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            required
-            className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
-            placeholder="admin"
-          />
-          <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-tx2">
-            Contraseña
-          </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
-            placeholder="••••••••"
-          />
-          {error ? (
-            <p className="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
-              {error}
-            </p>
-          ) : null}
-          <button type="submit" disabled={loading} className={`${buttonClass("primary")} h-[38px] w-full`}>
-            {loading ? "Comprobando…" : "Entrar"}
-          </button>
-        </form>
+        {!isSupabaseConfigured ? (
+          <ConfigNotice />
+        ) : (
+          <form onSubmit={onSubmit} className="rounded-[10px] border border-line bg-bg2 p-5">
+            <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-tx2">
+              Correo
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+              className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
+              placeholder="admin@ejemplo.com"
+            />
+            <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-tx2">
+              Contraseña
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
+              placeholder="••••••••"
+            />
+            {notice ? (
+              <p className="mb-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-tx1">{notice}</p>
+            ) : null}
+            {error ? (
+              <p className="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" disabled={loading} className={`${buttonClass("primary")} h-[38px] w-full`}>
+              {loading ? "Comprobando…" : "Entrar"}
+            </button>
+            <button
+              type="button"
+              onClick={sendPasswordLink}
+              disabled={recoveryLoading}
+              className="mt-3 w-full text-[12px] text-tx2 underline underline-offset-4 disabled:opacity-50"
+            >
+              {recoveryLoading ? "Enviando enlace…" : "Crear o restablecer contraseña"}
+            </button>
+          </form>
+        )}
         <p className="mt-4 text-center text-[12px] leading-4 text-tx3">
-          Las credenciales se configuran con las variables de entorno del proyecto
-          (<span className="font-mono">ADMIN_USERNAME</span> / <span className="font-mono">ADMIN_PASSWORD</span>)
-          al ejecutar <span className="font-mono">npm run seed</span>.
+          Las cuentas se crean en Supabase Auth y se activan con un registro en{" "}
+          <span className="font-mono">AdminProfile</span>; ver{" "}
+          <span className="font-mono">docs/SUPABASE.md</span>.
         </p>
       </div>
     </div>

@@ -1,278 +1,77 @@
-# Estado de la migración a Supabase + GitHub Actions
+# Estado de la migración: Supabase + GitHub Pages
 
-> **Documento de seguimiento generado automáticamente durante la migración.**
-> Actualiza o elimina este archivo cuando la migración esté completa.
+Última actualización: 2026-12-23
 
-## Qué está hecho (código ya en `main`)
+## Rama de trabajo
 
-### Migraciones SQL de Supabase (100% completado)
-- `supabase/migrations/0001_schema.sql` — esquema completo PostgreSQL (tablas
-  Division, Tournament, Encounter, Game, NotableMove, AdminProfile,
-  LoginAttempt, AnalysisJob + índices + claves foráneas + índice único
-  parcial anti-duplicados en AnalysisJob + AdminProfile → auth.users).
-- `supabase/migrations/0002_rls_policies.sql` — Row Level Security completa:
-  lectura pública (anon), escritura solo administradores (`is_admin()`),
-  secuencias con USAGE para authenticated, grants explícitos.
-- `supabase/migrations/0003_rpc_functions.sql` — funciones RPC:
-  `import_game` (atómica), `replace_game_pgn`, `set_move_classification`,
-  `enqueue_analysis` (idempotente), `purge_demo`, `log_login_attempt`
-  (con acelerador), `claim_analysis_job` (SKIP LOCKED),
-  `requeue_stale_analysis_jobs` (recuperación de interrupciones).
+Toda la migración se realiza en migration/complete-supabase. main no debe modificarse ni fusionarse hasta completar las verificaciones y recibir autorización expresa.
 
-### Edge Function (100% completado)
-- `supabase/functions/trigger-analysis/index.ts` — dispara el workflow del
-  worker verificando JWT + rol admin; el PAT de GitHub nunca pasa por el
-  navegador.
+## Componentes presentes
 
-### Infraestructura del proyecto (100% completado)
-- `chess-tournament/package.json` — @supabase/supabase-js, scripts del
-  worker, sin db:push/db:reset.
-- `chess-tournament/next.config.ts` — `output: "export"` (estático),
-  basePath /chess_tournament para Pages.
-- `chess-tournament/.env.example` — plantilla actualizada.
-- `chess-tournament/prisma/schema.prisma` — PostgreSQL + AdminProfile +
-  AnalysisJob (sincronizado con las migraciones SQL).
+- Migraciones SQL de Supabase: esquema, políticas RLS y funciones RPC.
+- Edge Function trigger-analysis, con validación de JWT y rol administrativo.
+- Cliente Supabase para navegador y capa de consultas cliente.
+- Páginas públicas y administrativas preparadas para el frontend estático.
+- Worker Stockfish y scripts de estado de cola.
+- Exportación estática de Next.js y fallback de rutas antiguas.
+- Workflows de GitHub Pages y análisis Stockfish.
+- README, guía de despliegue y guía de configuración de Supabase actualizados para la nueva arquitectura.
 
-### Librerías base (parcialmente completado)
-- `chess-tournament/src/lib/supabase.ts` — cliente del navegador (anon).
-- `chess-tournament/src/lib/analysis/engine-info.ts` — constantes
-  compartidas navegador/worker (ANALYSIS_DEPTH=10, STOCKFISH_PACKAGE_SPEC).
-- `chess-tournament/src/lib/admin-auth.ts` — hook useAdminSession().
-- `chess-tournament/src/lib/import-shared.ts` — lógica de importación
-  compartida (buildImportPayload, buildNotableRows, isImportable).
+## Cambios realizados
 
-## Qué falta (código escrito y verificado, pendiente de subir)
+- Eliminadas las rutas API antiguas de administración.
+- Eliminadas páginas dinámicas antiguas basadas en Prisma para categorías, torneos, enfrentamientos y partidas.
+- Añadido .github/workflows/stockfish-analysis.yml para ejecución manual y programada cada 30 minutos.
+- Reemplazado .github/workflows/gh-pages.yml para compilar el export estático y publicar out/ en gh-pages.
+- Actualizados chess-tournament/README.md y chess-tournament/docs/DEPLOYMENT.md.
+- Añadido chess-tournament/docs/SUPABASE.md con configuración, administrador, RLS y Edge Function.
 
-### Librerías restantes (~80 KB)
-- `src/lib/import.ts` — lado servidor (storeGame, syncNotableMoves).
-- `src/lib/db.ts` — capa de datos cliente (puerto de queries.ts).
-- `src/lib/pgn/parser.ts` — pgnHash asíncrono (Web Crypto).
-- `src/lib/analysis/engine.ts` — constantes re-exportadas de engine-info.
-- `src/lib/analysis/analyze-game.ts` — callbacks asíncronos.
-- `prisma/seed.ts` — semilla Supabase (divisiones + partida oficial).
+## Configuración requerida
 
-### Workflows (~8 KB) — REQUIERE ACCIÓN MANUAL
-El plugin de GitHub no tiene permiso `workflows` para crear/modificar
-archivos en `.github/workflows/`. Los contenidos exactos están en la sección
-«Contenido de los workflows» al final de este documento. El propietario
-debe crearlos manualmente O conceder el permiso al GitHub App
-(Settings → Applications → [App] → Permissions → Workflows: Read & write)
-y solicitar al asistente que los suba.
+En GitHub → Settings → Secrets and variables → Actions:
+- NEXT_PUBLIC_SUPABASE_URL (variable o secret).
+- NEXT_PUBLIC_SUPABASE_ANON_KEY (variable o secret).
+- DATABASE_URL (secret privado PostgreSQL para Prisma/worker).
 
-### Componentes (~136 KB)
-- `src/components/AdminActions.tsx` — purga demo, cambio contraseña,
-  borrado (con Supabase).
-- `src/components/AdminNav.tsx` — logout con signOut().
-- `src/components/GameViewer.tsx` — enlace profundo con query params.
-- `src/components/NotableMoveCard.tsx` — enlaces query params.
-- `src/components/ui.tsx` — LoadingBlock + ConfigNotice añadidos.
-- `src/components/admin/AnalysisPanel.tsx` — cola de GitHub Actions.
-- `src/components/admin/DivisionEditor.tsx` — edición con Supabase.
-- `src/components/admin/EncounterManager.tsx` — CRUD con Supabase.
-- `src/components/admin/GameEditForm.tsx` — RPC replace_game_pgn.
-- `src/components/admin/ImportFlow.tsx` — parser en navegador + RPC.
-- `src/components/admin/TournamentManager.tsx` — CRUD con Supabase.
+En Supabase Edge Function Secrets:
+- GH_REPO.
+- GH_PAT con Actions: write.
 
-### Páginas (~108 KB)
-Todas las páginas públicas y del panel convertidas a componentes cliente
-con Suspense (30+ archivos en src/app/).
+No guardar claves privadas ni tokens en el repositorio. La clave anon/publishable es pública por diseño; RLS debe proteger las escrituras.
 
-### Scripts (~69 KB)
-- `scripts/make-404-fallback.mjs` — redireccionador de URL antiguas.
-- `scripts/worker-analysis.ts` — worker de Stockfish.
-- `scripts/queue-status.ts` — estado de la cola.
-- `scripts/migrate-sqlite-to-supabase.ts` — importador no destructivo.
-- Actualizaciones a test-parser, test-import, test-analysis.
+## Hallazgos y verificaciones pendientes
 
-### Documentación (~30 KB)
-- `docs/SUPABASE.md` — guía completa (proyecto, migraciones, primer admin,
-  secrets, workflows, importación de datos, problemas).
-- `docs/DEPLOYMENT.md` — actualizado a la nueva arquitectura.
-- `README.md` — secciones actualizadas.
+### Resueltos en esta auditoría (2026-12-22)
 
-### Eliminaciones pendientes (33 archivos)
-- 13 rutas de API antiguas (src/app/api/admin/**)
-- 5 páginas de rutas dinámicas antiguas ([id], [code], [slug])
-- 6 librerías obsoletas (auth.ts, password.ts, rateLimit.ts, queries.ts,
-  jobs.ts, shared.ts)
-- 9 scripts obsoletos (mirror-url-list, reset-admin, etc.)
+- package-lock.json estaba desincronizado con package.json (faltaba @supabase/supabase-js@2.121.0 y @types/node quedaba en v20): npm ci fallaba y con él los dos workflows. Lock regenerado y verificado.
+- stockfish-analysis.yml tenía YAML inválido en el paso «Cola vacía» (dos puntos dentro de un escalar plano): cualquier disparo quedaba como failure SIN jobs («Invalid workflow file»). Corregido y validado con parser YAML.
+- Causa adicional de runs failure sin jobs en main: la versión de gh-pages.yml en main tiene branches: ain] (escalar en lugar de lista [main]); se corregirá al integrar la rama de migración.
+- Módulos muertos de la era SQLite/cookie eliminados tras verificar cero referencias: src/lib/auth.ts, src/lib/password.ts, src/lib/analysis/jobs.ts, scripts/reset-admin.ts, scripts/test-ratelimit.ts, scripts/migrate-classifications.ts, src/lib/queries.ts (mirror-url-list.ts ahora importa MATCHUP_PAIRINGS desde db.ts).
+- test:import reescrito contra base PostgreSQL aislada y contra las RPC reales (import_game, replace_game_pgn, set_move_classification): 50/50 comprobaciones superadas.
+- test:analysis adaptado (barrera contra la base real + clasificación manual vía RPC) y ejecutado con Stockfish 19 WASM: todas las comprobaciones superadas; worker completo verificado (146/146 posiciones, precisión 88.4%/88.6%, cola drenada).
+- test:parser corregido para pgnHash async: 108/108. test:stockfish: superado (depth 10, MultiPV 2, signos, mate, FEN inválido).
+- RLS/RPC verificadas funcionalmente en PostgreSQL 17 aislado con roles reales (anon/authenticated/authenticator): 15/15 (lectura pública OK; escrituras anónimas y sin rol denegadas; claim_analysis_job revocado para la API; is_admin solo por AdminProfile).
+- npm run lint: 0 errores, 0 advertencias. npx tsc --noEmit: limpio. prisma validate: esquema válido. Build estático GITHUB_PAGES=true: 20 rutas prerenderizadas, basePath /chess_tournament aplicado, redirector 404 generado, sin rutas API ni Prisma en el bundle.
+- npm run seed verificado idempotente contra base aislada (8 divisiones, partida oficial, trabajo en cola).
 
----
+### Resueltos en esta auditoría (2026-12-23)
 
-## Contenido de los workflows (copiar manualmente)
+- Enlace de crear/restablecer contraseña roto en GitHub Pages: el redirectTo apuntaba a /admin/set-password/ (barra final) y el export sin trailingSlash no genera index.html de directorio → 404 redirector → portada. Corregido a la ruta canónica y el redirector 404 ahora canoniza cualquier URL con barra final mediante un mapa de rutas generado en build (simulación del redirector: 9/9, incluido el ?code=PKCE del correo).
+- Edge Function trigger-analysis: ref del workflow pasa a ser el secret opcional GH_REF (por defecto main). Antes del merge el disparo inmediato con ref main fallaría (el workflow solo existe en esta rama).
+- Re-verificación completa en el HEAD final: tsc y lint limpios; build estático 20 rutas; test:parser 108/108; test:import 50/50; test:analysis, test:stockfish y worker con la partida oficial (146/146 posiciones) superados; batería RLS ampliada (anon / autenticado sin rol / admin / propietario): 46/46.
 
-### `.github/workflows/gh-pages.yml`
+### Pendientes del propietario (acciones concretas)
 
-```yaml
-name: Publicar sitio (gh-pages)
+1. GitHub → Settings → Secrets and variables → Actions: crear NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (variables) y DATABASE_URL (secret) con los valores del proyecto Supabase existente. El build de esta auditoría usó la URL pública conocida y una anon key de marcador: el sitio publicado real necesita las variables auténticas.
+2. Supabase → Edge Functions: desplegar trigger-analysis (todavía no está desplegada) y configurar sus secrets GH_REPO, GH_PAT y, mientras no se fusione la migración, GH_REF = migration/complete-supabase. Sin GH_REF la función dispara ref main, donde stockfish-analysis.yml todavía no existe, y GitHub responde 502. Tras el merge, eliminar GH_REF o volver a "main". Un 403 al invocar con sesión indicaría falta de fila AdminProfile; un 500, secrets ausentes.
+3. Supabase → Authentication → URL Configuration → Redirect URLs: añadir https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password (SIN barra final). Sin esa entrada, Supabase rechaza el envío del correo de crear/restablecer contraseña.
+4. Tras autorizar la integración a main: el workflow stockfish-analysis.yml debe existir en la rama predeterminada para que el cron cada 30 minutos y el disparo desde la Edge Function (ref main) funcionen. Hoy sólo está en esta rama.
+5. Probar el flujo completo con el administrador real: login del panel, importación PGN, cola y análisis (requiere los puntos 1, 2 y 3).
 
-on:
-  push:
-    branches: [main]
-    paths:
-      - "chess-tournament/**"
-      - "supabase/**"
-      - ".github/workflows/gh-pages.yml"
-  workflow_dispatch:
+## Restricciones
 
-permissions:
-  contents: write
-
-concurrency:
-  group: gh-pages-publish
-  cancel-in-progress: true
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Instalar dependencias
-        working-directory: chess-tournament
-        run: npm ci || npm install
-
-      - name: Generar cliente Prisma
-        working-directory: chess-tournament
-        run: npx prisma generate
-
-      - name: Compilar export estático
-        working-directory: chess-tournament
-        env:
-          GITHUB_PAGES: "true"
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL || '' }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || '' }}
-        run: npm run build
-
-      - name: Redireccionador de URL antiguas + .nojekyll
-        working-directory: chess-tournament
-        run: node scripts/make-404-fallback.mjs out /chess_tournament
-
-      - name: Publicar la rama gh-pages
-        run: |
-          set -euo pipefail
-          cd chess-tournament/out
-          git init -q -b gh-pages .
-          git add -A
-          git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "Sitio estático regenerado desde main (${{ github.sha }})"
-          git push -q --force \
-            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
-            gh-pages
-```
-
-### `.github/workflows/stockfish-analysis.yml`
-
-```yaml
-name: Análisis Stockfish (worker)
-
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "*/30 * * * *"
-
-concurrency:
-  group: stockfish-analysis
-  cancel-in-progress: false
-
-jobs:
-  analyze:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    if: ${{ secrets.DATABASE_URL != '' }}
-    steps:
-      - name: Comprobar secret DATABASE_URL
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Falta el secret DATABASE_URL (cadena PostgreSQL de Supabase). Ver docs/SUPABASE.md."
-            exit 1
-          fi
-
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Instalar dependencias
-        working-directory: chess-tournament
-        run: npm ci || npm install
-
-      - name: Generar cliente Prisma
-        working-directory: chess-tournament
-        run: npx prisma generate
-
-      - name: ¿Hay trabajos en la cola?
-        id: queue
-        working-directory: chess-tournament
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          npx tsx scripts/queue-status.ts | tee /tmp/queue.log
-          grep -o 'empty=[a-z]*' /tmp/queue.log >> "$GITHUB_OUTPUT"
-
-      - name: Instalar motor (solo si hay trabajo)
-        if: steps.queue.outputs.empty == 'false'
-        working-directory: chess-tournament
-        run: npm install --no-save stockfish@19.0.2
-
-      - name: Ejecutar worker de análisis
-        if: steps.queue.outputs.empty == 'false'
-        working-directory: chess-tournament
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npx tsx scripts/worker-analysis.ts
-
-      - name: Resumen
-        if: steps.queue.outputs.empty == 'true'
-        run: echo "Cola vacía: no hay nada que analizar."
-```
-
----
-
-## Verificación completada (antes del reciclaje del sandbox)
-
-Todas las verificaciones se realizaron contra un PostgreSQL local que emulaba
-la estructura de roles de Supabase:
-
-- **40/40 pruebas de RLS y RPC** (anon/authenticated/propietario).
-- **42/42 pruebas de importación** (duplicados, rollback, conservación manual).
-- **Análisis real con Stockfish 19 WASM**: 146/146 posiciones evaluadas a
-  depth 10, precisión 88.4%/88.6%, 145 jugadas clasificadas.
-- **Build de producción**: export estático con 16 rutas prerenderizadas.
-- **Verificación en navegador**: tablero con evaluaciones, barra de
-  evaluación actualizándose por jugada, navegación por teclado, enlaces
-  profundos con query params.
-- **Redireccionador de URL antiguas**: 8/10 redirecciones correctas (2 eran
-  falsos positivos de la simulación, el JS real es correcto).
-
-## Pasos para el propietario
-
-1. **Crear proyecto Supabase** y aplicar las 3 migraciones SQL (SQL Editor).
-2. **Crear el primer administrador** (Authentication → Users → Add user,
-   luego INSERT en AdminProfile).
-3. **Configurar secrets del repositorio**:
-   - `DATABASE_URL` (cadena PostgreSQL de Supabase) — Actions secret.
-   - `NEXT_PUBLIC_SUPABASE_URL` — Actions variable o secret.
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Actions variable o secret.
-4. **Crear los workflows** (copiar el contenido de arriba en
-   `.github/workflows/`).
-5. **Subir el código restante** (librerías, componentes, páginas, scripts,
-   docs, eliminaciones) — el asistente puede completarlo en una sesión
-   continua.
-6. **Desplegar la Edge Function** `trigger-analysis` con secrets GH_REPO y
-   GH_PAT.
-7. **Sembrar datos**: `DATABASE_URL=… npm run seed`.
-8. **Configurar GitHub Pages**: Settings → Pages → rama `gh-pages`.
+- No volver a ejecutar las migraciones SQL ya aplicadas.
+- No ejecutar prisma db push contra Supabase.
+- No conservar ni importar datos antiguos: la base se configuró para comenzar limpia.
+- Mantener la identidad del administrador existente al adaptar la autenticación.
+- No hacer merge, no modificar main ni desplegar una versión definitiva sin autorización expresa.

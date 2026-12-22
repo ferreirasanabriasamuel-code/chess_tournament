@@ -1,21 +1,36 @@
 "use client";
 
-// Flujo de importación de PGN (dos pasos):
-//  1) Analizar: el servidor parsea el PGN y muestra un diagnóstico por
-//     partida (encabezados detectados, avisos, clasificaciones, duplicados).
-//  2) Confirmar: se elige la partida, el contexto (división/torneo/enfrentamiento)
-//     y se almacena. Al confirmar, el SERVIDOR analiza la partida con
-//     Stockfish automáticamente (sin pasos manuales): este componente
-//     muestra el progreso en vivo (posiciones evaluadas, motor, profundidad)
-//     y el resumen final. Nunca se sobrescribe una partida existente en silencio.
+// ---------------------------------------------------------------------------
+// Flujo de importación de PGN (dos pasos), 100% en el navegador:
+//  1) Analizar: el MISMO parser PGN que antes corría en el servidor (puro JS +
+//     chess.js) parsea el archivo y muestra un diagnóstico por partida
+//     (encabezados detectados, avisos, clasificaciones, duplicados — el hash
+//     anti-duplicados se calcula con Web Crypto y se consulta contra Game).
+//  2) Confirmar: se elige la partida, el contexto (división/torneo/
+//     enfrentamiento) y se almacena con la función RPC import_game (atómica:
+//     partida + jugadas destacadas + enlaces + trabajo de análisis, todo o
+//     nada). El SERVIDOR (la base, vía RLS/RPC) revalida permisos y datos.
+//
+// Al confirmar, la partida entra en la cola de análisis: el worker de GitHub
+// Actions la analiza con Stockfish (sin pasos manuales). Este componente
+// dispara el workflow (Edge Function trigger-analysis) y sondea el progreso
+// (posiciones evaluadas, motor, profundidad). Nunca se sobrescribe una
+// partida existente en silencio.
 //
 // Entrada: archivo .pgn (o texto pegado). Los archivos con varias partidas
 // se muestran una a una sin perder la separación.
+// ---------------------------------------------------------------------------
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buttonClass, Notice } from "@/components/ui";
+import { getSupabase } from "@/lib/supabase";
+import { splitPgnGames, parsePgnGame, pgnHash, type ParsedGame } from "@/lib/pgn/parser";
+import { buildImportPayload, isImportable } from "@/lib/import-shared";
+import { getAnalysisState } from "@/lib/db-extensions";
+import { ANALYSIS_DEPTH } from "@/lib/analysis/engine-info";
+import { triggerAnalysisWorkflow } from "@/lib/analysis-trigger";
+import { MAX_PGN_CHARS, MAX_IMPORT_GAMES } from "@/lib/validate";
 import type { AdminDivision } from "./TournamentManager";
 
 interface Diagnostics {
@@ -40,9 +55,10 @@ interface AnalysisPollState {
     analysisError: string | null
     accuracyWhite: number | null
     accuracyBlack: number | null
+    analysisStats: string | null
+    plyCount: number
   }
-  stats: { white: Record<string, number>; black: Record<string, number>; positions: number; evaluated: number } | null
-  job: { status: string; done: number; total: number; cancelRequested: boolean } | null
+  job: { status: string; progress: number; total: number; cancelRequested: boolean; error: string | null } | null
   active: boolean
 }
 
@@ -65,15 +81,17 @@ export function ImportFlow({
   divisions,
   tournaments,
   encounters,
+  onImported,
 }: {
   divisions: AdminDivision[]
   tournaments: ImportTournamentOption[]
   encounters: ImportEncounterOption[]
+  onImported?: () => void
 }) {
-  const router = useRouter()
   const [pgn, setPgn] = useState("")
   const [fileName, setFileName] = useState<string | null>(null)
   const [reports, setReports] = useState<Diagnostics[] | null>(null)
+  const [rawGames, setRawGames] = useState<{ parsed: ParsedGame; raw: string }[]>([])
   const [selected, setSelected] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -88,20 +106,53 @@ export function ImportFlow({
   const [isFinal, setIsFinal] = useState(false)
   const [isDemo, setIsDemo] = useState(false)
 
+  /** Paso 1: parsear en el navegador y detectar duplicados por hash. */
   async function analyze() {
     setBusy(true)
     setError(null)
     setReports(null)
+    setRawGames([])
     setImported(null)
+    setAnalysis(null)
     try {
-      const res = await fetch("/api/admin/games/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pgn, dryRun: true }),
+      if (pgn.length > MAX_PGN_CHARS) {
+        throw new Error(`El PGN supera el tamaño máximo admitido (${Math.round(MAX_PGN_CHARS / 1024)} KB).`)
+      }
+      const blocks = splitPgnGames(pgn)
+      if (blocks.length === 0) throw new Error("No se detectó ninguna partida en el PGN.")
+      if (blocks.length > MAX_IMPORT_GAMES) {
+        throw new Error(`El archivo contiene ${blocks.length} partidas; el máximo es ${MAX_IMPORT_GAMES}.`)
+      }
+
+      // Parsear todas las partidas (puro JS, en el navegador)
+      const parsedGames = blocks.map((b) => ({ parsed: parsePgnGame(b), raw: b.raw }))
+      setRawGames(parsedGames)
+
+      // Detección de duplicados: hash de cada partida contra la base (RLS
+      // permite leer Game; el hash es único).
+      const sb = getSupabase()
+      const hashes = await Promise.all(parsedGames.map((g) => pgnHash(g.raw)))
+      const dupResults = await Promise.all(
+        hashes.map((h) => sb.from("Game").select("id,white,black").eq("pgnHash", h).maybeSingle())
+      )
+
+      const reports: Diagnostics[] = parsedGames.map((g, i) => {
+        const dup = dupResults[i]
+        return {
+          index: i,
+          headers: g.parsed.headers,
+          result: g.parsed.result,
+          plyCount: g.parsed.moves.length,
+          errors: g.parsed.errors,
+          warnings: g.parsed.warnings,
+          classifiedCount: g.parsed.moves.filter((m) => m.classification).length,
+          evalCount: g.parsed.moves.filter((m) => m.evalText).length,
+          duplicate: (dup.data as { id: number; white: string; black: string } | null) ?? null,
+          importable: isImportable(g.parsed),
+          analysisPlan: { automatic: true, positions: g.parsed.moves.length + 1, depth: ANALYSIS_DEPTH },
+        }
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? "No se pudo analizar el PGN.")
-      setReports(data.games)
+      setReports(reports)
       setSelected(0)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al analizar.")
@@ -110,34 +161,49 @@ export function ImportFlow({
     }
   }
 
+  /** Paso 2: confirmar e importar mediante la RPC atómica import_game. */
   async function confirmImport() {
     if (!reports) return
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch("/api/admin/games/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pgn,
-          gameIndex: selected,
-          divisionId: divisionId || null,
-          tournamentId: tournamentId || null,
-          encounterId: encounterId || null,
-          isFinal,
-          isDemo,
-        }),
+      const game = rawGames[selected]
+      if (!game) throw new Error("Partida no encontrada en el PGN.")
+      const payload = await buildImportPayload({
+        parsed: game.parsed,
+        rawPgn: game.raw,
+        divisionId: divisionId ? Number(divisionId) : null,
+        tournamentId: tournamentId ? Number(tournamentId) : null,
+        encounterId: encounterId ? Number(encounterId) : null,
+        isFinal,
+        isDemo,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? "No se pudo importar.")
+      const { data, error: rpcError } = await getSupabase().rpc("import_game", { p: payload })
+      if (rpcError) throw rpcError
+      const result = (data ?? {}) as { ok?: boolean; duplicate?: boolean; id?: number; error?: string }
+      if (result.ok === false) {
+        if (result.duplicate) {
+          throw new Error("Esta partida ya existe en la base de datos.")
+        }
+        throw new Error(result.error ?? "No se pudo importar.")
+      }
       const r = reports[selected]
-      setImported({ id: data.id, label: `${r.headers.White} vs ${r.headers.Black}` })
+      setImported({ id: result.id ?? 0, label: `${r.headers.White} vs ${r.headers.Black}` })
       setAnalysis(null)
       // Marcar la partida como importada en el diagnóstico
       setReports((prev) =>
-        prev ? prev.map((x, i) => (i === selected ? { ...x, duplicate: { id: data.id, white: x.headers.White ?? "", black: x.headers.Black ?? "" } } : x)) : prev
+        prev
+          ? prev.map((x, i) =>
+              i === selected
+                ? { ...x, duplicate: { id: result.id ?? 0, white: x.headers.White ?? "", black: x.headers.Black ?? "" } }
+                : x
+            )
+          : prev
       )
-      router.refresh()
+      // El RPC encoló el trabajo: disparar el worker de GitHub Actions.
+      const trigger = await triggerAnalysisWorkflow()
+      if (!trigger.ok && trigger.note) setError(trigger.note)
+      onImported?.()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al importar.")
     } finally {
@@ -151,13 +217,10 @@ export function ImportFlow({
     setRetrying(true)
     setError(null)
     try {
-      const res = await fetch(`/api/admin/games/${imported.id}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start" }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? "No se pudo reintentar el análisis.")
+      const { error: rpcError } = await getSupabase().rpc("enqueue_analysis", { game_id: imported.id })
+      if (rpcError) throw rpcError
+      const trigger = await triggerAnalysisWorkflow()
+      if (!trigger.ok && trigger.note) setError(trigger.note)
       setAnalysis(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al reintentar.")
@@ -170,34 +233,39 @@ export function ImportFlow({
   async function cancelAnalysis() {
     if (!imported) return
     try {
-      await fetch(`/api/admin/games/${imported.id}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "cancel" }),
-      })
+      const s = await getAnalysisState(imported.id)
+      if (s?.job) {
+        await getSupabase()
+          .from("AnalysisJob")
+          .update({ cancelRequested: true, updatedAt: new Date().toISOString() })
+          .eq("id", s.job.id)
+      }
     } catch {
       /* el siguiente sondeo refleja el estado */
     }
   }
 
-  // Sondeo del análisis de la partida importada: mientras el motor trabaja
-  // en el servidor, este efecto consulta el estado cada 1,5 s y muestra el
-  // progreso. Al terminar, refresca los componentes servidor.
+  // Sondeo del análisis de la partida importada: mientras el worker de GitHub
+  // Actions trabaja, este efecto consulta el estado cada 1,5 s y muestra el
+  // progreso. Al terminar, notifica al componente padre.
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     let stop = false
     async function poll() {
       if (!imported || stop) return
       try {
-        const res = await fetch(`/api/admin/games/${imported.id}/analysis`, { cache: "no-store" })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error ?? "No se pudo consultar el análisis.")
-        const s = data as AnalysisPollState
-        setAnalysis(s)
+        const s = await getAnalysisState(imported.id)
+        if (!s) return
+        const withStats: AnalysisPollState = {
+          game: s.game,
+          job: s.job,
+          active: s.active,
+        }
+        setAnalysis(withStats)
         if (s.active || s.game.analysisStatus === "pending" || s.game.analysisStatus === "in_progress") {
           pollRef.current = setTimeout(poll, 1500)
         } else {
-          router.refresh()
+          onImported?.()
         }
       } catch {
         pollRef.current = setTimeout(poll, 3000)
@@ -208,7 +276,8 @@ export function ImportFlow({
       stop = true
       if (pollRef.current) clearTimeout(pollRef.current)
     }
-  }, [imported, router])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imported])
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -230,9 +299,9 @@ export function ImportFlow({
         <h2 className="text-[15px] font-semibold text-tx1">1 · Seleccionar PGN</h2>
         <p className="mt-1 text-[13px] leading-5 text-tx2">
           Sube un archivo <span className="font-mono">.pgn</span> en bruto (Chess.com, Lichess, cualquier exportador) o
-          pega su contenido. No hace falta que venga analizado: al confirmar, el servidor analiza la partida
-          automáticamente con Stockfish (evaluaciones, calidad de cada jugada y precisión). Un archivo con varias
-          partidas se importa una a una sin perder la separación.
+          pega su contenido. No hace falta que venga analizado: al confirmar, la partida entra en la cola y el worker
+          de GitHub Actions la analiza automáticamente con Stockfish (evaluaciones, calidad de cada jugada y
+          precisión). Un archivo con varias partidas se importa una a una sin perder la separación.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -349,8 +418,8 @@ export function ImportFlow({
                   <dt className={fieldLabel}>Análisis con motor (automático)</dt>
                   <dd className="text-tx2">
                     Se analizarán <span className="font-mono">{report.analysisPlan.positions}</span> posiciones con
-                    Stockfish a profundidad fija <span className="font-mono">{report.analysisPlan.depth}</span> al
-                    confirmar la importación. Sin pasos manuales ni herramientas externas.
+                    Stockfish a profundidad fija <span className="font-mono">{report.analysisPlan.depth}</span> en el
+                    worker de GitHub Actions al confirmar la importación. Sin pasos manuales ni herramientas externas.
                   </dd>
                 </div>
               </dl>
@@ -366,7 +435,7 @@ export function ImportFlow({
                 <div className="mt-3">
                   <Notice kind="warning">
                     Ya existe en la base de datos ({alreadyStored.white} vs {alreadyStored.black}).{" "}
-                    <Link href={`/admin/partidas/${alreadyStored.id}`} className="underline hover:text-tx1">
+                    <Link href={`/admin/partidas/ver?id=${alreadyStored.id}`} className="underline hover:text-tx1">
                       Ver partida almacenada
                     </Link>
                     . El sistema no sobrescribe partidas existentes.
@@ -470,11 +539,11 @@ export function ImportFlow({
               <div className="mt-4">
                 <Notice kind="success">
                   Partida importada: {imported.label}.{" "}
-                  <Link href={`/partidas/${imported.id}`} className="underline hover:text-tx1">
+                  <Link href={`/partidas/ver?id=${imported.id}`} className="underline hover:text-tx1">
                     Verla en la web
                   </Link>{" "}
                   o{" "}
-                  <Link href={`/admin/partidas/${imported.id}`} className="underline hover:text-tx1">
+                  <Link href={`/admin/partidas/ver?id=${imported.id}`} className="underline hover:text-tx1">
                     editar sus metadatos
                   </Link>
                   .
@@ -511,11 +580,11 @@ export function ImportFlow({
 }
 
 /**
- * Monitor del análisis con Stockfish de la partida recién importada:
- * estado en vivo (posiciones evaluadas / total), versión del motor,
- * profundidad y resumen final. Nunca muestra «analizada» si el motor no
- * terminó correctamente: incomplete/failed muestran el motivo y el botón
- * de reintento seguro.
+ * Monitor del análisis con Stockfish de la partida recién importada: estado
+ * en vivo (posiciones evaluadas / total) sondeando la cola de GitHub Actions,
+ * versión del motor, profundidad y resumen final. Nunca muestra «analizada»
+ * si el motor no terminó correctamente: incomplete/failed muestran el motivo
+ * y el botón de reintento seguro.
  */
 function AnalysisMonitor({
   analysis,
@@ -532,12 +601,21 @@ function AnalysisMonitor({
   const status = analysis.game.analysisStatus
   const running = analysis.active || status === "pending" || status === "in_progress"
   const job = analysis.job
-  const total = job?.total ?? analysis.stats?.positions ?? 0
-  const done = job?.done ?? 0
+  const total = job?.total ?? 0
+  const done = job?.progress ?? 0
   const progress = total > 0 && running ? Math.round((done / total) * 100) : null
-  const classifiedCount = analysis.stats
-    ? Object.values(analysis.stats.white ?? {}).reduce((a, b) => a + b, 0) +
-      Object.values(analysis.stats.black ?? {}).reduce((a, b) => a + b, 0)
+  const stats = (() => {
+    try {
+      return analysis.game.analysisStats
+        ? (JSON.parse(analysis.game.analysisStats) as { white?: Record<string, number>; black?: Record<string, number>; positions?: number; evaluated?: number })
+        : null
+    } catch {
+      return null
+    }
+  })()
+  const classifiedCount = stats
+    ? Object.values(stats.white ?? {}).reduce((a, b) => a + b, 0) +
+      Object.values(stats.black ?? {}).reduce((a, b) => a + b, 0)
     : null
 
   return (
@@ -556,7 +634,11 @@ function AnalysisMonitor({
             <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progress ?? 0}%` }} />
           </div>
           <p className="mt-1.5 text-[12.5px] text-tx2" aria-live="polite">
-            Estado: <span className="font-semibold">analizando…</span> · posiciones analizadas: {done}
+            Estado:{" "}
+            <span className="font-semibold">
+              {job?.status === "pending" ? "en cola (esperando al worker de GitHub Actions)…" : "analizando…"}
+            </span>{" "}
+            · posiciones analizadas: {done}
             {total ? <span className="font-mono"> / {total}</span> : null}
             {job?.cancelRequested ? " · cancelando…" : ""}
           </p>
@@ -570,11 +652,11 @@ function AnalysisMonitor({
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-4">
           <div>
             <dt className="text-tx3">Posiciones analizadas</dt>
-            <dd className="font-mono text-tx1">{analysis.stats?.evaluated ?? "—"}/{analysis.stats?.positions ?? "—"}</dd>
+            <dd className="font-mono text-tx1">{stats?.evaluated ?? "—"}/{stats?.positions ?? "—"}</dd>
           </div>
           <div>
             <dt className="text-tx3">Evaluaciones obtenidas</dt>
-            <dd className="font-mono text-tx1">{analysis.stats?.evaluated ?? "—"}</dd>
+            <dd className="font-mono text-tx1">{stats?.evaluated ?? "—"}</dd>
           </div>
           <div>
             <dt className="text-tx3">Movimientos clasificados</dt>
@@ -602,7 +684,9 @@ function AnalysisMonitor({
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-[12.5px] text-tx2">Estado: {status}. El análisis arrancará en unos segundos.</p>
+        <p className="mt-2 text-[12.5px] text-tx2">
+          Estado: {status}. El worker de GitHub Actions arrancará en unos instantes (barrido periódico ≤ 30 min).
+        </p>
       )}
     </div>
   )

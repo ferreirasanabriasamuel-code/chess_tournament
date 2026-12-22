@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { PrismaClient } from '@prisma/client'
-import { MATCHUP_PAIRINGS } from '../src/lib/queries'
+import { MATCHUP_PAIRINGS } from '../src/lib/db'
 
 const prisma = new PrismaClient()
 const MIRROR_BASE = (process.env.MIRROR_BASE ?? '').replace(/\/$/, '')

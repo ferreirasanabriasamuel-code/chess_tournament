@@ -3,6 +3,11 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+// Bloques de carga/aviso de configuración del sitio estático: viven en
+// ui-loading.tsx y se re-exportan aquí para que las páginas los importen
+// desde el módulo habitual.
+export { LoadingBlock, ConfigNotice } from './ui-loading'
+
 /** Etiqueta mayúscula pequeña (contadores, cabeceras). */
 export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (

@@ -1,172 +1,80 @@
-# Guía de despliegue
+# Despliegue de Chess Tournament
 
-Chess Tournament es una aplicación Next.js estándar: puede desplegarse en
-cualquier plataforma Node.js. Esta guía cubre los dos escenarios previstos:
-plataforma administrada (Vercel + Supabase/PostgreSQL) y servidor propio
-(VPS con SQLite).
+## Arquitectura de producción
 
-Dos conceptos que NO hay que confundir:
+La aplicación se publica como frontend estático en GitHub Pages. Supabase proporciona PostgreSQL, autenticación y funciones RPC protegidas por Row Level Security. El análisis Stockfish se ejecuta en GitHub Actions, no en el navegador.
 
-- **GitHub** es el repositorio del código fuente. Subirlo no publica nada.
-- **Desplegar** exige además un servicio de alojamiento compatible con
-  Next.js **con almacenamiento persistente para la base de datos**: con
-  SQLite eso significa un VPS (Escenario B); en plataformas de disco
-  efímero como Vercel hay que usar una base PostgreSQL gestionada
-  (Escenario A).
+- Código fuente: rama migration/complete-supabase hasta su aprobación.
+- Frontend publicado: rama gh-pages, generada por Actions.
+- Base de datos: proyecto Supabase existente.
+- Worker: workflow Análisis Stockfish.
 
-Antes de desplegar: sube el código al repositorio de GitHub acordado
-(`.env` está ignorado; los secretos se configuran en la plataforma).
+No se necesita Vercel, VPS ni servidor Node.js permanente para el frontend.
 
----
+## 1. Variables de GitHub Actions
 
-## Escenario A — Vercel + Supabase (recomendado para publicar en Internet)
+En GitHub → Settings → Secrets and variables → Actions configura:
 
-Las funciones serverless no tienen disco persistente, así que la base de datos
-se mueve a PostgreSQL gestionado (Supabase u otro). El modelo de datos es
-idéntico; solo cambia el conector.
+Variables o secrets públicos:
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-### 1. Crear la base de datos en Supabase
+Secret privado del worker:
+- DATABASE_URL: cadena PostgreSQL de Supabase.
 
-1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **Project Settings → Database → Connection string → URI** copia la
-   cadena de conexión (usa la **pooler** en puerto 6543 para serverless y
-   añade `?pgbouncer=true&connection_limit=1`).
-3. Guarda también la contraseña.
+La clave anon/publishable está diseñada para usarse en el navegador; la seguridad depende de RLS. Nunca pongas service_role en el frontend.
 
-### 2. Ajustar el conector de Prisma
+## 2. Configurar Supabase
 
-En `prisma/schema.prisma`:
+Las migraciones SQL están en supabase/migrations/ y crean el esquema, las políticas RLS y las funciones RPC. En el proyecto existente ya fueron ejecutadas. No las vuelvas a ejecutar ni uses prisma db push.
 
-```diff
- datasource db {
--  provider = "sqlite"
-+  provider = "postgresql"
-   url      = env("DATABASE_URL")
- }
-```
+Configura el administrador en Supabase Auth y en AdminProfile. Los pasos están detallados en SUPABASE.md.
 
-> Nota: los tipos `String` del esquema funcionan igual en PostgreSQL. No hay
-> campos específicos de SQLite en el modelo.
+## 3. Configurar la Edge Function
 
-### 3. Crear las tablas y el administrador
+La función trigger-analysis valida el JWT de Supabase y comprueba que el usuario tenga rol administrador. Después solicita a GitHub el workflow stockfish-analysis.yml.
 
-En local, con las variables de entorno de producción:
+En Supabase → Edge Functions → Secrets configura:
+- GH_REPO: ferreirasanabriasamuel-code/chess_tournament
+- GH_PAT: token de GitHub con permiso Actions: write y acceso al repositorio.
 
-```bash
-DATABASE_URL="postgresql://..." npx prisma db push
-DATABASE_URL="postgresql://..." ADMIN_USERNAME="admin" ADMIN_PASSWORD="clave-segura" npm run seed
-```
+No copies el token al código, al frontend, a Git ni a mensajes. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas de Supabase; service_role nunca debe exponerse al navegador.
 
-### 4. Configurar Vercel
+Despliega la función desde la CLI de Supabase o el panel. La función despacha el workflow con ref main; por ello, el archivo del workflow debe estar presente en la rama predeterminada de GitHub antes de que el disparo desde la web pueda funcionar. Durante la migración, el cron/manual se puede validar desde la rama de trabajo, pero no se debe fusionar sólo para probarlo.
 
-1. Importa el repositorio desde GitHub.
-2. Variables de entorno (Production y Preview):
-   - `DATABASE_URL` → cadena de conexión de Supabase
-   - (opcional) `ADMIN_USERNAME`, `ADMIN_PASSWORD` — solo se usan si ejecutas
-     el seed desde la plataforma; lo habitual es sembrar desde local.
-3. Deploy. Framework preset: **Next.js** (build `next build`, se detecta solo).
+## 4. Publicar GitHub Pages
 
-### 5. Primer arranque
+El workflow .github/workflows/gh-pages.yml:
+1. Instala dependencias con npm ci.
+2. Genera el cliente Prisma requerido por la compilación.
+3. Compila Next.js con GITHUB_PAGES=true y las variables públicas de Supabase.
+4. Genera el fallback de rutas antiguas en out/404.html.
+5. Publica out/ en la rama gh-pages.
 
-1. Entra en `https://<tu-dominio>/admin` y cambia la contraseña.
-2. Importa los PGN reales de la comunidad.
+El workflow está limitado a pushes en main y a ejecución manual. No cambies ese trigger para publicar automáticamente la rama de migración.
 
----
+En Settings → Pages, la fuente debe apuntar a la rama gh-pages y a la raíz / si se utiliza el método de publicación por rama.
 
-## Escenario B — Servidor propio (VPS) con SQLite
+## 5. Worker de Stockfish
 
-Adecuado si el sitio vive en una máquina de la comunidad.
+El workflow .github/workflows/stockfish-analysis.yml se ejecuta manualmente o cada 30 minutos. Necesita DATABASE_URL. Comprueba la cola con scripts/queue-status.ts y ejecuta scripts/worker-analysis.ts cuando encuentra trabajos pendientes.
 
-```bash
-# 1. Clonar e instalar
-git clone <URL_DEL_REPOSITORIO> && cd chess-tournament
-npm ci   # el lock es el original: la dependencia del motor (≈100 MB) no viaja en él
+El worker usa Prisma contra PostgreSQL y Stockfish WASM. No requiere una clave Supabase en el frontend ni expone credenciales.
 
-# 2. Base de datos y semilla
-cp .env.example .env       # edita DATABASE_URL y ADMIN_PASSWORD
-                           # (mínimo 10 caracteres, letras y números; sin
-                           # valores por defecto, el seed lo exige)
-npm run db:push
-npm run seed
+## 6. Verificación antes de publicar
 
-# 3. Compilar y arrancar (puerto 3000)
-npm run build
-npm start
-```
+- [ ] Variables públicas de Supabase configuradas en Actions.
+- [ ] DATABASE_URL configurado como secret.
+- [ ] Cuenta de administrador vinculada a AdminProfile.
+- [ ] Edge Function desplegada y secrets GH_REPO / GH_PAT configurados.
+- [ ] npm ci, validación Prisma, lint, TypeScript y build estático correctos.
+- [ ] Workflow de GitHub Pages ejecutado correctamente.
+- [ ] Worker ejecutado correctamente con una cola de prueba controlada.
+- [ ] Lectura pública, login, operaciones administrativas e importación PGN comprobadas.
+- [ ] RLS verificada con usuario anónimo y administrador.
+- [ ] No quedan credenciales privadas en el repositorio.
+- [ ] Aprobación explícita antes de fusionar a main o desplegar la versión definitiva.
 
-Con systemd (recomendado):
+## Seguridad y datos
 
-```ini
-# /etc/systemd/system/chess-tournament.service
-[Unit]
-Description=Chess Tournament
-After=network.target
-
-[Service]
-WorkingDirectory=/srv/chess-tournament
-ExecStart=/usr/bin/npm start
-Restart=always
-Environment=NODE_ENV=production
-# Configura DATABASE_URL/ADMIN_* aquí o en un EnvironmentFile
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Y un proxy inverso con TLS (Caddy es lo más simple):
-
-```
-ajedrez.tudominio.com {
-    reverse_proxy localhost:3000
-}
-```
-
-**Copias de seguridad**: la base completa es un único archivo (por defecto
-`prisma/chess.db`). Añade un `cron` que la copie a otro soporte; el PGN
-original de cada partida vive dentro de esa base, así que esa copia es todo
-el archivo histórico de la comunidad.
-
----
-
-## Sitio público en GitHub Pages (rama `gh-pages`)
-
-GitHub Pages solo sirve archivos estáticos: **no puede ejecutar** esta
-aplicación (rutas dinámicas, API del panel y base de datos SQLite exigen un
-servidor Node.js). Por eso el repositorio publica una **versión de solo
-lectura** en <https://ferreirasanabriasamuel-code.github.io/chess_tournament/>.
-
-- El sitio se reconstruye automáticamente en cada push a `main` que modifique
-  `chess-tournament/` o `scripts/` (también puede iniciarse manualmente desde
-  la pestaña Actions).
-- El workflow `.github/workflows/gh-pages.yml` crea una base SQLite temporal,
-  ejecuta la semilla (divisiones, administrador y la partida oficial del
-  torneo: TokaiTeio16 vs. samuk_xx, **analizada en el propio build con
-  Stockfish** a profundidad fija — la semilla instala el motor WASM
-  automáticamente con versión exacta (`npm install --no-save
-  stockfish@19.0.2`) antes de analizar), compila Next.js, arranca el servidor y
-  captura todas las URL públicas — la lista se deriva de la base real con
-  `chess-tournament/scripts/mirror-url-list.ts`, incluidos los saltos directos
-  a jugadas concretas (`/partidas/N/ply-M`) y los filtros ECO — y publica el
-  resultado en la rama `gh-pages`.
-- La base de datos y el usuario administrador de Actions son efímeros: no se
-  publican ni se usan en producción.
-- **No funcionan** el panel de administración, la importación de PGN ni
-  ningún cambio en la base de datos (no hay servidor).
-- La rama `gh-pages` es un artefacto de publicación: no contiene el código
-  fuente y se regenera por completo; cualquier corrección se hace en `main`.
-- Para regenerarla a mano desde local existe `scripts/build-pages-mirror.sh`
-  (raíz del repositorio), que usa la base de datos indicada en lugar de la
-  semilla.
-
----
-
-## Lista de comprobación pre-publicación
-
-- [ ] Contraseña de administrador cambiada (distinta de la del `.env` de desarrollo).
-- [ ] Ninguna credencial real versionada (`git status` limpio; `.env` ignorado).
-- [ ] Base de datos con los datos reales del torneo (`npm run db:reset` para un
-      reinicio limpio, si hace falta).
-- [ ] `npm run build` sin errores y `npm run lint` limpio.
-- [ ] Importación de un PGN real de la herramienta de la comunidad comprobada
-      en el entorno de producción.
-- [ ] Copias de seguridad de la base de datos programadas.
+La base fue configurada para comenzar limpia; los datos antiguos no se migran. Las migraciones SQL ya aplicadas no deben repetirse. Nunca apuntes pruebas que crean o eliminan partidas a la base real.

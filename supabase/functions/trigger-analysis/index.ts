@@ -17,6 +17,11 @@
 //   GH_PAT      → Personal Access Token con permiso de Actions (write) sobre
 //                 ese repositorio. Classic: scope «repo». Fine-grained:
 //                 Contents: read + Actions: write.
+//   GH_REF      → OPCIONAL: rama que ejecuta el workflow (por defecto "main").
+//                 Antes de fusionar la migración, el workflow solo existe en
+//                 migration/complete-supabase: configúrala ahí para que el
+//                 disparo inmediato funcione; tras el merge vuelve a "main"
+//                 (o elimina el secret).
 //
 // Variables automáticas de la plataforma: SUPABASE_URL,
 // SUPABASE_SERVICE_ROLE_KEY (nunca se exponen al cliente).
@@ -59,9 +64,13 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Se requiere rol de administrador." }, 403);
   }
 
-  // 3) Disparar el workflow del worker (workflow_dispatch en main).
+  // 3) Disparar el workflow del worker. La rama es configurable (GH_REF):
+  //    por defecto "main" (rama predeterminada tras la integración); antes
+  //    de fusionar la migración debe apuntar a la rama que contiene el
+  //    workflow (migration/complete-supabase).
   const repo = Deno.env.get("GH_REPO");
   const pat = Deno.env.get("GH_PAT");
+  const ref = Deno.env.get("GH_REF") ?? "main";
   if (!repo || !pat) {
     return json(
       { error: "Edge Function sin configurar: faltan los secrets GH_REPO y GH_PAT." },
@@ -79,7 +88,7 @@ Deno.serve(async (req: Request) => {
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "chess-tournament-edge",
       },
-      body: JSON.stringify({ ref: "main" }),
+      body: JSON.stringify({ ref }),
     }
   );
 
