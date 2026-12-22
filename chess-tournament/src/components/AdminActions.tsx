@@ -1,27 +1,21 @@
 "use client";
 
-// Acciones administrativas (cliente): purga de demo, cambio de contraseña,
-// borrado con confirmación y envío de formularios.
+// ---------------------------------------------------------------------------
+// Acciones administrativas (cliente, Supabase):
+//  - DemoPurgeButton: purga de datos de demostración (RPC purge_demo).
+//  - PasswordForm: cambio de contraseña (Supabase Auth; verifica la actual
+//    volviendo a autenticar antes de actualizarla).
+//  - DeleteButton: borrado con confirmación; la operación la aporta el
+//    componente que lo usa (escrituras directas con RLS, no hay API propia).
+// ---------------------------------------------------------------------------
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
-
-async function api(url: string, method: string, body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? "Error inesperado.")
-  return data
-}
-
-export { api }
+import { getSupabase } from "@/lib/supabase";
 
 /** Botón para eliminar todos los datos de demostración. */
-export function DemoPurgeButton() {
+export function DemoPurgeButton({ onPurged }: { onPurged?: () => void }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -36,8 +30,14 @@ export function DemoPurgeButton() {
           if (!window.confirm("¿Eliminar TODOS los datos de demostración? Esta acción no se puede deshacer.")) return
           setBusy(true)
           try {
-            const res = await api("/api/admin/purge-demo", "POST")
-            setMsg(`Eliminadas ${res.deleted.games} partidas, ${res.deleted.tournaments} torneos y ${res.deleted.encounters} enfrentamientos de demostración.`)
+            const { data, error } = await getSupabase().rpc("purge_demo")
+            if (error) throw error
+            const deleted = (data ?? {}) as { games?: number; tournaments?: number; encounters?: number }
+            setMsg(
+              `Eliminadas ${deleted.games ?? 0} partidas, ${deleted.tournaments ?? 0} torneos y ` +
+                `${deleted.encounters ?? 0} enfrentamientos de demostración.`
+            )
+            onPurged?.()
             router.refresh()
           } catch (e) {
             setMsg(e instanceof Error ? e.message : "Error al eliminar.")
@@ -53,7 +53,7 @@ export function DemoPurgeButton() {
   )
 }
 
-/** Formulario de cambio de contraseña. */
+/** Formulario de cambio de contraseña (Supabase Auth). */
 export function PasswordForm() {
   const [currentPassword, setCurrent] = useState("")
   const [newPassword, setNew] = useState("")
@@ -68,8 +68,18 @@ export function PasswordForm() {
         setBusy(true)
         setState(null)
         try {
-          await api("/api/admin/password", "POST", { currentPassword, newPassword })
-          setState({ kind: "ok", msg: "Contraseña actualizada. Vuelve a iniciar sesión." })
+          const sb = getSupabase()
+          // Verificar la contraseña actual volviendo a autenticar: Supabase
+          // Auth no la pide al actualizar, así que la comprobamos aquí.
+          const { data: userData } = await sb.auth.getUser()
+          const email = userData.user?.email
+          if (!email) throw new Error("No hay sesión con correo; vuelve a iniciar sesión.")
+          const { error: signInError } = await sb.auth.signInWithPassword({ email, password: currentPassword })
+          if (signInError) throw new Error("La contraseña actual no es correcta.")
+          if (newPassword.length < 8) throw new Error("La nueva contraseña debe tener al menos 8 caracteres.")
+          const { error: updateError } = await sb.auth.updateUser({ password: newPassword })
+          if (updateError) throw updateError
+          setState({ kind: "ok", msg: "Contraseña actualizada." })
           setCurrent("")
           setNew("")
         } catch (err) {
@@ -80,7 +90,7 @@ export function PasswordForm() {
       }}
     >
       <p className="mb-3 text-[13px] leading-5 text-tx2">
-        Cambia la contraseña del administrador. Todas las sesiones se cerrarán al hacerlo.
+        Cambia la contraseña de tu cuenta de administrador (la gestiona Supabase Auth).
       </p>
       <input
         type="password"
@@ -115,17 +125,19 @@ export function PasswordForm() {
   )
 }
 
-/** Botón de borrado con confirmación. */
+/** Botón de borrado con confirmación: la operación la aporta el llamador. */
 export function DeleteButton({
-  url,
+  run,
   confirmText,
   label = "Eliminar",
   redirectTo,
+  onDeleted,
 }: {
-  url: string
+  run: () => Promise<void>
   confirmText: string
   label?: string
   redirectTo?: string
+  onDeleted?: () => void
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -142,7 +154,8 @@ export function DeleteButton({
           setBusy(true)
           setError(null)
           try {
-            await api(url, "DELETE")
+            await run()
+            onDeleted?.()
             if (redirectTo) router.push(redirectTo)
             router.refresh()
           } catch (e) {
