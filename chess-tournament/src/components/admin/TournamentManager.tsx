@@ -1,13 +1,17 @@
 "use client";
 
+// ---------------------------------------------------------------------------
 // Gestión de torneos: creación, edición, eliminación y asociación de la
-// partida final. Componente cliente del panel de administración.
+// partida final. Escrituras directas a Supabase con la sesión del
+// administrador (RLS: solo administradores pueden escribir).
+// ---------------------------------------------------------------------------
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
-import { api, DeleteButton } from "@/components/AdminActions";
+import { DeleteButton } from "@/components/AdminActions";
+import { getSupabase, supabaseErrorMessage } from "@/lib/supabase";
+import { parseOptionalDate, requiredText, capText } from "@/lib/validate";
 
 export interface AdminDivision {
   id: number
@@ -63,16 +67,45 @@ function emptyForm(divisionId: number) {
 
 type FormState = ReturnType<typeof emptyForm>
 
+/** Valida el formulario y construye la fila de Tournament (o el error). */
+function buildRow(form: FormState): { ok: true; row: Record<string, unknown> } | { ok: false; error: string } {
+  const name = requiredText(form.name, 120, "nombre del torneo")
+  if (!name.ok) return { ok: false, error: name.error }
+  if (!form.divisionId) return { ok: false, error: "Selecciona una división." }
+  const date = parseOptionalDate(form.date)
+  if (!date.ok) return { ok: false, error: date.error }
+  return {
+    ok: true,
+    row: {
+      name: name.value,
+      divisionId: form.divisionId,
+      date: date.date,
+      sortDate: date.sortDate,
+      location: capText(form.location, 120),
+      finalist1: capText(form.finalist1, 80),
+      finalist2: capText(form.finalist2, 80),
+      result: capText(form.result, 40),
+      champion: capText(form.champion, 80),
+      notes: capText(form.notes, 500),
+      isDemo: form.isDemo,
+      // finalGameId solo se envía al editar (se elige entre las partidas del torneo)
+      ...(form.finalGameId === "" ? { finalGameId: null } : { finalGameId: Number(form.finalGameId) }),
+      updatedAt: new Date().toISOString(),
+    },
+  }
+}
+
 export function TournamentManager({
   divisions,
   tournaments,
   games,
+  reload,
 }: {
   divisions: AdminDivision[]
   tournaments: AdminTournament[]
   games: AdminGameOption[]
+  reload: () => void
 }) {
-  const router = useRouter()
   const [editingId, setEditingId] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState<FormState>(emptyForm(divisions[0]?.id ?? 0))
@@ -112,21 +145,23 @@ export function TournamentManager({
     setBusy(true)
     setError(null)
     try {
-      const payload = {
-        ...form,
-        date: form.date || null,
-        finalGameId: form.finalGameId === "" ? null : form.finalGameId,
-      }
+      const v = buildRow(form)
+      if (!v.ok) throw new Error(v.error)
+      const sb = getSupabase()
       if (editingId) {
-        await api(`/api/admin/tournaments/${editingId}`, "PATCH", payload)
+        const { error: updateError } = await sb.from("Tournament").update(v.row).eq("id", editingId)
+        if (updateError) throw updateError
       } else {
-        await api("/api/admin/tournaments", "POST", payload)
+        const row = { ...v.row }
+        delete row.finalGameId // al crear no hay partidas del torneo todavía
+        const { error: insertError } = await sb.from("Tournament").insert(row)
+        if (insertError) throw insertError
       }
       setCreating(false)
       setEditingId(null)
-      router.refresh()
+      reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al guardar.")
+      setError(supabaseErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -339,15 +374,19 @@ export function TournamentManager({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Link href={`/torneos/${t.id}`} className={buttonClass("ghost")}>
+                  <Link href={`/torneos/ver?id=${t.id}`} className={buttonClass("ghost")}>
                     Ver
                   </Link>
                   <button type="button" className={buttonClass("secondary")} onClick={() => startEdit(t)}>
                     Editar
                   </button>
                   <DeleteButton
-                    url={`/api/admin/tournaments/${t.id}`}
+                    run={async () => {
+                      const { error: deleteError } = await getSupabase().from("Tournament").delete().eq("id", t.id)
+                      if (deleteError) throw deleteError
+                    }}
                     confirmText={`¿Eliminar el torneo "${t.name}"? Las partidas asociadas se conservarán (quedarán sin torneo).`}
+                    onDeleted={reload}
                   />
                 </div>
               </div>
