@@ -189,9 +189,13 @@ console.log('\n[5] Archivo multi-partida (3 partidas)')
   check('partida 2: error garrafal 4.Nc3??', games[1].moves[6].classification === 'blunder', games[1].moves[6].classification)
   check('partida 3: sin resultado', games[2].result === '*')
   check('partida 3: aviso de clasificaciones ausentes', games[2].warnings.some((w) => w.includes('clasificaciones')))
-  const h1 = pgnHash(pgn.split('\n\n')[0])
-  const h2 = pgnHash(pgn.split('\n\n')[0])
-  check('hash determinista', h1 === h2 && h1.length === 64)
+  // pgnHash es async (Web Crypto); tsx compila este script como CJS,
+  // así que el await vive en una microtarea.
+  void (async () => {
+    const h1 = await pgnHash(pgn.split('\n\n')[0])
+    const h2 = await pgnHash(pgn.split('\n\n')[0])
+    check('hash determinista', h1 === h2 && h1.length === 64)
+  })()
 }
 
 // ---------------------------------------------------------------------------
