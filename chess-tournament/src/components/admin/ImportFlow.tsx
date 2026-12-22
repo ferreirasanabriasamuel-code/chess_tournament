@@ -24,7 +24,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buttonClass, Notice } from "@/components/ui";
-import { getSupabase, supabaseErrorMessage } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import { splitPgnGames, parsePgnGame, pgnHash, type ParsedGame } from "@/lib/pgn/parser";
 import { buildImportPayload, isImportable } from "@/lib/import-shared";
 import { getAnalysisState } from "@/lib/db-extensions";
