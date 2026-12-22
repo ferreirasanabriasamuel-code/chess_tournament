@@ -60,15 +60,19 @@ La Edge Function trigger-analysis puede solicitar la ejecución desde el panel. 
 
 Comandos base:
 - npm ci
-- npx prisma validate
+- npx prisma validate (necesita un DATABASE_URL definido con prefijo postgresql://; sólo valida el esquema, no conecta)
 - npx prisma generate
 - npm run lint
 - npx tsc --noEmit
 - npm run test:parser
-- npm run test:stockfish
-- GITHUB_PAGES=true npm run build
+- npm run test:stockfish (instala antes el motor: npm install --no-save stockfish@19.0.2)
+- GITHUB_PAGES=true NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… npm run build
 
-test:import y test:analysis requieren revisión y una base de datos aislada compatible con el esquema actual. No deben ejecutarse contra la base real: algunos scripts heredados fueron escritos para SQLite y otros crean/eliminan partidas de prueba.
+test:import y test:analysis están adaptados al esquema PostgreSQL y a las RPC de supabase/migrations, pero SOLO pueden ejecutarse contra una base de pruebas aislada (su nombre debe contener test-import o test-analysis; ambos scripts se niegan a arrancar con otra DATABASE_URL). Preparación de una base aislada:
+
+1. Crea una base PostgreSQL local (p. ej. con la carpeta supabase/migrations aplicadas o con prisma db push — nunca contra Supabase).
+2. DATABASE_URL="postgresql://…/test-import" npm run test:import — prueba storeGame/syncNotableMoves y las RPC reales import_game, replace_game_pgn y set_move_classification.
+3. DATABASE_URL="postgresql://…/test-analysis" npm run test:analysis — prueba el pipeline completo import → Stockfish → resultados.
 
 ## Reglas operativas
 

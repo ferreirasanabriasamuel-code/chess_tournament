@@ -41,15 +41,25 @@ No guardar claves privadas ni tokens en el repositorio. La clave anon/publishabl
 
 ## Hallazgos y verificaciones pendientes
 
-- Los runs de stockfish-analysis creados por pushes recientes aparecen como failure y sin jobs. Como el workflow sólo declara workflow_dispatch y schedule, esos runs no prueban una ejecución del worker. La causa exacta de esos runs vacíos debe diagnosticarse con validación de workflow/Actions.
-- No se ha demostrado todavía que npm ci, Prisma validate/generate, lint, TypeScript y build estático pasen en el commit actual.
-- test:import parece heredado de SQLite y referencia un modelo AdminUser que ya no está en el schema PostgreSQL. No debe declararse como prueba válida hasta adaptarlo.
-- test:analysis crea y elimina partidas; sólo puede ejecutarse contra una base de pruebas aislada, nunca contra el Supabase real.
-- Ejecutar test:parser y test:stockfish, además de pruebas seguras de RLS/RPC en un proyecto aislado.
-- Confirmar que el worker se ejecuta con una cola de prueba controlada.
-- Confirmar que la Edge Function desplegada en Supabase corresponde al código actual y tiene sus secrets configurados.
-- Revisar módulos heredados restantes antes de eliminarlos; Prisma sigue siendo necesario para el worker.
-- Probar lectura pública, login administrativo, CRUD, importación PGN, cola y análisis con un entorno de prueba controlado.
+### Resueltos en esta auditoría (2026-12-22)
+
+- package-lock.json estaba desincronizado con package.json (faltaba @supabase/supabase-js@2.121.0 y @types/node quedaba en v20): npm ci fallaba y con él los dos workflows. Lock regenerado y verificado.
+- stockfish-analysis.yml tenía YAML inválido en el paso «Cola vacía» (dos puntos dentro de un escalar plano): cualquier disparo quedaba como failure SIN jobs («Invalid workflow file»). Corregido y validado con parser YAML.
+- Causa adicional de runs failure sin jobs en main: la versión de gh-pages.yml en main tiene branches: ain] (escalar en lugar de lista [main]); se corregirá al integrar la rama de migración.
+- Módulos muertos de la era SQLite/cookie eliminados tras verificar cero referencias: src/lib/auth.ts, src/lib/password.ts, src/lib/analysis/jobs.ts, scripts/reset-admin.ts, scripts/test-ratelimit.ts, scripts/migrate-classifications.ts, src/lib/queries.ts (mirror-url-list.ts ahora importa MATCHUP_PAIRINGS desde db.ts).
+- test:import reescrito contra base PostgreSQL aislada y contra las RPC reales (import_game, replace_game_pgn, set_move_classification): 50/50 comprobaciones superadas.
+- test:analysis adaptado (barrera contra la base real + clasificación manual vía RPC) y ejecutado con Stockfish 19 WASM: todas las comprobaciones superadas; worker completo verificado (146/146 posiciones, precisión 88.4%/88.6%, cola drenada).
+- test:parser corregido para pgnHash async: 108/108. test:stockfish: superado (depth 10, MultiPV 2, signos, mate, FEN inválido).
+- RLS/RPC verificadas funcionalmente en PostgreSQL 17 aislado con roles reales (anon/authenticated/authenticator): 15/15 (lectura pública OK; escrituras anónimas y sin rol denegadas; claim_analysis_job revocado para la API; is_admin solo por AdminProfile).
+- npm run lint: 0 errores, 0 advertencias. npx tsc --noEmit: limpio. prisma validate: esquema válido. Build estático GITHUB_PAGES=true: 20 rutas prerenderizadas, basePath /chess_tournament aplicado, redirector 404 generado, sin rutas API ni Prisma en el bundle.
+- npm run seed verificado idempotente contra base aislada (8 divisiones, partida oficial, trabajo en cola).
+
+### Pendientes del propietario (acciones concretas)
+
+1. GitHub → Settings → Secrets and variables → Actions: crear NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (variables) y DATABASE_URL (secret) con los valores del proyecto Supabase existente. El build de esta auditoría usó la URL pública conocida y una anon key de marcador: el sitio publicado real necesita las variables auténticas.
+2. Supabase → Edge Functions → Secrets: verificar que existen GH_REPO (ferreirasanabriasamuel-code/chess_tournament) y GH_PAT (Actions: write). No se pueden comprobar desde el repositorio: mostraría «No autenticado / faltan secrets» al invocar sin sesión y 403 con sesión sin rol admin; un 502 «GitHub rechazó el disparo» indicaría PAT ausente o sin permisos.
+3. Tras autorizar la integración a main: el workflow stockfish-analysis.yml debe existir en la rama predeterminada para que el cron cada 30 minutos y el disparo desde la Edge Function (ref main) funcionen. Hoy sólo está en esta rama.
+4. Probar el flujo completo con el administrador real: login del panel, importación PGN, cola y análisis (requiere los secrets de los puntos 1 y 2).
 
 ## Restricciones
 
