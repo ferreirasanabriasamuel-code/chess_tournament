@@ -66,12 +66,13 @@ function emptyStats(positions: number, evaluated: number): AnalysisStats {
 
 /**
  * Ejecuta el análisis COMPLETO de una partida (bloqueante). onProgress(done,
- * total) se invoca tras cada posición para alimentar el progreso en cola.
+ * total) se invoca tras cada posición para alimentar el progreso en cola; ambos
+ * callbacks admiten asíncronía (el worker sondea la base en ellos).
  */
 export async function analyzeGameNow(
   gameId: number,
-  onProgress?: (done: number, total: number) => void,
-  isCanceled?: () => boolean
+  onProgress?: (done: number, total: number) => void | Promise<void>,
+  isCanceled?: () => boolean | Promise<boolean>
 ): Promise<GameAnalysisSummary> {
   const game = await prisma.game.findUnique({ where: { id: gameId } });
   if (!game) throw new Error("Partida no encontrada.");
@@ -123,7 +124,7 @@ export async function analyzeGameNow(
 
   try {
     for (let i = 0; i < positions.length; i++) {
-      if (isCanceled?.()) {
+      if ((await isCanceled?.()) ?? false) {
         for (let k = i; k < positions.length; k++) failedPositions.push(k);
         break;
       }
@@ -151,13 +152,13 @@ export async function analyzeGameNow(
         if (result.depthReached >= ANALYSIS_DEPTH) evaluated++;
         else failedPositions.push(i); // profundidad incompleta: no cuenta como evaluada
       }
-      onProgress?.(i + 1, positions.length);
+      await onProgress?.(i + 1, positions.length);
     }
   } finally {
     engine.terminate();
   }
 
-  const canceled = isCanceled?.() ?? false;
+  const canceled = (await isCanceled?.()) ?? false;
 
   // ------------------ Sin ninguna evaluación útil → failed ------------------
   if (evaluated === 0) {
