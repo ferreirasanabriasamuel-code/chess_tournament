@@ -110,7 +110,10 @@ export default function LoginPage() {
               className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
               placeholder="••••••••"
             />
-            {notice ? (\n              <p className="mb-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-tx1">{notice}</p>\n            ) : null}\n            {error ? (
+            {notice ? (
+              <p className="mb-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-tx1">{notice}</p>
+            ) : null}
+            {error ? (
               <p className="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
                 {error}
               </p>
