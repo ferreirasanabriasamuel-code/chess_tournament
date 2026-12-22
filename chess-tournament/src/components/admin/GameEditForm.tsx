@@ -383,7 +383,7 @@ export function GameEditForm({
         <textarea
           value={newPgn}
           onChange={(e) => setNewPgn(e.target.value)}
-          placeholder="[Event \"...\"]\n[White \"...\"]\n\n1. e4 e5 ..."
+          placeholder="[Event &#34;...&#34;]&#10;[White &#34;...&#34;]&#10;&#10;1. e4 e5 ..."
           className="h-[140px] w-full rounded-lg border border-linest bg-bginset p-3 font-mono text-[12px] leading-5 text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
         />
         {pgnMsg ? (
