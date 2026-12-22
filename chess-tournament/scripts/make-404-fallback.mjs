@@ -63,10 +63,10 @@ const redirector = `
   }
 
   var m;
-  if ((m = rel.match(/^\/partidas\/(\d+)\/?$/))) go("/partidas/ver", { id: m[1] });
-  else if ((m = rel.match(/^\/torneos\/(\d+)\/?$/))) go("/torneos/ver", { id: m[1] });
-  else if ((m = rel.match(/^\/categorias\/([A-Za-z0-9]+)\/?$/))) go("/categorias/ver", { code: m[1] });
-  else if ((m = rel.match(/^\/enfrentamientos\/([A-Za-z0-9-]+)\/?$/))) go("/enfrentamientos/ver", { slug: m[1] });
+  if ((m = rel.match(/^\\/partidas\\/(\\d+)\\/?$/))) go("/partidas/ver", { id: m[1] });
+  else if ((m = rel.match(/^\\/torneos\\/(\\d+)\\/?$/))) go("/torneos/ver", { id: m[1] });
+  else if ((m = rel.match(/^\\/categorias\\/([A-Za-z0-9]+)\\/?$/))) go("/categorias/ver", { code: m[1] });
+  else if ((m = rel.match(/^\\/enfrentamientos\\/([A-Za-z0-9-]+)\\/?$/))) go("/enfrentamientos/ver", { slug: m[1] });
   else go("/");
 })();
 </script>
