@@ -6,8 +6,8 @@
 // ---------------------------------------------------------------------------
 
 import { getSupabase, isSupabaseConfigured } from "./supabase";
-import type { DivisionRow, TournamentRow, EncounterRow, GameRow, NotableMoveRowPublic, MatchupCounters, TournamentLight } from "./db";
-import { getDivisions, getDivisionByCode, getTournamentsLight, getGamesList, getMatchupCounters, getEncountersForMatchup, getMatchupBySlug, getNotableMoveCounts } from "./db";
+import type { DivisionRow, EncounterRow, GameRow, NotableMoveRowPublic, MatchupCounters } from "./db";
+import { getDivisions, getDivisionByCode, getTournamentsLight, getGamesList, getMatchupCounters, getEncountersForMatchup } from "./db";
 import type { ParsedMove } from "./pgn/parser";
 
 const GAME_LIST_FIELDS =

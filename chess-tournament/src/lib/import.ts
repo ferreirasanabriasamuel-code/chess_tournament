@@ -152,29 +152,6 @@ export async function syncNotableMoves(gameId: number): Promise<{ ok: boolean; c
   }
 }
 
-/** Vista previa de importación: parsea sin almacenar (para el diagnóstico admin). */
-export function previewParsed(parsed: ParsedGame, raw: string) {
-  return {
-    headers: parsed.headers,
-    result: parsed.result,
-    plyCount: parsed.moves.length,
-    errors: parsed.errors,
-    warnings: parsed.warnings,
-    classified: parsed.moves.filter((m) => m.classification).length,
-    evals: parsed.moves.filter((m) => m.evalText).length,
-    movesPreview: parsed.moves.slice(0, 80).map((m) => ({
-      ply: m.ply,
-      number: m.moveNumber,
-      color: m.color,
-      san: m.san,
-      glyph: m.sanGlyph,
-      classification: m.classification ?? null,
-      evalText: m.evalText ?? null,
-      comment: m.comment ?? null,
-    })),
-  }
-}
-
 /** Conveniente para scripts: parsear todas las partidas de un PGN. */
 export function parseAll(raw: string): ParsedGame[] {
   return parsePgn(raw)
