@@ -135,11 +135,6 @@ export default function LoginPage() {
             </button>
           </form>
         )}
-        <p className="mt-4 text-center text-[12px] leading-4 text-tx3">
-          Las cuentas se crean en Supabase Auth y se activan con un registro en{" "}
-          <span className="font-mono">AdminProfile</span>; ver{" "}
-          <span className="font-mono">docs/SUPABASE.md</span>.
-        </p>
       </div>
     </div>
   )
