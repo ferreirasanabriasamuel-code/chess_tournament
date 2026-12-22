@@ -26,7 +26,11 @@ export default function LoginPage() {
     try {
       if (!email.trim()) throw new Error("Escribe primero tu correo.")
       const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
-      const redirectTo = `${window.location.origin}${basePath}/admin/set-password/`
+      // Sin barra final: en GitHub Pages el export estático sirve
+      // /admin/set-password.html en la ruta SIN extensión; con barra final
+      // buscaría /admin/set-password/index.html (no existe) y caería en el
+      // 404 redirector.
+      const redirectTo = `${window.location.origin}${basePath}/admin/set-password`
       const { error: recoveryError } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo })
       if (recoveryError) throw recoveryError
       setNotice("Te enviamos un enlace para crear o cambiar tu contraseña. Revisa tu correo.")

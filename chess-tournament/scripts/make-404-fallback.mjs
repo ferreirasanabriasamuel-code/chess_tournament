@@ -21,7 +21,7 @@
 // redirector. Los enlaces internos de la app ya apuntan a las rutas nuevas.
 // ---------------------------------------------------------------------------
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const outDir = process.argv[2];
@@ -31,6 +31,29 @@ if (!outDir) {
   console.error("Uso: node scripts/make-404-fallback.mjs <carpeta-out> <basePath>");
   process.exit(1);
 }
+
+// ---------------------------------------------------------------------------
+// Mapa de rutas generadas: todo *.html del export (sin 404.html ni _next/).
+// Se incrusta en el redirector para canonizar URLs con barra final: GitHub
+// Pages sirve /admin/login (→ admin/login.html) pero /admin/login/ buscaría
+// admin/login/index.html (no existe en el export sin trailingSlash) y caería
+// aquí. Así cualquier enlace con barra final aterriza en su página real.
+// ---------------------------------------------------------------------------
+function collectRoutes(dir, prefix = "") {
+  const routes = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry === "_next" || entry === "pieces") continue;
+      routes.push(...collectRoutes(full, `${prefix}/${entry}`));
+    } else if (entry.endsWith(".html")) {
+      const base = entry === "index.html" ? prefix : `${prefix}/${entry.slice(0, -5)}`;
+      if (base !== "" && base !== "/404") routes.push(base);
+    }
+  }
+  return routes;
+}
+const routes = existsSync(outDir) ? collectRoutes(outDir).sort() : [];
 
 // 1) .nojekyll
 writeFileSync(join(outDir, ".nojekyll"), "");
@@ -44,6 +67,7 @@ const redirector = `
   "use strict";
   var base = ${JSON.stringify(basePath)};
   var path = window.location.pathname;
+  var routes = ${JSON.stringify(routes)};
   // Ruta relativa al basePath ("" si estamos en la raíz del sitio)
   var rel = base && path.indexOf(base + "/") === 0 ? path.slice(base.length) : path;
 
@@ -63,7 +87,17 @@ const redirector = `
   }
 
   var m;
-  if ((m = rel.match(/^\\/partidas\\/(\\d+)\\/?$/))) go("/partidas/ver", { id: m[1] });
+  // 1) Ruta conocida escrita con barra final: canonizar (/admin/login/ →
+  //    /admin/login). GitHub Pages sirve foo.html en la ruta sin extensión
+  //    pero NO foo/ sin index.html — esas peticiones llegan a este 404.
+  var clean = rel.replace(/\\/+$/, "");
+  if (clean !== rel && routes.indexOf(clean) !== -1) {
+    go(clean);
+  } else if (routes.indexOf(rel) !== -1) {
+    // Salvavidas (GitHub Pages no debería 404 en la ruta canónica): pedir
+    // el archivo .html directo rompe cualquier posible bucle.
+    go(rel + ".html");
+  } else if ((m = rel.match(/^\\/partidas\\/(\\d+)\\/?$/))) go("/partidas/ver", { id: m[1] });
   else if ((m = rel.match(/^\\/torneos\\/(\\d+)\\/?$/))) go("/torneos/ver", { id: m[1] });
   else if ((m = rel.match(/^\\/categorias\\/([A-Za-z0-9]+)\\/?$/))) go("/categorias/ver", { code: m[1] });
   else if ((m = rel.match(/^\\/enfrentamientos\\/([A-Za-z0-9-]+)\\/?$/))) go("/enfrentamientos/ver", { slug: m[1] });

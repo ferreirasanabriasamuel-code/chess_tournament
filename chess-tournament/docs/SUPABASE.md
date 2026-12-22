@@ -46,6 +46,14 @@ La contraseña y la sesión las administra Supabase Auth. El permiso administrat
 
 No insertes una contraseña en AdminProfile. No crees un usuario distinto si la identidad administrativa existente ya está en Auth. La app verifica la sesión y luego consulta esta tabla; una cuenta sin fila admin no puede usar el panel.
 
+### Crear o restablecer la contraseña (enlace por correo)
+
+El enlace «Crear o restablecer contraseña» del inicio de sesión usa resetPasswordForEmail con redirección a /admin/set-password. Para que funcione, la URL pública de esa página debe estar permitida en Supabase Dashboard → Authentication → URL Configuration → Redirect URLs:
+
+- https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password
+
+Sin esa entrada, Supabase rechaza el envío del correo. La URL va SIN barra final: en GitHub Pages el export estático sirve /admin/set-password.html en la ruta sin extensión, pero /admin/set-password/ (con barra) buscaría un index.html inexistente y caería en el redirector 404.
+
 ## Edge Function trigger-analysis
 
 La función se encuentra en ../supabase/functions/trigger-analysis/index.ts. Valida el JWT, obtiene el usuario mediante Supabase Auth, comprueba AdminProfile.role = admin y sólo entonces llama a GitHub Actions.
