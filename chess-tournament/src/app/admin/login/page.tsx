@@ -16,8 +16,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [recoveryLoading, setRecoveryLoading] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  async function onSubmit(e: React.FormEvent) {
+  async function sendPasswordLink() {\n    setRecoveryLoading(true)\n    setError(null)\n    setNotice(null)\n    try {\n      if (!email.trim()) throw new Error("Escribe primero tu correo.")\n      const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ""\n      const redirectTo = `${window.location.origin}${basePath}/admin/set-password/`\n      const { error: recoveryError } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo })\n      if (recoveryError) throw recoveryError\n      setNotice("Te enviamos un enlace para crear o cambiar tu contraseña. Revisa tu correo.")\n    } catch (err) {\n      setError(supabaseErrorMessage(err))\n    } finally {\n      setRecoveryLoading(false)\n    }\n  }\n\n  async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError(null)
@@ -90,7 +92,7 @@ export default function LoginPage() {
               className="mb-4 h-[38px] w-full rounded-lg border border-linest bg-bg3 px-3 text-[14px] text-tx1 placeholder:text-tx3 focus:border-accent focus:outline-none"
               placeholder="••••••••"
             />
-            {error ? (
+            {notice ? (\n              <p className="mb-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-tx1">{notice}</p>\n            ) : null}\n            {error ? (
               <p className="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
                 {error}
               </p>
