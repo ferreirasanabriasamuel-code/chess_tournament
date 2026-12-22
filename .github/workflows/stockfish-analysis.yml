@@ -63,4 +63,4 @@ jobs:
 
       - name: Cola vacía
         if: steps.queue.outputs.empty == 'true'
-        run: echo "Cola vacía: no hay trabajos pendientes."
+        run: 'echo "Cola vacía: no hay trabajos pendientes."'
