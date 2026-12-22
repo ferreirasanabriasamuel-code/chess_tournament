@@ -1,14 +1,18 @@
 "use client";
 
-// Gestión de enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B):
-// creación, edición, eliminación, resultado registrado manualmente y
-// sugerencia automática a partir de la partida asociada.
+// ---------------------------------------------------------------------------
+// Gestión de enfrentamientos entre divisiones (1A vs 1B, 2A vs 2B, 3A vs 3B y
+// 4A vs 4B): creación, edición, eliminación, resultado registrado manualmente
+// y sugerencia automática a partir de la partida asociada. Escrituras
+// directas a Supabase (RLS: solo administradores).
+// ---------------------------------------------------------------------------
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
-import { api, DeleteButton } from "@/components/AdminActions";
+import { DeleteButton } from "@/components/AdminActions";
+import { getSupabase, supabaseErrorMessage } from "@/lib/supabase";
+import { parseOptionalDate, requiredText, capText } from "@/lib/validate";
 import type { AdminDivision, AdminGameOption } from "./TournamentManager";
 
 export interface AdminEncounter {
@@ -30,20 +34,24 @@ const inputCls =
 const fieldLabel = "mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-tx2"
 
 export function EncounterManager({
+  divisions,
   encounters,
   games,
   pairings,
+  reload,
 }: {
-  divisions?: AdminDivision[]
+  divisions: AdminDivision[]
   encounters: AdminEncounter[]
   games: AdminGameOption[]
   pairings: [string, string][]
+  reload: () => void
 }) {
-  const router = useRouter()
   const [editingId, setEditingId] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const divisionIdByCode = new Map(divisions.map((d) => [d.code.toUpperCase(), d.id]))
 
   const emptyForm = () => ({
     pairing: `${pairings[0]?.[0] ?? ""}|${pairings[0]?.[1] ?? ""}`,
@@ -100,37 +108,46 @@ export function EncounterManager({
     setError(null)
     try {
       const [codeA, codeB] = form.pairing.split("|")
-      const payload = {
-        divisionACode: codeA,
-        divisionBCode: codeB,
-        date: form.date || null,
-        playerA: form.playerA,
-        playerB: form.playerB,
-        playerAColor: form.playerAColor,
-        result: form.result || null,
-        gameId: form.gameId === "" ? null : form.gameId,
-        notes: form.notes,
+      const playerA = requiredText(form.playerA, 80, "jugador de la división A")
+      if (!playerA.ok) throw new Error(playerA.error)
+      const playerB = requiredText(form.playerB, 80, "jugador de la división B")
+      if (!playerB.ok) throw new Error(playerB.error)
+      const date = parseOptionalDate(form.date)
+      if (!date.ok) throw new Error(date.error)
+      if (!form.result) throw new Error("Selecciona el resultado registrado.")
+
+      const baseRow = {
+        date: date.date,
+        sortDate: date.sortDate,
+        playerA: playerA.value,
+        playerB: playerB.value,
+        playerAColor: form.playerAColor === "black" ? "black" : "white",
+        result: form.result === "A" || form.result === "B" || form.result === "DRAW" ? form.result : null,
+        notes: capText(form.notes, 500),
         isDemo: form.isDemo,
+        gameId: form.gameId === "" ? null : Number(form.gameId),
+        updatedAt: new Date().toISOString(),
       }
+
+      const sb = getSupabase()
       if (editingId) {
         // El pareo no se edita (regla del sistema); el resto sí
-        await api(`/api/admin/encounters/${editingId}`, "PATCH", {
-          date: payload.date,
-          playerA: payload.playerA,
-          playerB: payload.playerB,
-          playerAColor: payload.playerAColor,
-          result: payload.result,
-          gameId: payload.gameId,
-          notes: payload.notes,
-        })
+        const { error: updateError } = await sb.from("Encounter").update(baseRow).eq("id", editingId)
+        if (updateError) throw updateError
       } else {
-        await api("/api/admin/encounters", "POST", payload)
+        const divisionAId = divisionIdByCode.get(codeA.toUpperCase())
+        const divisionBId = divisionIdByCode.get(codeB.toUpperCase())
+        if (!divisionAId || !divisionBId) throw new Error("Alguna de las divisiones del pareo no existe.")
+        const { error: insertError } = await sb
+          .from("Encounter")
+          .insert({ ...baseRow, divisionAId, divisionBId })
+        if (insertError) throw insertError
       }
       setCreating(false)
       setEditingId(null)
-      router.refresh()
+      reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al guardar.")
+      setError(err instanceof Error ? err.message : supabaseErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -339,7 +356,7 @@ export function EncounterManager({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {e.gameId ? (
-                      <Link href={`/partidas/${e.gameId}`} className={buttonClass("ghost")}>
+                      <Link href={`/partidas/ver?id=${e.gameId}`} className={buttonClass("ghost")}>
                         Partida
                       </Link>
                     ) : null}
@@ -347,8 +364,12 @@ export function EncounterManager({
                       Editar
                     </button>
                     <DeleteButton
-                      url={`/api/admin/encounters/${e.id}`}
+                      run={async () => {
+                        const { error: deleteError } = await getSupabase().from("Encounter").delete().eq("id", e.id)
+                        if (deleteError) throw deleteError
+                      }}
                       confirmText={`¿Eliminar el enfrentamiento ${e.playerA} vs ${e.playerB}? La partida asociada se conservará.`}
+                      onDeleted={reload}
                     />
                   </div>
                 </div>
