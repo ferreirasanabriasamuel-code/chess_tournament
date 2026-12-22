@@ -3,6 +3,7 @@
 // Contenido del panel de administración: estadísticas, últimas partidas,
 // purga de datos de demostración (RPC purge_demo) y cambio de contraseña.
 
+import { useState } from "react";
 import Link from "next/link";
 import { Card, Label, Notice } from "@/components/ui";
 import { DemoPurgeButton, PasswordForm } from "@/components/AdminActions";
@@ -11,7 +12,9 @@ import { getAdminStats } from "@/lib/db-extensions";
 import { useAsyncData } from "@/lib/use-async";
 
 export function AdminDashboardView() {
-  const state = useAsyncData(() => getAdminStats(), []);
+  const [reloadKey, setReloadKey] = useState(0);
+  const state = useAsyncData(() => getAdminStats(), [reloadKey]);
+  const reload = () => setReloadKey((k) => k + 1);
 
   if (state.phase === "error") {
     return <Notice kind="error">No se pudieron cargar las estadísticas: {state.message}</Notice>;
@@ -89,7 +92,7 @@ export function AdminDashboardView() {
                   ? `Hay ${demoCount} partida(s) de demostración marcadas como DEMO. Puedes eliminarlas todas para dejar la plataforma lista con datos reales.`
                   : "No hay datos de demostración en la base de datos."}
               </p>
-              {demoCount > 0 ? <DemoPurgeButton /> : null}
+              {demoCount > 0 ? <DemoPurgeButton onPurged={reload} /> : null}
             </Card>
           </section>
           <section>
