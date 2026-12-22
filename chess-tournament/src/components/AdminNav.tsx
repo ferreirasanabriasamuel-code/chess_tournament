@@ -44,7 +44,10 @@ export function LogoutButton() {
     <button
       type="button"
       onClick={async () => {
-        await fetch("/api/admin/logout", { method: "POST" });
+        const { getSupabase, isSupabaseConfigured } = await import("@/lib/supabase");
+        if (isSupabaseConfigured) {
+          await getSupabase().auth.signOut();
+        }
         router.push("/admin/login");
         router.refresh();
       }}
