@@ -121,6 +121,14 @@ export default function LoginPage() {
             <button type="submit" disabled={loading} className={`${buttonClass("primary")} h-[38px] w-full`}>
               {loading ? "Comprobando…" : "Entrar"}
             </button>
+            <button
+              type="button"
+              onClick={sendPasswordLink}
+              disabled={recoveryLoading}
+              className="mt-3 w-full text-[12px] text-tx2 underline underline-offset-4 disabled:opacity-50"
+            >
+              {recoveryLoading ? "Enviando enlace…" : "Crear o restablecer contraseña"}
+            </button>
           </form>
         )}
         <p className="mt-4 text-center text-[12px] leading-4 text-tx3">
