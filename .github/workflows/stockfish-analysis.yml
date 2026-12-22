@@ -1,0 +1,66 @@
+name: Análisis Stockfish (worker)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+concurrency:
+  group: stockfish-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Comprobar secret DATABASE_URL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Falta el secret DATABASE_URL (cadena PostgreSQL de Supabase)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependencias
+        working-directory: chess-tournament
+        run: npm ci
+
+      - name: Generar cliente Prisma
+        working-directory: chess-tournament
+        run: npx prisma generate
+
+      - name: Comprobar cola de análisis
+        id: queue
+        working-directory: chess-tournament
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          npx tsx scripts/queue-status.ts | tee /tmp/queue.log
+          grep -o 'empty=[a-z]*' /tmp/queue.log >> "$GITHUB_OUTPUT"
+
+      - name: Instalar motor Stockfish
+        if: steps.queue.outputs.empty == 'false'
+        working-directory: chess-tournament
+        run: npm install --no-save stockfish@19.0.2
+
+      - name: Ejecutar worker
+        if: steps.queue.outputs.empty == 'false'
+        working-directory: chess-tournament
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx tsx scripts/worker-analysis.ts
+
+      - name: Cola vacía
+        if: steps.queue.outputs.empty == 'true'
+        run: echo "Cola vacía: no hay trabajos pendientes."
