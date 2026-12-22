@@ -1,27 +1,47 @@
 // ---------------------------------------------------------------------------
 // Prueba integral del pipeline de análisis (import → Stockfish → datos).
 //
-// Crea partidas TEMPORALES en la base de datos, ejecuta el pipeline real y
-// verifica las garantías exigidas. TODO lo creado se elimina al terminar
-// (la base queda exactamente como estaba). Comprueba:
+// Ejecutarla SOLO contra una base PostgreSQL AISLADA (una base cuyo nombre
+// contenga "test-analysis", creada con `prisma db push` — NUNCA contra la
+// base real de Supabase: crea y elimina partidas de prueba):
+//
+//   DATABASE_URL="postgresql://postgres:TU_CLAVE@127.0.0.1:5433/test-analysis" \
+//     npx prisma db push
+//   DATABASE_URL="postgresql://postgres:TU_CLAVE@127.0.0.1:5433/test-analysis" \
+//     npm install --no-save stockfish@19.0.2
+//   DATABASE_URL="postgresql://postgres:TU_CLAVE@127.0.0.1:5433/test-analysis" \
+//     npm run test:analysis
+//
+// Crea partidas TEMPORALES en la base de pruebas y las elimina al terminar.
+// Comprueba:
 //   1. Análisis completo: estado «analyzed», todas las posiciones a depth 10.
 //   2. Clasificaciones por motor para TODAS las jugadas.
 //   3. Las jugadas «brilliant» tienen sacrificio real ≥ 100 cp y pérdida baja.
-//   4. Conservación de clasificaciones manuales al re-analizar.
+//   4. Conservación de clasificaciones manuales al re-analizar (vía la RPC
+//      set_move_classification de supabase/migrations/0003_rpc_functions.sql).
 //   5. Importación de varias partidas en un mismo PGN.
 //   6. Prevención de duplicados (mismo PGN → rechazado).
 //   7. Cancelación cooperativa → estado «incomplete» con aviso.
 //   8. EvalText normalizado en perspectiva de blancas.
 //
-// Uso: npm run test:analysis
+// Uso: npm run test:analysis   (con DATABASE_URL de la base de pruebas)
 // ---------------------------------------------------------------------------
 
 import { prisma } from "../src/lib/prisma";
 import { parsePgn } from "../src/lib/pgn/parser";
-import { storeGame, setMoveClassification } from "../src/lib/import";
+import { storeGame } from "../src/lib/import";
 import { analyzeGameNow } from "../src/lib/analysis/analyze-game";
 import { ANALYSIS_DEPTH, MATE_SCORE } from "../src/lib/analysis/engine";
 import type { ParsedMove } from "../src/lib/pgn/parser";
+
+// Barrera de seguridad: solo se ejecuta contra una base de pruebas aislada.
+const databaseUrl = process.env.DATABASE_URL ?? "";
+if (!databaseUrl.includes("test-analysis")) {
+  console.error(
+    '✗ Este script debe apuntar a una base de datos de PRUEBA aislada (DATABASE_URL con "test-analysis"). Nunca contra la base real de Supabase: crea y elimina partidas de prueba.'
+  );
+  process.exit(1);
+}
 
 let failures = 0;
 const createdIds: number[] = [];
@@ -93,8 +113,13 @@ async function main() {
 
     console.log("→ Prueba 4: conservación de la clasificación MANUAL al re-analizar");
     const targetPly = 5; // media-jugada 5 de la partida A
-    const setC = await setMoveClassification(idA, targetPly, "brilliant");
-    check("clasificación manual aplicada", setC.ok === true, `ply=${targetPly}`);
+    // La corrección manual del panel pasa por la RPC set_move_classification
+    // (0003_rpc_functions.sql). Conectado como propietario de la base de
+    // pruebas, is_admin() es true (rama session_user).
+    const setC = await prisma.$queryRaw<{ r: { ok: boolean } }[]>`
+      select public.set_move_classification(cast(${idA} as int), cast(${targetPly} as int), cast('brilliant' as text)) as r
+    `;
+    check("clasificación manual aplicada vía RPC", setC[0]?.r?.ok === true, `ply=${targetPly}`);
     await analyzeGameNow(idA);
     const movesAfter = (JSON.parse((await prisma.game.findUnique({ where: { id: idA } }))!.moves) as { moves: ParsedMove[] }).moves;
     const manualMove = movesAfter.find((m) => m.ply === targetPly)!;
