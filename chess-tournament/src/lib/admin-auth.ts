@@ -30,11 +30,13 @@ export type AdminSessionState =
   | { state: "ok"; session: Session; profile: AdminProfile };
 
 export function useAdminSession(): AdminSessionState & { signOut: () => Promise<void> } {
-  const [value, setValue] = useState<AdminSessionState>({ state: "loading" });
+  // El estado inicial (incluido «no-config») se calcula SIN efecto.
+  const [value, setValue] = useState<AdminSessionState>(() =>
+    isSupabaseConfigured ? { state: "loading" } : { state: "no-config" }
+  );
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      setValue({ state: "no-config" });
       return;
     }
     const sb = getSupabase();
@@ -56,7 +58,9 @@ export function useAdminSession(): AdminSessionState & { signOut: () => Promise<
   }, []);
 
   useEffect(() => {
-    void load();
+    // La comprobación inicial se lanza en una microtarea (toda la escritura de
+    // estado ocurre tras awaits: nunca sincrónicamente dentro del efecto).
+    void Promise.resolve().then(() => load());
     if (!isSupabaseConfigured) return;
     const sb = getSupabase();
     const { data: sub } = sb.auth.onAuthStateChange(() => {

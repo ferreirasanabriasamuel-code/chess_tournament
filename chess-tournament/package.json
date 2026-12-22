@@ -12,8 +12,6 @@
     "seed": "tsx prisma/seed.ts",
     "worker:analysis": "tsx scripts/worker-analysis.ts",
     "queue:status": "tsx scripts/queue-status.ts",
-    "migrate:sqlite": "tsx scripts/migrate-sqlite-to-supabase.ts",
-    "migrate:sqlite:dry": "tsx scripts/migrate-sqlite-to-supabase.ts --dry-run",
     "test:parser": "tsx scripts/test-parser.ts",
     "test:import": "tsx scripts/test-import.ts",
     "test:stockfish": "tsx scripts/test-stockfish.ts",

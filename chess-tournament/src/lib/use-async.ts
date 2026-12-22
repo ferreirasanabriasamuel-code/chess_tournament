@@ -21,24 +21,31 @@ export function useAsyncData<T>(
   loader: () => Promise<T>,
   deps: unknown[] = []
 ): AsyncDataState<T> {
-  const [state, setState] = useState<AsyncDataState<T>>({ phase: "loading" });
+  // El estado inicial (incluido «no-config») se calcula SIN efecto: los builds
+  // sin proyecto Supabase muestran el aviso desde el primer render.
+  const [state, setState] = useState<AsyncDataState<T>>(() =>
+    isSupabaseConfigured ? { phase: "loading" } : { phase: "no-config" }
+  );
 
   useEffect(() => {
     let cancelled = false;
-    if (!isSupabaseConfigured) {
-      setState({ phase: "no-config" });
-      return;
-    }
-    setState({ phase: "loading" });
-    loader()
-      .then((data) => {
-        if (!cancelled) setState({ phase: "ready", data });
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setState({ phase: "error", message: supabaseErrorMessage(e) });
-        }
-      });
+    if (!isSupabaseConfigured) return;
+
+    // La carga (y el reinicio a «loading» cuando cambian las deps) se lanza en
+    // una microtarea: nunca se llama setState sincrónicamente dentro del efecto.
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setState((prev) => (prev.phase === "loading" ? prev : { phase: "loading" }));
+      loader()
+        .then((data) => {
+          if (!cancelled) setState({ phase: "ready", data });
+        })
+        .catch((e) => {
+          if (!cancelled) {
+            setState({ phase: "error", message: supabaseErrorMessage(e) });
+          }
+        });
+    });
     return () => {
       cancelled = true;
     };
