@@ -60,9 +60,23 @@ export function GranTournamentImportView() {
   if (!stage || !(stage in stages)) return <PageContainer><Notice kind="error">Fase de Gran Torneo no válida.</Notice><Link href="/admin/gran-torneo" className="mt-3 inline-block text-accent">Volver al Gran Torneo</Link></PageContainer>;
 
   async function attach(gameId: number) {
-    const { error: markError } = await getSupabase().from("Game").update({ isGranTournament: true }).eq("id", gameId);
+    const sb = getSupabase();
+    const { data: current, error: readError } = await sb.from("GranTournament").select("semi1GameId,semi2GameId,finalGameId").eq("id", 1).single();
+    if (readError) throw readError;
+    const previousId = current[stage] as number | null;
+    if (previousId && previousId !== gameId) {
+      const { error: oldError } = await sb.from("Game").update({ isGranTournament: false }).eq("id", previousId);
+      if (oldError) throw oldError;
+    }
+    const update: Record<string, unknown> = { [stage]: gameId, updatedAt: new Date().toISOString() };
+    if (stage !== "finalGameId" && current.finalGameId) {
+      const { error: finalError } = await sb.from("Game").update({ isGranTournament: false }).eq("id", current.finalGameId);
+      if (finalError) throw finalError;
+      update.finalGameId = null;
+    }
+    const { error: markError } = await sb.from("Game").update({ isGranTournament: true }).eq("id", gameId);
     if (markError) throw markError;
-    const { error } = await getSupabase().from("GranTournament").update({ [stage]: gameId, updatedAt: new Date().toISOString() }).eq("id", 1);
+    const { error } = await sb.from("GranTournament").update(update).eq("id", 1);
     if (error) throw error;
     router.push("/admin/gran-torneo");
     router.refresh();
