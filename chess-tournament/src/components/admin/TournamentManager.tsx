@@ -32,7 +32,6 @@ export interface AdminTournament {
   champion: string | null
   notes: string | null
   finalGameId: number | null
-  isDemo: boolean
   gameCount: number
 }
 
@@ -61,7 +60,6 @@ function emptyForm(divisionId: number) {
     champion: "",
     notes: "",
     finalGameId: "" as string | number,
-    isDemo: false,
   }
 }
 
@@ -87,7 +85,6 @@ function buildRow(form: FormState): { ok: true; row: Record<string, unknown> } |
       result: capText(form.result, 40),
       champion: capText(form.champion, 80),
       notes: capText(form.notes, 500),
-      isDemo: form.isDemo,
       // finalGameId solo se envía al editar (se elige entre las partidas del torneo)
       ...(form.finalGameId === "" ? { finalGameId: null } : { finalGameId: Number(form.finalGameId) }),
       updatedAt: new Date().toISOString(),
@@ -135,7 +132,6 @@ export function TournamentManager({
       champion: t.champion ?? "",
       notes: t.notes ?? "",
       finalGameId: t.finalGameId ?? "",
-      isDemo: t.isDemo,
     })
     setError(null)
   }
@@ -308,17 +304,7 @@ export function TournamentManager({
                   </p>
                 ) : null}
               </div>
-            ) : null}
-            <label className="flex items-center gap-2.5 text-[13px] text-tx2 sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={form.isDemo}
-                onChange={(e) => setForm({ ...form, isDemo: e.target.checked })}
-                className="h-4 w-4 accent-[#86B656]"
-              />
-              Marcar como dato de demostración (se puede borrar todo de una vez)
-            </label>
-          </div>
+            ) : null}</div>
 
           {error ? (
             <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
@@ -359,13 +345,7 @@ export function TournamentManager({
                     <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">
                       {divisionName(t.divisionId)}
                     </span>
-                    <span className="truncate">{t.name}</span>
-                    {t.isDemo ? (
-                      <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-amber">
-                        Demo
-                      </span>
-                    ) : null}
-                  </p>
+                    <span className="truncate">{t.name}</span></p>
                   <p className="mt-1 text-[12.5px] text-tx3">
                     {t.date ? t.date.replace(/\./g, "-") : "Sin fecha"} · {t.gameCount} partida
                     {t.gameCount === 1 ? "" : "s"}
