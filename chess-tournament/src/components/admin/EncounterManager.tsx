@@ -26,7 +26,6 @@ export interface AdminEncounter {
   result: string | null
   gameId: number | null
   notes: string | null
-  isDemo: boolean
 }
 
 const inputCls =
@@ -62,7 +61,6 @@ export function EncounterManager({
     result: "",
     gameId: "",
     notes: "",
-    isDemo: false,
   })
   const [form, setForm] = useState(emptyForm())
 
@@ -85,7 +83,6 @@ export function EncounterManager({
       result: e.result ?? "",
       gameId: e.gameId ? String(e.gameId) : "",
       notes: e.notes ?? "",
-      isDemo: e.isDemo,
     })
     setError(null)
   }
@@ -124,7 +121,6 @@ export function EncounterManager({
         playerAColor: form.playerAColor === "black" ? "black" : "white",
         result: form.result === "A" || form.result === "B" || form.result === "DRAW" ? form.result : null,
         notes: capText(form.notes, 500),
-        isDemo: form.isDemo,
         gameId: form.gameId === "" ? null : Number(form.gameId),
         updatedAt: new Date().toISOString(),
       }
@@ -290,17 +286,7 @@ export function EncounterManager({
               <p className="mt-1.5 text-[12px] leading-4 text-tx3">
                 Si el PGN aún no está importado, puedes crear el enfrentamiento primero y asociar la partida editándolo después.
               </p>
-            </div>
-            <label className="flex items-center gap-2.5 text-[13px] text-tx2 sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={form.isDemo}
-                onChange={(e) => setForm({ ...form, isDemo: e.target.checked })}
-                className="h-4 w-4 accent-[#86B656]"
-              />
-              Marcar como dato de demostración
-            </label>
-          </div>
+            </div></div>
 
           {error ? (
             <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
@@ -343,11 +329,7 @@ export function EncounterManager({
                       <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">
                         {short(e.divisionACode)}v{short(e.divisionBCode)}
                       </span>
-                      {e.playerA} <span className="text-tx3">vs</span> {e.playerB}
-                      {e.isDemo ? (
-                        <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-amber">Demo</span>
-                      ) : null}
-                    </p>
+                      {e.playerA} <span className="text-tx3">vs</span> {e.playerB}</p>
                     <p className="mt-1 text-[12.5px] text-tx3">
                       {e.date ? e.date.replace(/\./g, "-") : "Sin fecha"} · {resultText}
                       {e.playerAColor === "black" ? ` · ${e.playerA} con negras` : ""}
