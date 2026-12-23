@@ -400,6 +400,7 @@ export async function getGamesList(filter?: {
   let q = getSupabase()
     .from("Game")
     .select(GAME_LIST_FIELDS)
+    .eq("isGranTournament", false)
     .order("sortDate", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
   if (filter?.divisionCode) {
@@ -420,6 +421,7 @@ export async function getOpenings() {
   const { data, error } = await getSupabase()
     .from("Game")
     .select("id,eco,openingName,white,black,result,date,divisionId")
+    .eq("isGranTournament", false)
     .or("eco.neq.null,openingName.neq.null")
     .order("sortDate", { ascending: false, nullsFirst: false });
   if (error) throw error;
