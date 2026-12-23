@@ -19,9 +19,9 @@ const smallIcon = { size: 16, attrs: { ...icon.attrs } };
 const TrophyIcon = () => (<svg width={icon.size} height={icon.size} {...icon.attrs}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1" /></svg>);
 const SwordsIcon = () => (<svg width={icon.size} height={icon.size} {...icon.attrs}><path d="M4 4l7 7M4 4v3M4 4h3M20 4l-7 7M20 4v3M20 4h-3" /><path d="M11 11l-4 4 2 2 4-4M13 11l4 4-2 2-4-4" /><path d="M6 18l-2 2M18 18l2 2" /></svg>);
 const GamesIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" strokeWidth="1.2" /></svg>);
-const BrightMoveIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /><circle cx="12" cy="12" r="5" /><path d="m10 12 1.3 1.3L14.5 10" /></svg>);
+const BrightMoveIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15l-5.62 2.95 1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z" /></svg>);
 const ErrorIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>);
-const BookIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" /><path d="M4 5.5V21M8 7h8M8 11h7" /></svg>);
+const BookIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 6.2C9.8 4.5 6.5 4 3 4.8v14c3.5-.8 6.8-.3 9 1.4 2.2-1.7 5.5-2.2 9-1.4v-14c-3.5-.8-6.8-.3-9 1.4Z" /><path d="M12 6.2v14" /></svg>);
 
 export function HomeView() {
   const state = useAsyncData(
@@ -102,7 +102,7 @@ export function HomeView() {
         <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-gold group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
           <div className="ct-feature-orb" aria-hidden="true" />
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
-            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="relative inline-flex"><TrophyIcon /><svg className="absolute -top-2 left-1/2 -translate-x-1/2" width="13" height="10" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 5 5 4 4-7 4 7 5-4-2 10H5L3 5Z" /><path d="M5 17h14" /></svg></span></div>
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="relative inline-flex"><TrophyIcon /><svg className="absolute -top-2 left-1/2 -translate-x-1/2" width="13" height="10" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 5 5 4 4-7 4 7 5-4-2 10H5L3 5Z" /></svg></span></div>
             <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">La eliminatoria final entre los representantes de las divisiones.</p>
             <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final </span>
