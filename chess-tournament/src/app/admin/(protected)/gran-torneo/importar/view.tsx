@@ -58,18 +58,19 @@ export function GranTournamentImportView() {
   }, [stage]);
 
   if (!stage || !(stage in stages)) return <PageContainer><Notice kind="error">Fase de Gran Torneo no válida.</Notice><Link href="/admin/gran-torneo" className="mt-3 inline-block text-accent">Volver al Gran Torneo</Link></PageContainer>;
+  const stageKey = stage as Stage;
 
   async function attach(gameId: number) {
     const sb = getSupabase();
     const { data: current, error: readError } = await sb.from("GranTournament").select("semi1GameId,semi2GameId,finalGameId").eq("id", 1).single();
     if (readError) throw readError;
-    const previousId = current[stage] as number | null;
+    const previousId = current[stageKey] as number | null;
     if (previousId && previousId !== gameId) {
       const { error: oldError } = await sb.from("Game").update({ isGranTournament: false }).eq("id", previousId);
       if (oldError) throw oldError;
     }
-    const update: Record<string, unknown> = { [stage]: gameId, updatedAt: new Date().toISOString() };
-    if (stage !== "finalGameId" && current.finalGameId) {
+    const update: Record<string, unknown> = { [stageKey]: gameId, updatedAt: new Date().toISOString() };
+    if (stageKey !== "finalGameId" && current.finalGameId) {
       const { error: finalError } = await sb.from("Game").update({ isGranTournament: false }).eq("id", current.finalGameId);
       if (finalError) throw finalError;
       update.finalGameId = null;
@@ -84,7 +85,7 @@ export function GranTournamentImportView() {
 
   return <PageContainer>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Gran Torneo</p><h1 className="mt-1 text-[21px] font-semibold text-tx1">Importar · {stages[stage]}</h1></div>
+      <div><p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Gran Torneo</p><h1 className="mt-1 text-[21px] font-semibold text-tx1">Importar · {stages[stageKey]}</h1></div>
       <Link href="/admin/gran-torneo" className="text-[13px] font-medium text-tx2 hover:text-tx1">← Volver al cuadro</Link>
     </div>
     {loading ? <p className="text-[13px] text-tx3">Comprobando participantes…</p>
