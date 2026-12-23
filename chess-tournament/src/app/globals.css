@@ -78,6 +78,11 @@ body {
   background: rgba(255, 255, 255, 0.28);
 }
 
+/* Evita el tirador diagonal nativo que aparece en la esquina de los textarea en móvil. */
+textarea {
+  resize: none;
+}
+
 /* Foco visible accesible */
 :focus-visible {
   outline: 2px solid var(--color-accent);
