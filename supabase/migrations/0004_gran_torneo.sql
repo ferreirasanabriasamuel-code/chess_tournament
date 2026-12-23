@@ -1,17 +1,18 @@
 -- Gran Torneo: una edición activa, cuatro representantes y tres partidas eliminatorias.
+alter table public."Game" add column if not exists "isGranTournament" boolean not null default false;
 create table if not exists public."GranTournament" (
   "id" smallint primary key default 1 check ("id" = 1),
-  "category1DivisionId" integer references public."Division"("id") on delete set null,
+  "category1DivisionId" bigint references public."Division"("id") on delete set null,
   "category1Player" text,
-  "category2DivisionId" integer references public."Division"("id") on delete set null,
+  "category2DivisionId" bigint references public."Division"("id") on delete set null,
   "category2Player" text,
-  "category3DivisionId" integer references public."Division"("id") on delete set null,
+  "category3DivisionId" bigint references public."Division"("id") on delete set null,
   "category3Player" text,
-  "category4DivisionId" integer references public."Division"("id") on delete set null,
+  "category4DivisionId" bigint references public."Division"("id") on delete set null,
   "category4Player" text,
-  "semi1GameId" integer references public."Game"("id") on delete set null,
-  "semi2GameId" integer references public."Game"("id") on delete set null,
-  "finalGameId" integer references public."Game"("id") on delete set null,
+  "semi1GameId" bigint references public."Game"("id") on delete set null,
+  "semi2GameId" bigint references public."Game"("id") on delete set null,
+  "finalGameId" bigint references public."Game"("id") on delete set null,
   "createdAt" timestamptz not null default now(),
   "updatedAt" timestamptz not null default now()
 );
