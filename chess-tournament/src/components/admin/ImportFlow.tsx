@@ -82,11 +82,13 @@ export function ImportFlow({
   tournaments,
   encounters,
   onImported,
+  granTournamentMode = false,
 }: {
   divisions: AdminDivision[]
   tournaments: ImportTournamentOption[]
   encounters: ImportEncounterOption[]
-  onImported?: () => void
+  onImported?: (gameId: number) => void
+  granTournamentMode?: boolean
 }) {
   const [pgn, setPgn] = useState("")
   const [fileName, setFileName] = useState<string | null>(null)
@@ -168,13 +170,16 @@ export function ImportFlow({
     try {
       const game = rawGames[selected]
       if (!game) throw new Error("Partida no encontrada en el PGN.")
+      if (granTournamentMode && game.parsed.result !== "1-0" && game.parsed.result !== "0-1") {
+        throw new Error("El Gran Torneo solo admite partidas decisivas: el PGN debe terminar en 1-0 o 0-1.")
+      }
       const payload = await buildImportPayload({
         parsed: game.parsed,
         rawPgn: game.raw,
-        divisionId: divisionId ? Number(divisionId) : null,
-        tournamentId: tournamentId ? Number(tournamentId) : null,
-        encounterId: encounterId ? Number(encounterId) : null,
-        isFinal,
+        divisionId: granTournamentMode ? null : (divisionId ? Number(divisionId) : null),
+        tournamentId: granTournamentMode ? null : (tournamentId ? Number(tournamentId) : null),
+        encounterId: granTournamentMode ? null : (encounterId ? Number(encounterId) : null),
+        isFinal: granTournamentMode ? false : isFinal,
       })
       const { data, error: rpcError } = await getSupabase().rpc("import_game", { p: payload })
       if (rpcError) throw rpcError
@@ -201,7 +206,7 @@ export function ImportFlow({
       // El RPC encoló el trabajo: disparar el worker de GitHub Actions.
       const trigger = await triggerAnalysisWorkflow()
       if (!trigger.ok && trigger.note) setError(trigger.note)
-      onImported?.()
+      onImported?.(result.id ?? 0)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al importar.")
     } finally {
@@ -295,6 +300,7 @@ export function ImportFlow({
       {/* Paso 1: entrada del PGN */}
       <section className="rounded-[10px] border border-line bg-bg2 p-5">
         <h2 className="text-[15px] font-semibold text-tx1">1 · Seleccionar PGN</h2>
+        {granTournamentMode ? <p className="mt-1 text-[13px] text-tx2">Importación exclusiva del Gran Torneo. La partida se guardará sin asociarla a divisiones ni torneos normales y debe tener un ganador.</p> : null}
         <p className="mt-1 text-[13px] leading-5 text-tx2">
           Sube un archivo <span className="font-mono">.pgn</span> en bruto (Chess.com, Lichess, cualquier exportador) o
           pega su contenido. No hace falta que venga analizado: al confirmar, la partida entra en la cola y el worker
@@ -340,6 +346,7 @@ export function ImportFlow({
       </section>
 
       {error ? <Notice kind="error">{error}</Notice> : null}
+      {granTournamentMode && imported ? <Notice kind="success">Partida del Gran Torneo importada: {imported.label}. El administrador puede volver al cuadro para asignarla a esta fase.</Notice> : null}
 
       {/* Paso 2: diagnóstico */}
       {reports && reports.length > 0 ? (
@@ -457,7 +464,7 @@ export function ImportFlow({
           ) : null}
 
           {/* Paso 3: contexto y confirmación */}
-          <div className="mt-5 border-t border-line pt-5">
+          <div className={granTournamentMode ? "hidden" : "mt-5 border-t border-line pt-5"}>
             <h3 className="text-[14px] font-semibold text-tx1">3 · Confirmar categoría y torneo</h3>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
