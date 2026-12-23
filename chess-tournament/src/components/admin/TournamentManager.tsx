@@ -39,6 +39,7 @@ export interface AdminGameOption {
   id: number
   label: string
   tournamentId: number | null
+  divisionId: number | null
   result?: string | null
 }
 
@@ -165,7 +166,9 @@ export function TournamentManager({
 
   const showForm = creating || editingId !== null
   // Partidas del torneo en edición (para elegir la final)
-  const gameOptions = editingId ? games.filter((g) => g.tournamentId === editingId) : []
+  const gameOptions = editingId
+    ? games.filter((g) => g.divisionId === form.divisionId && (g.tournamentId === null || g.tournamentId === editingId))
+    : []
 
   return (
     <div className="flex flex-col gap-5">
@@ -309,7 +312,7 @@ export function TournamentManager({
                 </select>
                 {gameOptions.length === 0 ? (
                   <p className="mt-1.5 text-[12px] text-tx3">
-                    Este torneo aún no tiene partidas. Importa el PGN desde «Partidas» y asígnalo a este torneo.
+                    No hay partidas disponibles de esta división. Importa un PGN y asegúrate de asignarle la división correcta.
                   </p>
                 ) : null}
               </div>
