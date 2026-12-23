@@ -104,7 +104,6 @@ export function ImportFlow({
   const [tournamentId, setTournamentId] = useState("")
   const [encounterId, setEncounterId] = useState("")
   const [isFinal, setIsFinal] = useState(false)
-  const [isDemo, setIsDemo] = useState(false)
 
   /** Paso 1: parsear en el navegador y detectar duplicados por hash. */
   async function analyze() {
@@ -176,7 +175,6 @@ export function ImportFlow({
         tournamentId: tournamentId ? Number(tournamentId) : null,
         encounterId: encounterId ? Number(encounterId) : null,
         isFinal,
-        isDemo,
       })
       const { data, error: rpcError } = await getSupabase().rpc("import_game", { p: payload })
       if (rpcError) throw rpcError
@@ -524,15 +522,6 @@ export function ImportFlow({
                   Es la partida final del torneo
                 </label>
               ) : null}
-              <label className="flex items-center gap-2.5 text-[13px] text-tx2">
-                <input
-                  type="checkbox"
-                  checked={isDemo}
-                  onChange={(e) => setIsDemo(e.target.checked)}
-                  className="h-4 w-4 accent-[#86B656]"
-                />
-                Marcar como dato de demostración
-              </label>
             </div>
 
             {imported ? (

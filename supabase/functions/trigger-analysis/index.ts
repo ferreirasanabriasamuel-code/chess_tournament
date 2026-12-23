@@ -16,7 +16,7 @@ const corsHeaders = {
 Deno.serve(async (req: Request) => {
   // El navegador envía OPTIONS antes del POST. Debe responderse sin autenticar.
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (req.method !== "POST") {
