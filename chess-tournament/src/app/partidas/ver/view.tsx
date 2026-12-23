@@ -5,7 +5,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { Breadcrumbs, ConfigNotice, DemoBadge, EmptyState, LoadingBlock, Notice, PageContainer } from "@/components/ui";
+import { Breadcrumbs, ConfigNotice, EmptyState, LoadingBlock, Notice, PageContainer } from "@/components/ui";
 import { GameViewer, type ViewerGameInfo } from "@/components/GameViewer";
 import { formatTimeControl } from "@/lib/format";
 import { getGameForViewer } from "@/lib/db";
@@ -45,7 +45,7 @@ export function PartidaVerView() {
     id: game.id, white: game.white, black: game.black,
     whiteElo: game.whiteElo, blackElo: game.blackElo,
     date: game.date, event: game.event, result: game.result,
-    eco: game.eco, openingName: game.openingName, isDemo: game.isDemo,
+    eco: game.eco, openingName: game.openingName,
     tournamentName: data.tournament?.name ?? null, divisionName: data.division?.name ?? null,
     timeControl: formatTimeControl(headers.TimeControl), termination: headers.Termination || null,
     analysisStatus: game.analysisStatus, analysisEngine: game.analysisEngine,
@@ -75,7 +75,6 @@ export function PartidaVerView() {
         <h1 className="text-[22px] font-semibold leading-7 text-tx1">
           {game.white} <span className="text-tx3 font-normal">vs</span> {game.black}
         </h1>
-        {game.isDemo ? <DemoBadge /> : null}
       </div>
       {parsed.errors && parsed.errors.length > 0 ? (
         <div className="mb-4"><Notice kind="warning">El PGN original contenía problemas que se conservan en el registro: {parsed.errors.join(" · ")}</Notice></div>
