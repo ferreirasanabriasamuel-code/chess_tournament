@@ -143,10 +143,10 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-200 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:duration-150 ${
+                    className={`relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-[background-color,color,box-shadow,transform] duration-200 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:duration-150 ${
                       active
-                        ? "bg-accentdim text-tx1 shadow-[inset_0_0_0_1px_rgba(134,182,86,0.16)] [&>svg]:text-accenthi"
-                        : "text-tx2 hover:bg-white/[0.05] hover:text-tx1 hover:[&>svg]:text-accenthi"
+                        ? "bg-gradient-to-r from-accent/15 to-accent/[0.045] text-tx1 shadow-[inset_0_1px_0_rgba(255,255,255,0.045),inset_0_0_0_1px_rgba(134,182,86,0.16),0_3px_9px_rgba(0,0,0,0.12)] [&>svg]:text-accenthi"
+                        : "text-tx2 hover:translate-x-[1px] hover:bg-white/[0.045] hover:text-tx1 hover:[&>svg]:text-accenthi"
                     }`}
                   >
                     {active ? (
