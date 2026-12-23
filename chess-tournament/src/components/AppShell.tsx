@@ -143,10 +143,10 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors ${
+                    className={`relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-[background-color,color] duration-150 [&>svg]:transition-colors [&>svg]:duration-150 ${
                       active
-                        ? "bg-bg3 text-tx1"
-                        : "text-tx2 hover:bg-white/[0.05] hover:text-tx1"
+                        ? "bg-bg3 text-tx1 [&>svg]:text-accent"
+                        : "text-tx2 hover:bg-white/[0.05] hover:text-tx1 hover:[&>svg]:text-accenthi"
                     }`}
                   >
                     {active ? (
