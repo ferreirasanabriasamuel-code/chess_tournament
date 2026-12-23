@@ -101,18 +101,18 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     items: [{ href: "/", label: "Inicio", icon: Icons.home, exact: true }],
   },
   {
-    title: "Competición",
+    title: "Torneos",
     items: [
-      { href: "/partidas", label: "Partidas", icon: Icons.games },
-      { href: "/categorias", label: "Categorías", icon: Icons.trophy },
-      { href: "/enfrentamientos", label: "Enfrentamientos", icon: Icons.swords },
+      { href: "/categorias", label: "Categorías y divisiones", icon: Icons.trophy },
       { href: "/gran-torneo", label: "Gran Torneo", icon: Icons.trophy },
+      { href: "/enfrentamientos", label: "Enfrentamientos", icon: Icons.swords },
     ],
   },
   {
-    title: "Jugadas destacadas",
+    title: "Partidas y análisis",
     items: [
-      { href: "/jugadas/brillantes", label: "Brillantes", icon: Icons.sparkle },
+      { href: "/partidas", label: "Partidas", icon: Icons.games },
+      { href: "/jugadas/brillantes", label: "Jugadas brillantes", icon: Icons.sparkle },
       { href: "/jugadas/errores", label: "Errores", icon: Icons.alert },
       { href: "/jugadas/aperturas", label: "Aperturas", icon: Icons.knight },
     ],
@@ -143,9 +143,9 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-[background-color,color] duration-150 [&>svg]:transition-colors [&>svg]:duration-150 ${
+                    className={`relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-200 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:duration-150 ${
                       active
-                        ? "bg-bg3 text-tx1 [&>svg]:text-accent"
+                        ? "bg-accentdim text-tx1 shadow-[inset_0_0_0_1px_rgba(134,182,86,0.16)] [&>svg]:text-accenthi"
                         : "text-tx2 hover:bg-white/[0.05] hover:text-tx1 hover:[&>svg]:text-accenthi"
                     }`}
                   >
