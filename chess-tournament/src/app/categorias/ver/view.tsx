@@ -4,7 +4,7 @@
 
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Breadcrumbs, Card, CardLink, ConfigNotice, DemoBadge, EmptyState, Label, Notice, PageContainer, PageTitle } from "@/components/ui";
+import { Breadcrumbs, Card, CardLink, ConfigNotice, EmptyState, Label, Notice, PageContainer, PageTitle } from "@/components/ui";
 import { formatDate, resultLabel } from "@/lib/format";
 import { getDivisionForPage } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
@@ -47,7 +47,6 @@ export function CategoriaVerView() {
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-tx1">
                     <span className="truncate">{t.name}</span>
-                    {t.isDemo ? <DemoBadge /> : null}
                   </p>
                   <p className="mt-1 text-[12.5px] text-tx3">{formatDate(t.date)}</p>
                 </div>
