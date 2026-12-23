@@ -7,7 +7,7 @@
 import Link from "next/link";
 import {
   Card, CompactLink, ConfigNotice, EmptyState, Notice,
-  PageContainer, PortalCard,
+  PageContainer,
 } from "@/components/ui";
 import { formatDate, resultShort } from "@/lib/format";
 import { getHomeStats, getMatchupsOverview, getRecentChampions, getRecentGames } from "@/lib/db";
@@ -22,15 +22,6 @@ const GamesIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {..
 const SparkleIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /></svg>);
 const AlertIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 4 2.5 20h19L12 4Z" /><path d="M12 10v4M12 17.5v.5" /></svg>);
 const KnightIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" /><path d="M16.5 18c1-2 2.5-5 2.5-9a7 7 0 0 0-7-7H6.635a1 1 0 0 0-.768 1.64L7 5l-2.32 5.802a2 2 0 0 0 .95 2.526l2.87 1.456" /><path d="m15 5 1.425-1.425" /><path d="m17 8 1.53-1.53" /><path d="M9.713 12.185 7 18" /></svg>);
-
-function HomeStat({ value, label }: { value: number | string; label: string }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="font-mono text-[16px] font-semibold leading-6 text-tx2">{value}</span>
-      <span className="text-[11px] uppercase tracking-[0.06em] text-tx3">{label}</span>
-    </div>
-  );
-}
 
 export function HomeView() {
   const state = useAsyncData(
