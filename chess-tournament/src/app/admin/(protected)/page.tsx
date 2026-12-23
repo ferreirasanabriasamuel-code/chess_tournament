@@ -8,7 +8,7 @@ export default function AdminPage() {
     <PageContainer>
       <PageTitle
         title="Panel de administración"
-        subtitle="Gestiona torneos, enfrentamientos y partidas. Las jugadas destacadas y aperturas se alimentan automáticamente de los PGN importados."
+        subtitle="Gestiona torneos, enfrentamientos y partidas. Las jugadas destacadas se alimentan automáticamente de los PGN importados y las aperturas se gestionan de forma manual."
       />
       <AdminDashboardView />
     </PageContainer>
