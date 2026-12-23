@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Breadcrumbs, ConfigNotice, EmptyState, Notice, PageContainer } from "@/components/ui";
+import { Breadcrumbs, ConfigNotice, EmptyState, LoadingBlock, Notice, PageContainer } from "@/components/ui";
 import { GameEditForm, type EditableMove } from "@/components/admin/GameEditForm";
 import { AnalysisPanel } from "@/components/admin/AnalysisPanel";
 import { DeleteButton } from "@/components/AdminActions";
@@ -45,7 +45,7 @@ export function PartidaVerAdminView() {
   if (state.phase === "error") {
     return <PageContainer><Notice kind="error">No se pudo cargar la partida: {state.message}</Notice></PageContainer>;
   }
-  if (state.phase === "loading") return null;
+  if (state.phase === "loading") return <PageContainer><LoadingBlock label="Cargando la partida…" /></PageContainer>;
   const data = state.data;
   if (!data) {
     return (
