@@ -99,7 +99,7 @@ export function PartidaVerAdminView() {
         />
       </div>
 
-      <AnalysisPanel gameId={game.id} onChanged={reload} />
+      <AnalysisPanel gameId={game.id} />
 
       <div className="mt-5">
         <GameEditForm
