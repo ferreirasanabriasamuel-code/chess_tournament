@@ -30,7 +30,7 @@ export function PageTitle({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold leading-8 text-tx1">{title}</h1>
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.035em] text-tx1 sm:text-[29px]">{title}</h1>
         {subtitle ? <p className="mt-1 max-w-2xl text-sm text-tx2">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
@@ -49,7 +49,7 @@ export function Card({
   as?: 'div' | 'section' | 'article' | 'li'
 }) {
   return (
-    <As className={`rounded-[10px] border border-line bg-bg2 p-4 ct-glass ${className}`}>{children}</As>
+    <As className={`rounded-xl border border-line bg-bg2 p-4 ct-glass ${className}`}>{children}</As>
   )
 }
 
@@ -260,8 +260,8 @@ export function buttonClass(variant: 'primary' | 'secondary' | 'ghost' | 'danger
   const base =
     'inline-flex h-[34px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45'
   const variants: Record<string, string> = {
-    primary: 'bg-accent text-[#10130B] hover:bg-accenthi',
-    secondary: 'border border-linest bg-bg3 text-tx1 hover:border-accent hover:text-accenthi',
+    primary: 'bg-accent text-[#10130B] shadow-[0_3px_10px_rgba(134,182,86,0.16),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-accenthi hover:shadow-[0_5px_14px_rgba(134,182,86,0.2)]',
+    secondary: 'border border-linest bg-gradient-to-b from-white/[0.055] to-white/[0.015] text-tx1 shadow-[0_2px_7px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.045)] hover:border-accent hover:text-accenthi',
     ghost: 'text-tx2 hover:bg-white/[0.06] hover:text-tx1',
     danger: 'border border-danger/40 text-danger hover:bg-danger/15',
   }
