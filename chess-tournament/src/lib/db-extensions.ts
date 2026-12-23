@@ -11,7 +11,7 @@ import { getDivisions, getDivisionByCode, getTournamentsLight, getGamesList, get
 import type { ParsedMove } from "./pgn/parser";
 
 const GAME_LIST_FIELDS =
-  "id,white,black,whiteElo,blackElo,date,sortDate,result,eco,openingName,divisionId,tournamentId,isDemo,analysisStatus,analysisEngine,analysisDepth,plyCount,createdAt";
+  "id,white,black,whiteElo,blackElo,date,sortDate,result,eco,openingName,divisionId,tournamentId,analysisStatus,analysisEngine,analysisDepth,plyCount,createdAt";
 
 // ---------------------------------------------------------------------------
 // Contexto resuelto en el cliente
@@ -150,7 +150,7 @@ export async function getGamesOptions(): Promise<{ id: number; label: string; to
 }
 
 export async function getTournamentsForAdmin(): Promise<
-  { id: number; name: string; divisionId: number; date: string | null; location: string | null; finalist1: string | null; finalist2: string | null; result: string | null; champion: string | null; notes: string | null; finalGameId: number | null; isDemo: boolean; gameCount: number }[]
+  { id: number; name: string; divisionId: number; date: string | null; location: string | null; finalist1: string | null; finalist2: string | null; result: string | null; champion: string | null; notes: string | null; finalGameId: number | null; gameCount: number }[]
 > {
   if (!isSupabaseConfigured) return [];
   const sb = getSupabase();
@@ -170,7 +170,7 @@ export async function getTournamentsForAdmin(): Promise<
     finalist1: (t.finalist1 as string) ?? null, finalist2: (t.finalist2 as string) ?? null,
     result: (t.result as string) ?? null, champion: (t.champion as string) ?? null,
     notes: (t.notes as string) ?? null, finalGameId: (t.finalGameId as number) ?? null,
-    isDemo: (t.isDemo as boolean) ?? false, gameCount: countByTour.get(t.id as number) ?? 0,
+gameCount: countByTour.get(t.id as number) ?? 0,
   }));
 }
 
@@ -193,16 +193,15 @@ export async function getGamesListForAdmin(): Promise<(GameListRow & { notableCo
 }
 
 export async function getAdminStats(): Promise<{
-  games: number; tournaments: number; encounters: number; brilliants: number; demoCount: number; recent: GameListRow[];
+  games: number; tournaments: number; encounters: number; brilliants: number; recent: GameListRow[];
 }> {
-  if (!isSupabaseConfigured) return { games: 0, tournaments: 0, encounters: 0, brilliants: 0, demoCount: 0, recent: [] };
+  if (!isSupabaseConfigured) return { games: 0, tournaments: 0, encounters: 0, brilliants: 0, recent: [] };
   const sb = getSupabase();
-  const [games, tournaments, encounters, brilliants, demo, recentQ] = await Promise.all([
+  const [games, tournaments, encounters, brilliants, recentQ] = await Promise.all([
     sb.from("Game").select("id", { count: "exact", head: true }),
     sb.from("Tournament").select("id", { count: "exact", head: true }),
     sb.from("Encounter").select("id", { count: "exact", head: true }),
     sb.from("NotableMove").select("id", { count: "exact", head: true }).eq("classification", "brilliant"),
-    sb.from("Game").select("id", { count: "exact", head: true }).eq("isDemo", true),
     sb.from("Game").select(`${GAME_LIST_FIELDS}`).order("createdAt", { ascending: false }).limit(6),
   ]);
   const recent = await (async () => {
@@ -218,7 +217,7 @@ export async function getAdminStats(): Promise<{
     });
   })();
   return { games: games.count ?? 0, tournaments: tournaments.count ?? 0, encounters: encounters.count ?? 0,
-    brilliants: brilliants.count ?? 0, demoCount: demo.count ?? 0, recent };
+    brilliants: brilliants.count ?? 0, recent };
 }
 
 export interface AnalysisJobView {
