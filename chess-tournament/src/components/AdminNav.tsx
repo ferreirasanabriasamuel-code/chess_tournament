@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 const TABS = [
   { href: "/admin", label: "Resumen", exact: true },
   { href: "/admin/torneos", label: "Torneos" },
+  { href: "/admin/gran-torneo", label: "Gran Torneo" },
   { href: "/admin/enfrentamientos", label: "Enfrentamientos" },
   { href: "/admin/partidas", label: "Partidas" },
   { href: "/admin/partidas/importar", label: "Importar PGN" },
