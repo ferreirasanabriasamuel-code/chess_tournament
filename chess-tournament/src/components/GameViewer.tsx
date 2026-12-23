@@ -35,7 +35,6 @@ export interface ViewerGameInfo {
   result: string;
   eco?: string | null;
   openingName?: string | null;
-  isDemo: boolean;
   tournamentName?: string | null;
   divisionName?: string | null;
   /** Control de tiempo ya formateado ("15 min") o null si el PGN no lo trae. */
