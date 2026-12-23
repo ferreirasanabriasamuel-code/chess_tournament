@@ -74,7 +74,13 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
       const { error: markError } = await getSupabase().from("Game").update({ isGranTournament: false }).eq("id", gameId);
       if (markError) { setError(supabaseErrorMessage(markError)); return; }
     }
-    const { error: updateError } = await getSupabase().from("GranTournament").update({ [key]: null, updatedAt: new Date().toISOString() }).eq("id", 1);
+    const patch: Record<string, unknown> = { [key]: null, updatedAt: new Date().toISOString() };
+    if (key !== "finalGameId" && row.finalGameId) {
+      const { error: finalError } = await getSupabase().from("Game").update({ isGranTournament: false }).eq("id", row.finalGameId);
+      if (finalError) { setError(supabaseErrorMessage(finalError)); return; }
+      patch.finalGameId = null;
+    }
+    const { error: updateError } = await getSupabase().from("GranTournament").update(patch).eq("id", 1);
     if (updateError) { setError(supabaseErrorMessage(updateError)); return; }
     reload();
   }
