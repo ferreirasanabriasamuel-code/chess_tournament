@@ -46,13 +46,27 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
           throw new Error(`Completa la división y el jugador representante de la categoría ${rep.n}.`);
         }
       }
-      const { error: updateError } = await getSupabase().from("GranTournament").update({
+      const representativesChanged =
+        row.category1DivisionId !== data.row.category1DivisionId || row.category1Player?.trim() !== data.row.category1Player?.trim() ||
+        row.category2DivisionId !== data.row.category2DivisionId || row.category2Player?.trim() !== data.row.category2Player?.trim() ||
+        row.category3DivisionId !== data.row.category3DivisionId || row.category3Player?.trim() !== data.row.category3Player?.trim() ||
+        row.category4DivisionId !== data.row.category4DivisionId || row.category4Player?.trim() !== data.row.category4Player?.trim();
+      const patch: Record<string, unknown> = {
         category1DivisionId: row.category1DivisionId, category1Player: row.category1Player?.trim(),
         category2DivisionId: row.category2DivisionId, category2Player: row.category2Player?.trim(),
         category3DivisionId: row.category3DivisionId, category3Player: row.category3Player?.trim(),
         category4DivisionId: row.category4DivisionId, category4Player: row.category4Player?.trim(),
         updatedAt: new Date().toISOString(),
-      }).eq("id", 1);
+      };
+      if (representativesChanged) {
+        const oldIds = [data.row.semi1GameId, data.row.semi2GameId, data.row.finalGameId].filter((id): id is number => id != null);
+        if (oldIds.length) {
+          const { error: unmarkError } = await getSupabase().from("Game").update({ isGranTournament: false }).in("id", oldIds);
+          if (unmarkError) throw unmarkError;
+        }
+        patch.semi1GameId = null; patch.semi2GameId = null; patch.finalGameId = null;
+      }
+      const { error: updateError } = await getSupabase().from("GranTournament").update(patch).eq("id", 1);
       if (updateError) throw updateError;
       setSaved(true); reload();
     } catch (e) { setError(supabaseErrorMessage(e)); }
