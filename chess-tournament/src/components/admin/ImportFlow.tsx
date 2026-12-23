@@ -88,7 +88,7 @@ export function ImportFlow({
   divisions: AdminDivision[]
   tournaments: ImportTournamentOption[]
   encounters: ImportEncounterOption[]
-  onImported?: (gameId: number) => void
+  onImported?: (gameId: number) => void | Promise<void>
   granTournamentMode?: boolean
   expectedPlayers?: [string, string] | null
 }) {
@@ -216,7 +216,7 @@ export function ImportFlow({
       // El RPC encoló el trabajo: disparar el worker de GitHub Actions.
       const trigger = await triggerAnalysisWorkflow()
       if (!trigger.ok && trigger.note) setError(trigger.note)
-      onImported?.(result.id ?? 0)
+      await onImported?.(result.id ?? 0)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al importar.")
     } finally {
@@ -278,7 +278,7 @@ export function ImportFlow({
         if (s.active || s.game.analysisStatus === "pending" || s.game.analysisStatus === "in_progress") {
           pollRef.current = setTimeout(poll, 1500)
         } else {
-          onImported?.()
+          onImported?.(imported.id)
         }
       } catch {
         pollRef.current = setTimeout(poll, 3000)
