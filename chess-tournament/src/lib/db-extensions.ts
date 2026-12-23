@@ -105,7 +105,7 @@ export async function getNotableMovesWithCards(classifications: string[], limit 
   const sb = getSupabase();
   const [nmRes, gamesRes] = await Promise.all([
     sb.from("NotableMove").select("*").in("classification", classifications).limit(limit * 2),
-    sb.from("Game").select(`${GAME_LIST_FIELDS},moves`),
+    sb.from("Game").select(`${GAME_LIST_FIELDS},moves`).eq("isGranTournament", false),
   ]);
   if (nmRes.error) throw nmRes.error;
   if (gamesRes.error) throw gamesRes.error;
@@ -142,7 +142,7 @@ export async function getNotableMovesWithCards(classifications: string[], limit 
 
 export async function getGamesOptions(): Promise<{ id: number; label: string; tournamentId: number | null; divisionId: number | null; result: string }[]> {
   if (!isSupabaseConfigured) return [];
-  const { data, error } = await getSupabase().from("Game").select("id,white,black,result,tournamentId,divisionId").order("id", { ascending: false });
+  const { data, error } = await getSupabase().from("Game").select("id,white,black,result,tournamentId,divisionId").eq("isGranTournament", false).order("id", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as { id: number; white: string; black: string; result: string; tournamentId: number | null }[]).map((g) => ({
     id: g.id, label: `${g.white} vs ${g.black} (${g.result})`, tournamentId: g.tournamentId, divisionId: g.divisionId, result: g.result,
@@ -198,11 +198,11 @@ export async function getAdminStats(): Promise<{
   if (!isSupabaseConfigured) return { games: 0, tournaments: 0, encounters: 0, brilliants: 0, recent: [] };
   const sb = getSupabase();
   const [games, tournaments, encounters, brilliants, recentQ] = await Promise.all([
-    sb.from("Game").select("id", { count: "exact", head: true }),
+    sb.from("Game").select("id", { count: "exact", head: true }).eq("isGranTournament", false),
     sb.from("Tournament").select("id", { count: "exact", head: true }),
     sb.from("Encounter").select("id", { count: "exact", head: true }),
     sb.from("NotableMove").select("id", { count: "exact", head: true }).eq("classification", "brilliant"),
-    sb.from("Game").select(`${GAME_LIST_FIELDS}`).order("createdAt", { ascending: false }).limit(6),
+    sb.from("Game").select(`${GAME_LIST_FIELDS}`).eq("isGranTournament", false).order("createdAt", { ascending: false }).limit(6),
   ]);
   const recent = await (async () => {
     const rows = (recentQ.data ?? []) as GameRow[];
