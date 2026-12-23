@@ -494,7 +494,7 @@ export async function getNotableMovesWithGames(
   const sb = getSupabase();
   const [nmRes, gamesRes] = await Promise.all([
     sb.from("NotableMove").select("*").in("classification", classifications).limit(limit * 2),
-    sb.from("Game").select(`${GAME_LIST_FIELDS},moves`),
+    sb.from("Game").select(`${GAME_LIST_FIELDS},moves`).eq("isGranTournament", false),
   ]);
   if (nmRes.error) throw nmRes.error;
   if (gamesRes.error) throw gamesRes.error;
