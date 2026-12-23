@@ -113,6 +113,26 @@ export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged
     }
   }
 
+  // Despierta el worker sin volver a encolar el trabajo que ya está pendiente.
+  async function wakeWorker() {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      const trigger = await triggerAnalysisWorkflow();
+      if (!trigger.ok) {
+        setNote(trigger.note ?? "No se pudo iniciar el worker. Volvé a intentarlo.");
+      } else {
+        setNote("Solicitud enviada a GitHub Actions. Comprobando el estado del worker…");
+      }
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al despertar el worker.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function cancel() {
     setBusy(true);
     try {
@@ -204,14 +224,25 @@ export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="inline-flex h-[34px] items-center rounded-lg border border-linest bg-bg3 px-3.5 text-[13px] font-semibold text-tx1 transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
-          onClick={start}
-          disabled={busy || running}
-        >
-          Re-analizar con Stockfish
-        </button>
+        {status === "pending" && job?.status === "pending" ? (
+          <button
+            type="button"
+            className="inline-flex h-[34px] items-center rounded-lg border border-accent bg-bg3 px-3.5 text-[13px] font-semibold text-tx1 transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={wakeWorker}
+            disabled={busy}
+          >
+            {busy ? "Iniciando worker…" : "Iniciar worker ahora"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="inline-flex h-[34px] items-center rounded-lg border border-linest bg-bg3 px-3.5 text-[13px] font-semibold text-tx1 transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={start}
+            disabled={busy || running}
+          >
+            Re-analizar con Stockfish
+          </button>
+        )}
         {running ? (
           <button
             type="button"
