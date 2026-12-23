@@ -64,7 +64,7 @@ export function HomeView() {
         <CompactLink href="/jugadas/errores" icon={<AlertIcon />} label="Errores" />
         <CompactLink href="/jugadas/aperturas" icon={<KnightIcon />} label="Aperturas" />
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border border-line bg-bg2/60 px-4 py-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border border-line bg-bg2/60 ct-glass px-4 py-3">
         <HomeStat value={stats.games} label="partidas" />
         <HomeStat value={stats.tournaments} label="torneos" />
         <HomeStat value={stats.brilliants} label="brillantes" />
@@ -82,7 +82,7 @@ export function HomeView() {
             <ul className="flex flex-col gap-2">
               {recent.map((g) => (
                 <li key={g.id}>
-                  <Link href={`/partidas/ver?id=${g.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg2 px-4 py-3 transition-colors hover:border-accent/50">
+                  <Link href={`/partidas/ver?id=${g.id}`} className="flex items-center justify-between gap-3 ct-glass rounded-lg border border-line bg-bg2 px-4 py-3 transition-colors hover:border-accent/50">
                     <span className="min-w-0 flex-1 truncate text-[13.5px] text-tx1">
                       <span className="font-medium">{g.white}</span><span className="mx-1.5 text-tx3">vs</span><span className="font-medium">{g.black}</span>
                     </span>
@@ -116,7 +116,7 @@ export function HomeView() {
               <ul className="flex flex-col gap-2">
                 {champions.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/torneos/ver?id=${t.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg2 px-4 py-3 transition-colors hover:border-accent/50">
+                    <Link href={`/torneos/ver?id=${t.id}`} className="flex items-center justify-between gap-3 ct-glass rounded-lg border border-line bg-bg2 px-4 py-3 transition-colors hover:border-accent/50">
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-tx1">
                           <span className="truncate">{t.champion}</span>
