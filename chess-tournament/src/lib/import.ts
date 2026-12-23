@@ -92,7 +92,6 @@ export async function storeGame(input: StoreGameInput): Promise<StoreGameResult>
           analysisStatus: 'pending',
           divisionId: input.divisionId ?? null,
           tournamentId: input.tournamentId ?? null,
-          isDemo: input.isDemo ?? false,
         },
       })
 
