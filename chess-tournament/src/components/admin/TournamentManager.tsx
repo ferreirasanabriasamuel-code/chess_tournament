@@ -217,16 +217,25 @@ export function TournamentManager({
               <label className={fieldLabel}>División *</label>
               <select
                 required
-                value={form.divisionId}
-                onChange={(e) => setForm({ ...form, divisionId: parseInt(e.target.value, 10) })}
+                value={String(form.divisionId || "")}
+                onChange={(e) => setForm({ ...form, divisionId: Number(e.target.value) || 0 })}
                 className={inputCls}
+                disabled={divisions.length === 0}
               >
+                <option value="" disabled>
+                  {divisions.length === 0 ? "No hay divisiones disponibles" : "Selecciona una división"}
+                </option>
                 {divisions.map((d) => (
-                  <option key={d.id} value={d.id}>
+                  <option key={d.id} value={String(d.id)}>
                     {d.name}
                   </option>
                 ))}
               </select>
+              {divisions.length === 0 ? (
+                <p className="mt-1.5 text-[12px] text-danger">
+                  No se pudieron cargar las divisiones. Revisa el apartado «Categorías y divisiones» antes de crear el torneo.
+                </p>
+              ) : null}
             </div>
             <div>
               <label className={fieldLabel}>Fecha</label>
