@@ -312,7 +312,7 @@ textarea {
 }
 .ct-hero-primary {
   background:linear-gradient(135deg,#a8d879,#82b84f);
-  box-shadow:0 8px 24px rgba(134,182,86,.18), inset 0 1px 0 rgba(255,255,255,.3);
+  box-shadow:0 8px 24px rgba(134,182,86,.18);
   transition:transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
 }
 .ct-hero-primary:hover { transform:translateY(-2px); filter:brightness(1.06); box-shadow:0 12px 30px rgba(134,182,86,.25); }
