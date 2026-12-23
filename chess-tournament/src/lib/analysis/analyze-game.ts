@@ -27,7 +27,7 @@ import { prisma } from "../prisma";
 import { Chess } from "chess.js";
 import type { ParsedMove } from "../pgn/parser";
 import { syncNotableMoves } from "../import";
-import { StockfishEngine, ANALYSIS_DEPTH, PIECE_CP } from "./engine";
+import { StockfishEngine, ANALYSIS_DEPTH, MATE_SCORE, PIECE_CP, type EngineResult } from "./engine";
 import {
   classifyMove,
   evalToText,
@@ -129,8 +129,30 @@ export async function analyzeGameNow(
         break;
       }
       const fen = positions[i];
-      let result = null as Awaited<ReturnType<StockfishEngine["analyze"]>> | null;
-      // Reintento seguro: 1 intento extra con motor nuevo si la búsqueda muere
+      let result: EngineResult | null = null;
+
+      // Stockfish no emite una evaluación UCI normal para posiciones
+      // terminales (por ejemplo, el jaque mate después de la última jugada).
+      // Evaluarlas aquí evita contar el mate final como posición fallida.
+      const terminalPosition = new Chess(fen);
+      if (terminalPosition.isCheckmate()) {
+        const whiteIsMated = terminalPosition.turn() === "w";
+        result = {
+          scoreCpWhite: whiteIsMated ? -MATE_SCORE : MATE_SCORE,
+          mateInWhite: whiteIsMated ? -1 : 1,
+          depthReached: ANALYSIS_DEPTH,
+          engineName,
+        };
+      } else if (terminalPosition.isDraw()) {
+        result = {
+          scoreCpWhite: 0,
+          depthReached: ANALYSIS_DEPTH,
+          engineName,
+        };
+      }
+
+      // Reintento seguro: 1 intento extra con motor nuevo si la búsqueda muere.
+      // Las posiciones terminales ya tienen evaluación exacta y no llegan al motor.
       for (let attempt = 0; attempt < 2 && !result; attempt++) {
         try {
           result = await engine.analyze(fen, ANALYSIS_DEPTH);
