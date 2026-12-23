@@ -268,15 +268,19 @@ export async function getGameForViewer(id: number): Promise<{
 
   const parsed = (() => {
     try {
-      return JSON.parse(g.moves) as {
-        moves: ParsedMove[];
-        initialFen?: string | null;
-        result?: string;
-        warnings?: string[];
-        errors?: string[];
-      };
+      const value: unknown = JSON.parse(g.moves);
+      if (value && typeof value === "object" && Array.isArray((value as { moves?: unknown }).moves)) {
+        return value as {
+          moves: ParsedMove[];
+          initialFen?: string | null;
+          result?: string;
+          warnings?: string[];
+          errors?: string[];
+        };
+      }
+      return { moves: [] as ParsedMove[], errors: ["El registro de jugadas tiene un formato no válido."] };
     } catch {
-      return { moves: [] as ParsedMove[] };
+      return { moves: [] as ParsedMove[], errors: ["No se pudo interpretar el registro de jugadas."] };
     }
   })();
 

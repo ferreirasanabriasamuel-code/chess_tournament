@@ -5,7 +5,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { Breadcrumbs, ConfigNotice, DemoBadge, EmptyState, Notice, PageContainer } from "@/components/ui";
+import { Breadcrumbs, ConfigNotice, DemoBadge, EmptyState, LoadingBlock, Notice, PageContainer } from "@/components/ui";
 import { GameViewer, type ViewerGameInfo } from "@/components/GameViewer";
 import { formatTimeControl } from "@/lib/format";
 import { getGameForViewer } from "@/lib/db";
@@ -27,7 +27,7 @@ export function PartidaVerView() {
   if (state.phase === "error") {
     return <PageContainer><Notice kind="error">No se pudo cargar la partida: {state.message}</Notice></PageContainer>;
   }
-  if (state.phase === "loading") return null;
+  if (state.phase === "loading") return <PageContainer><LoadingBlock label="Cargando la partida…" /></PageContainer>;
   const data = state.data;
   if (!data) {
     return (

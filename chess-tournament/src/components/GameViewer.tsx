@@ -194,14 +194,15 @@ export function GameViewer({
     }
   }, [ply]);
 
-  // Enlace profundo: mantener ?ply=N en la URL sin recargar. La base se
-  // deriva del pathname actual: en la demo estática de GitHub Pages la app
-  // vive bajo /chess_tournament/, y sin anteponerla la URL dejaría de ser
-  // recargable allí (404). En local la base es simplemente "/".
+  // Enlace profundo: conservar la ruta estática /partidas/ver?id=N y
+  // actualizar únicamente ?ply=N. No usar /partidas/[id]: esa ruta dinámica
+  // no existe en la exportación estática de GitHub Pages.
   useEffect(() => {
-    const base = window.location.pathname.match(/^(.*\/)partidas\//)?.[1] ?? "/";
-    const url = ply > 0 ? `${base}partidas/${game.id}?ply=${ply}` : `${base}partidas/${game.id}`;
-    window.history.replaceState(null, "", url);
+    const url = new URL(window.location.href);
+    url.searchParams.set("id", String(game.id));
+    if (ply > 0) url.searchParams.set("ply", String(ply));
+    else url.searchParams.delete("ply");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [ply, game.id]);
 
   // Agrupar jugadas por número para el historial (con su símbolo de anotación:
