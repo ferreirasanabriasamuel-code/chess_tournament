@@ -19,9 +19,9 @@ const smallIcon = { size: 16, attrs: { ...icon.attrs } };
 const TrophyIcon = () => (<svg width={icon.size} height={icon.size} {...icon.attrs}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1" /></svg>);
 const SwordsIcon = () => (<svg width={icon.size} height={icon.size} {...icon.attrs}><path d="M4 4l7 7M4 4v3M4 4h3M20 4l-7 7M20 4v3M20 4h-3" /><path d="M11 11l-4 4 2 2 4-4M13 11l4 4-2 2-4-4" /><path d="M6 18l-2 2M18 18l2 2" /></svg>);
 const GamesIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" strokeWidth="1.2" /></svg>);
-const SparkleIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /></svg>);
-const AlertIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 4 2.5 20h19L12 4Z" /><path d="M12 10v4M12 17.5v.5" /></svg>);
-const KnightIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" /><path d="M16.5 18c1-2 2.5-5 2.5-9a7 7 0 0 0-7-7H6.635a1 1 0 0 0-.768 1.64L7 5l-2.32 5.802a2 2 0 0 0 .95 2.526l2.87 1.456" /><path d="m15 5 1.425-1.425" /><path d="m17 8 1.53-1.53" /><path d="M9.713 12.185 7 18" /></svg>);
+const BrightMoveIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /><circle cx="12" cy="12" r="5" /><path d="m10 12 1.3 1.3L14.5 10" /></svg>);
+const ErrorIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>);
+const BookIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" /><path d="M4 5.5V21M8 7h8M8 11h7" /></svg>);
 
 export function HomeView() {
   const state = useAsyncData(
@@ -51,10 +51,10 @@ export function HomeView() {
           <div className="max-w-2xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accentdim px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-accenthi">
               <span className="h-1.5 w-1.5 rounded-full bg-accenthi shadow-[0_0_10px_rgba(154,203,104,0.8)]" />
-              Chess Tournament · Arena competitiva
+              Chess Tournament Arena
             </div>
             <h1 className="max-w-xl text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-tx1 sm:text-4xl lg:text-[46px]">
-              Cada partida escribe <span className="text-accenthi">la historia.</span>
+              Cada partida una <span className="text-accenthi">victoria.</span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-6 text-tx2 sm:text-[15px]">
               El punto de encuentro de nuestros torneos, jugadores y grandes momentos sobre el tablero.
@@ -64,7 +64,7 @@ export function HomeView() {
                 <TrophyIcon /><span className="ml-2">Explorar torneos</span>
               </Link>
               <Link href="/partidas" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.045] px-5 text-[13px] font-semibold text-tx1 transition-colors hover:border-accent/35 hover:bg-white/[0.07]">
-                Ver partidas <span className="ml-2 text-accenthi">↗</span>
+                Ver partidas
               </Link>
             </div>
           </div>
@@ -96,13 +96,13 @@ export function HomeView() {
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><TrophyIcon /></div>
             <h2 className="text-lg font-bold text-tx1">Torneos</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">Categorías, divisiones, campeones e historial de competencias.</p>
-            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Explorar <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Explorar </span>
           </div>
         </Link>
         <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-gold group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
           <div className="ct-feature-orb" aria-hidden="true" />
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
-            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><TrophyIcon /></div>
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="relative inline-flex"><TrophyIcon /><svg className="absolute -top-2 left-1/2 -translate-x-1/2" width="13" height="10" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 5 5 4 4-7 4 7 5-4-2 10H5L3 5Z" /><path d="M5 17h14" /></svg></span></div>
             <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">La eliminatoria final entre los representantes de las divisiones.</p>
             <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
@@ -125,9 +125,9 @@ export function HomeView() {
         </div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <CompactLink href="/enfrentamientos" icon={<SwordsIcon />} label="Enfrentamientos" />
-          <CompactLink href="/jugadas/brillantes" icon={<SparkleIcon />} label="Jugadas brillantes" />
-          <CompactLink href="/jugadas/errores" icon={<AlertIcon />} label="Errores" />
-          <CompactLink href="/jugadas/aperturas" icon={<KnightIcon />} label="Aperturas" />
+          <CompactLink href="/jugadas/brillantes" icon={<BrightMoveIcon />} label="Jugadas brillantes" />
+          <CompactLink href="/jugadas/errores" icon={<ErrorIcon />} label="Errores" />
+          <CompactLink href="/jugadas/aperturas" icon={<BookIcon />} label="Aperturas" />
         </div>
       </section>
 
