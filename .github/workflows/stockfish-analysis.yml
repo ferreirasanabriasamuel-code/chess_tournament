@@ -2,8 +2,12 @@ name: Análisis Stockfish (worker)
 
 on:
   workflow_dispatch:
+  # Red de seguridad: cada push a main barre la cola.
+  push:
+    branches: [main]
+  # Fuera de los minutos pico (:00/:30), donde GitHub omite runs programados.
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "13,43 * * * *"
 
 concurrency:
   group: stockfish-analysis
