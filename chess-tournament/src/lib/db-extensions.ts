@@ -170,7 +170,7 @@ export async function getTournamentsForAdmin(): Promise<
     finalist1: (t.finalist1 as string) ?? null, finalist2: (t.finalist2 as string) ?? null,
     result: (t.result as string) ?? null, champion: (t.champion as string) ?? null,
     notes: (t.notes as string) ?? null, finalGameId: (t.finalGameId as number) ?? null,
-gameCount: countByTour.get(t.id as number) ?? 0,
+    gameCount: countByTour.get(t.id as number) ?? 0,
   }));
 }
 
