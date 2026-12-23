@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Breadcrumbs, Card, ConfigNotice, DemoBadge, EmptyState, Label, Notice, PageContainer, PageTitle, Table, Td, Th } from "@/components/ui";
+import { Breadcrumbs, Card, ConfigNotice, EmptyState, Label, Notice, PageContainer, PageTitle, Table, Td, Th } from "@/components/ui";
 import { formatDate, resultLabel } from "@/lib/format";
 import { getTournamentForPage } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
@@ -42,7 +42,7 @@ export function TorneoVerView() {
   return (
     <PageContainer>
       <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, ...(division ? [{ label: division.name, href: `/categorias/ver?code=${division.code}` }] : []), { label: tournament.name }]} />
-      <PageTitle title={<span className="flex flex-wrap items-center gap-3">{tournament.name}{tournament.isDemo ? <DemoBadge /> : null}</span>} subtitle={tournament.notes ?? undefined} />
+      <PageTitle title={<span className="flex flex-wrap items-center gap-3">{tournament.name}</span>} subtitle={tournament.notes ?? undefined} />
       <Card>
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           {info.map((row) => (
