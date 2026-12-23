@@ -11,7 +11,7 @@ import { ChesserlyFab } from "./ChesserlyFab";
 function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
-      <rect x="0.5" y="0.5" width="19" height="19" rx="4" fill="#1b1b1a" stroke="rgba(255,255,255,0.14)" />
+      <rect x="0.5" y="0.5" width="19" height="19" rx="4" fill="#1b1b1a" />
       <rect x="2" y="2" width="8" height="8" rx="1" fill="#c9c6bd" />
       <rect x="10" y="2" width="8" height="8" rx="1" fill="#61615c" />
       <rect x="2" y="10" width="8" height="8" rx="1" fill="#61615c" />
@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Chess Tournament — inicio"
         >
           <LogoMark />
-          <span className="whitespace-nowrap text-[14.5px] font-semibold text-tx1">Chess Tournament</span>
+          <span className="whitespace-nowrap text-[15.5px] font-semibold text-tx1">Chess Tournament</span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -246,7 +246,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Chess Tournament — inicio"
         >
           <LogoMark size={26} />
-          <span className="whitespace-nowrap text-[14px] font-semibold text-tx1">Chess Tournament</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold text-tx1">Chess Tournament</span>
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
