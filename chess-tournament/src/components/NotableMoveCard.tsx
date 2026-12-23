@@ -3,7 +3,6 @@ import { Board } from "@/components/chess/Board";
 import { ClassificationBadge } from "@/components/chess/ClassificationBadge";
 import { CLASSIFICATIONS, type ClassificationKey } from "@/lib/pgn/classifications";
 import { cleanComment, formatDate } from "@/lib/format";
-import { DemoBadge } from "@/components/ui";
 
 export interface NotableMoveCardData {
   /** La media-jugada destacada (fila NotableMove). */
@@ -26,7 +25,6 @@ export interface NotableMoveCardData {
     black: string;
     date?: string | null;
     event?: string | null;
-    isDemo: boolean;
     tournament?: { id: number; name: string } | null;
     division?: { code: string; shortName: string; name: string } | null;
   };
@@ -80,7 +78,6 @@ export function NotableMoveCard({ data }: { data: NotableMoveCardData }) {
         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-tx3">
           {game.division ? <span className="font-mono">{game.division.shortName}</span> : null}
           {context ? <span className="truncate">· {context}</span> : null}
-          {game.isDemo ? <DemoBadge /> : null}
         </p>
         {cleanComment(move.comment ?? "") ? (
           <p className="mt-2 line-clamp-2 border-l-2 border-line pl-2.5 text-[12px] leading-4 text-tx2">
