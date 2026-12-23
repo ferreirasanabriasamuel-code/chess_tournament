@@ -4,7 +4,7 @@
 
 ## Rama de trabajo
 
-Toda la migración se realiza en migration/complete-supabase. main no debe modificarse ni fusionarse hasta completar las verificaciones y recibir autorización expresa.
+La rama migration/complete-supabase se integró en main mediante el PR #1 (2026-12-22) y las correcciones posteriores entraron por los PRs #2–#9. main es la rama de integración y publicación; los cambios siguen entrando por Pull Request.
 
 ## Componentes presentes
 
@@ -60,13 +60,19 @@ No guardar claves privadas ni tokens en el repositorio. La clave anon/publishabl
 - Edge Function trigger-analysis: ref del workflow pasa a ser el secret opcional GH_REF (por defecto main). Antes del merge el disparo inmediato con ref main fallaría (el workflow solo existe en esta rama).
 - Re-verificación completa en el HEAD final: tsc y lint limpios; build estático 20 rutas; test:parser 108/108; test:import 50/50; test:analysis, test:stockfish y worker con la partida oficial (146/146 posiciones) superados; batería RLS ampliada (anon / autenticado sin rol / admin / propietario): 46/46.
 
+### Diagnóstico del análisis automático (2026-12-23)
+
+- Síntoma inicial reportado: partida 4 con AnalysisJob pending (attempts=0, startedAt=null) y OPTIONS → HTTP 500 en trigger-analysis (función v4).
+- Verificación contra producción con la clave publishable del sitio: la función desplegada responde OPTIONS 204 con CORS correcto (allow-origin del sitio, methods POST/OPTIONS, Vary: Origin), POST sin sesión 401 «No autenticado.», POST con sesión no válida 401 «Sesión no válida.» y GET 405 — mensajes exactos del código de main. La función desplegada YA corresponde al código actual de main; el 500 pertenecía al despliegue anterior (v4), ya reemplazado.
+- Causa raíz del trabajo atrapado: con el disparo de importación caído por aquel 500, la única vía de recuperación era el cron "*/30 * * * *", que sólo dispara en los minutos pico (:00/:30), donde GitHub documenta retrasos y omisiones de los runs programados. De las ~29 ventanas entre el merge a main (22:05Z del 22-12) y el mediodía del 23-12, el cron disparó sólo 2 veces (runs #23 y #24, barridos con la cola vacía); ninguna durante las 4+ ventanas en que el trabajo estuvo pendiente (00:42–02:45Z).
+- El análisis de la partida 4 terminó a las 02:45:14Z (64/64 posiciones, precisión 86.3%/83.0%, Stockfish 19 WASM depth 10) sin run de Actions correspondiente: se ejecutó fuera de GitHub Actions (worker local). Cualquiera que fuera la vía, la cadena automática no lo produjo.
+- Corrección: cron "13,43 * * * *" (fuera de picos, mantiene el barrido cada ~30 min) y disparo push a main como red de seguridad: cada integración barre la cola (~1 min con la cola vacía gracias al gate empty=). Los eventos push funcionan de forma fiable en este repositorio (5 runs de gh-pages el 23-12). El disparo inmediato por Edge Function al confirmar una importación se conserva sin cambios.
+
 ### Pendientes del propietario (acciones concretas)
 
-1. GitHub → Settings → Secrets and variables → Actions: crear NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (variables) y DATABASE_URL (secret) con los valores del proyecto Supabase existente. El build de esta auditoría usó la URL pública conocida y una anon key de marcador: el sitio publicado real necesita las variables auténticas.
-2. Supabase → Edge Functions: desplegar trigger-analysis (todavía no está desplegada) y configurar sus secrets GH_REPO, GH_PAT y, mientras no se fusione la migración, GH_REF = migration/complete-supabase. Sin GH_REF la función dispara ref main, donde stockfish-analysis.yml todavía no existe, y GitHub responde 502. Tras el merge, eliminar GH_REF o volver a "main". Un 403 al invocar con sesión indicaría falta de fila AdminProfile; un 500, secrets ausentes.
-3. Supabase → Authentication → URL Configuration → Redirect URLs: añadir https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password (SIN barra final). Sin esa entrada, Supabase rechaza el envío del correo de crear/restablecer contraseña.
-4. Tras autorizar la integración a main: el workflow stockfish-analysis.yml debe existir en la rama predeterminada para que el cron cada 30 minutos y el disparo desde la Edge Function (ref main) funcionen. Hoy sólo está en esta rama.
-5. Probar el flujo completo con el administrador real: login del panel, importación PGN, cola y análisis (requiere los puntos 1, 2 y 3).
+1. Verificar GH_PAT/GH_REPO en Supabase → Edge Functions → Secrets: con sesión de administrador, pulsar una vez «Iniciar worker ahora» (o importar una partida de prueba) y comprobar que aparece un run nuevo de «Análisis Stockfish (worker)» con evento workflow_dispatch. Un 500 con «faltan los secrets» o un 502 «GitHub rechazó el disparo» indican que falta configurarlos. (El barrido por cron y por push a main no depende de este token.)
+2. Supabase → Authentication → URL Configuration → Redirect URLs: confirmar https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password (SIN barra final) para el enlace de crear/restablecer contraseña.
+3. Vigilar en Actions que aparecen runs «Scheduled» de «Análisis Stockfish (worker)» en los minutos :13/:43 tras la corrección del cron. Si tras varios ciclos no aparece ninguno, revisar Settings → Actions → General (política de acciones permitidas) y el estado del workflow.
 
 ## Restricciones
 
@@ -74,4 +80,5 @@ No guardar claves privadas ni tokens en el repositorio. La clave anon/publishabl
 - No ejecutar prisma db push contra Supabase.
 - No conservar ni importar datos antiguos: la base se configuró para comenzar limpia.
 - Mantener la identidad del administrador existente al adaptar la autenticación.
-- No hacer merge, no modificar main ni desplegar una versión definitiva sin autorización expresa.
+- Integrar cambios en main mediante Pull Requests; no reescribir historial publicado.
+- No exponer secrets ni claves privadas en código, logs ni documentación.
