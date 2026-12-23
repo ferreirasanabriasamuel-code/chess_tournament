@@ -31,6 +31,7 @@
 
   /* Tipografía */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jbmono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
@@ -261,4 +262,37 @@ a.ct-glass:hover {
     transition: none;
     transform: none;
   }
+}
+
+
+/* Jerarquía tipográfica: Manrope para títulos, Inter para lectura y JetBrains Mono para datos. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-weight: 750;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 650;
+}
+
+/* Los controles conservan la tipografía de lectura para máxima claridad. */
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
 }
