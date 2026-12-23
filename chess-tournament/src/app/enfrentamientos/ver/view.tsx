@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Breadcrumbs, Card, ConfigNotice, DemoBadge, EmptyState, Label, Notice, PageContainer, PageTitle } from "@/components/ui";
+import { Breadcrumbs, Card, ConfigNotice, EmptyState, Label, Notice, PageContainer, PageTitle } from "@/components/ui";
 import { divisionShort, formatDate, resultShort } from "@/lib/format";
 import { getMatchupBySlug, getMatchupDetail } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
@@ -71,7 +71,6 @@ export function EnfrentamientoVerView() {
                       <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">{shortA}</span>
                       {e.playerA}<span className="text-tx3">vs</span>{e.playerB}
                       <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">{shortB}</span>
-                      {e.isDemo ? <DemoBadge /> : null}
                     </p>
                     <p className="mt-1 text-[12.5px] text-tx3">{formatDate(e.date)}</p>
                   </div>
