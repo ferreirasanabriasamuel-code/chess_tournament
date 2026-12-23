@@ -51,7 +51,7 @@ export function LogoutButton() {
         router.push("/admin/login");
         router.refresh();
       }}
-      className="shrink-0 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-tx3 transition-colors hover:bg-white/[0.05] hover:text-tx1"
+      className="shrink-0 rounded-lg border border-line bg-bg2 px-3 py-1.5 text-[12px] font-semibold text-tx2 shadow-sm transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       Cerrar sesión
     </button>
