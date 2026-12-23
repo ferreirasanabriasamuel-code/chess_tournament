@@ -1,12 +1,11 @@
 "use client";
 
-// Contenido del panel de administración: estadísticas, últimas partidas,
-// purga de datos de demostración (RPC purge_demo) y cambio de contraseña.
+// Contenido del panel de administración: estadísticas, últimas partidas y seguridad.
 
 import { useState } from "react";
 import Link from "next/link";
 import { Card, Label, Notice } from "@/components/ui";
-import { DemoPurgeButton, PasswordForm } from "@/components/AdminActions";
+import { PasswordForm } from "@/components/AdminActions";
 import { formatDate, resultShort } from "@/lib/format";
 import { getAdminStats } from "@/lib/db-extensions";
 import { useAsyncData } from "@/lib/use-async";
@@ -23,7 +22,7 @@ export function AdminDashboardView() {
     return <p className="text-[13px] text-tx3">Cargando datos del panel…</p>;
   }
 
-  const { games, tournaments, encounters, brilliants, demoCount, recent } = state.data;
+  const { games, tournaments, encounters, brilliants, recent } = state.data;
   const stats = [
     { value: games, label: "Partidas" },
     { value: tournaments, label: "Torneos" },
@@ -84,17 +83,6 @@ export function AdminDashboardView() {
         </section>
 
         <div className="flex flex-col gap-4">
-          <section>
-            <h2 className="mb-3 text-[16px] font-semibold text-tx1">Datos de demostración</h2>
-            <Card>
-              <p className="text-[13px] leading-5 text-tx2">
-                {demoCount > 0
-                  ? `Hay ${demoCount} partida(s) de demostración marcadas como DEMO. Puedes eliminarlas todas para dejar la plataforma lista con datos reales.`
-                  : "No hay datos de demostración en la base de datos."}
-              </p>
-              {demoCount > 0 ? <DemoPurgeButton onPurged={reload} /> : null}
-            </Card>
-          </section>
           <section>
             <h2 className="mb-3 text-[16px] font-semibold text-tx1">Seguridad</h2>
             <PasswordForm />
