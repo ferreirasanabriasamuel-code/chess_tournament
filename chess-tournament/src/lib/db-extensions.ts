@@ -140,12 +140,12 @@ export async function getNotableMovesWithCards(classifications: string[], limit 
 // Panel de administración
 // ---------------------------------------------------------------------------
 
-export async function getGamesOptions(): Promise<{ id: number; label: string; tournamentId: number | null; result: string }[]> {
+export async function getGamesOptions(): Promise<{ id: number; label: string; tournamentId: number | null; divisionId: number | null; result: string }[]> {
   if (!isSupabaseConfigured) return [];
-  const { data, error } = await getSupabase().from("Game").select("id,white,black,result,tournamentId").order("id", { ascending: false });
+  const { data, error } = await getSupabase().from("Game").select("id,white,black,result,tournamentId,divisionId").order("id", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as { id: number; white: string; black: string; result: string; tournamentId: number | null }[]).map((g) => ({
-    id: g.id, label: `${g.white} vs ${g.black} (${g.result})`, tournamentId: g.tournamentId, result: g.result,
+    id: g.id, label: `${g.white} vs ${g.black} (${g.result})`, tournamentId: g.tournamentId, divisionId: g.divisionId, result: g.result,
   }));
 }
 
