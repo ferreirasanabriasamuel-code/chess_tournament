@@ -35,9 +35,15 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
   async function save() {
     setBusy(true); setError(null); setSaved(false);
     try {
-      for (const n of [1, 2, 3, 4] as const) {
-        if (!row[`category${n}DivisionId` as const] || !row[`category${n}Player` as const]?.trim()) {
-          throw new Error(`Completa la división y el jugador representante de la categoría ${n}.`);
+      const representatives = [
+        { n: 1, divisionId: row.category1DivisionId, player: row.category1Player },
+        { n: 2, divisionId: row.category2DivisionId, player: row.category2Player },
+        { n: 3, divisionId: row.category3DivisionId, player: row.category3Player },
+        { n: 4, divisionId: row.category4DivisionId, player: row.category4Player },
+      ];
+      for (const rep of representatives) {
+        if (!rep.divisionId || !rep.player?.trim()) {
+          throw new Error(`Completa la división y el jugador representante de la categoría ${rep.n}.`);
         }
       }
       const { error: updateError } = await getSupabase().from("GranTournament").update({
@@ -52,10 +58,12 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
     } catch (e) { setError(supabaseErrorMessage(e)); }
     finally { setBusy(false); }
   }
-  const reps = [1,2,3,4].map((n) => ({
-    n, divisionId: row[`category${n}DivisionId` as "category1DivisionId"],
-    player: row[`category${n}Player` as "category1Player"] ?? "",
-  }));
+  const reps = [
+    { n: 1, divisionId: row.category1DivisionId, player: row.category1Player ?? "" },
+    { n: 2, divisionId: row.category2DivisionId, player: row.category2Player ?? "" },
+    { n: 3, divisionId: row.category3DivisionId, player: row.category3Player ?? "" },
+    { n: 4, divisionId: row.category4DivisionId, player: row.category4Player ?? "" },
+  ];
   const divisionName = (id: number | null) => data.divisions.find((d) => d.id === id)?.shortName ?? "—";
   const semi1Winner = winner(data.games[row.semi1GameId ?? -1]);
   const semi2Winner = winner(data.games[row.semi2GameId ?? -1]);
