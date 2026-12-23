@@ -60,25 +60,18 @@ const Icons = {
   ),
   sparkle: () => (
     <svg {...iconProps} aria-hidden="true">
-      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
-      <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" strokeWidth="1.3" />
+      <path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15l-5.62 2.95 1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z" />
     </svg>
   ),
   alert: () => (
     <svg {...iconProps} aria-hidden="true">
-      <path d="M12 4 2.5 20h19L12 4Z" />
-      <path d="M12 10v4M12 17.5v.5" />
+      <path d="m6 6 12 12M18 6 6 18" />
     </svg>
   ),
-  // Caballo de ajedrez minimalista (línea, estilo Lucide ISC). Se usa en el
-  // acceso a «Aperturas» y, a mayor tamaño, en el botón flotante de Chesserly.
-  knight: () => (
+  book: () => (
     <svg {...iconProps} aria-hidden="true">
-      <path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
-      <path d="M16.5 18c1-2 2.5-5 2.5-9a7 7 0 0 0-7-7H6.635a1 1 0 0 0-.768 1.64L7 5l-2.32 5.802a2 2 0 0 0 .95 2.526l2.87 1.456" />
-      <path d="m15 5 1.425-1.425" />
-      <path d="m17 8 1.53-1.53" />
-      <path d="M9.713 12.185 7 18" />
+      <path d="M12 6.2C9.8 4.5 6.5 4 3 4.8v14c3.5-.8 6.8-.3 9 1.4 2.2-1.7 5.5-2.2 9-1.4v-14c-3.5-.8-6.8-.3-9 1.4Z" />
+      <path d="M12 6.2v14" />
     </svg>
   ),
   shield: () => (
@@ -114,7 +107,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
       { href: "/partidas", label: "Partidas", icon: Icons.games },
       { href: "/jugadas/brillantes", label: "Jugadas brillantes", icon: Icons.sparkle },
       { href: "/jugadas/errores", label: "Errores", icon: Icons.alert },
-      { href: "/jugadas/aperturas", label: "Aperturas", icon: Icons.knight },
+      { href: "/jugadas/aperturas", label: "Aperturas", icon: Icons.book },
     ],
   },
 ];
