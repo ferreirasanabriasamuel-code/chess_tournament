@@ -260,8 +260,8 @@ export function buttonClass(variant: 'primary' | 'secondary' | 'ghost' | 'danger
   const base =
     'inline-flex h-[34px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45'
   const variants: Record<string, string> = {
-    primary: 'bg-accent text-[#10130B] shadow-[0_3px_10px_rgba(134,182,86,0.16),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-accenthi hover:shadow-[0_5px_14px_rgba(134,182,86,0.2)]',
-    secondary: 'border border-linest bg-gradient-to-b from-white/[0.055] to-white/[0.015] text-tx1 shadow-[0_2px_7px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.045)] hover:border-accent hover:text-accenthi',
+    primary: 'bg-accent text-[#10130B] shadow-[0_3px_10px_rgba(134,182,86,0.16)] hover:bg-accenthi hover:shadow-[0_5px_14px_rgba(134,182,86,0.2)]',
+    secondary: 'border border-linest bg-white/[0.025] text-tx1 shadow-[0_2px_7px_rgba(0,0,0,0.12)] hover:border-accent hover:text-accenthi',
     ghost: 'text-tx2 hover:bg-white/[0.06] hover:text-tx1',
     danger: 'border border-danger/40 text-danger hover:bg-danger/15',
   }
