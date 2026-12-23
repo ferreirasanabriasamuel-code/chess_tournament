@@ -105,7 +105,7 @@ export function HomeView() {
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="relative inline-flex"><TrophyIcon /><svg className="absolute -top-2 left-1/2 -translate-x-1/2" width="13" height="10" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 5 5 4 4-7 4 7 5-4-2 10H5L3 5Z" /><path d="M5 17h14" /></svg></span></div>
             <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">La eliminatoria final entre los representantes de las divisiones.</p>
-            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final </span>
           </div>
         </Link>
         <Link href="/partidas" className="ct-feature-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
@@ -114,7 +114,7 @@ export function HomeView() {
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-accent/20 bg-accentdim text-accenthi"><GamesIcon /></div>
             <h2 className="text-lg font-bold text-tx1">Partidas</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">Explora encuentros, reproduce partidas y consulta sus análisis.</p>
-            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Ver archivo <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Ver archivo </span>
           </div>
         </Link>
       </section>
