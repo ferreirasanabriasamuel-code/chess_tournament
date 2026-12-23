@@ -54,16 +54,28 @@ export function HomeView() {
   const [stats, recent, matchups, champions] = state.data;
   return (
     <PageContainer>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <PortalCard href="/categorias" icon={<TrophyIcon />} title="Torneos por categoría" description="Las 4 Categorías y sus 8 secciones, con su historial completo de torneos, campeones y partidas finales." />
-        <PortalCard href="/enfrentamientos" icon={<SwordsIcon />} title="Enfrentamientos entre divisiones" description="1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B: historial de cada duelo y contador de victorias." />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <CompactLink href="/partidas" icon={<GamesIcon />} label="Partidas" meta={stats.games} />
-        <CompactLink href="/jugadas/brillantes" icon={<SparkleIcon />} label="Brillantes" />
-        <CompactLink href="/jugadas/errores" icon={<AlertIcon />} label="Errores" />
-        <CompactLink href="/jugadas/aperturas" icon={<KnightIcon />} label="Aperturas" />
-      </div>
+      <header className="mb-6">
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Chess Tournament</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-tx1">Centro de competición</h1>
+        <p className="mt-1 text-sm text-tx2">Accede a los torneos, consulta partidas y descubre los momentos destacados.</p>
+      </header>
+      <section aria-label="Secciones principales" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <PortalCard href="/categorias" icon={<TrophyIcon />} title="Torneos" description="Categorías, divisiones, campeones e historial de competencias." />
+        <PortalCard href="/gran-torneo" icon={<TrophyIcon />} title="Gran Torneo" description="La eliminatoria final entre los ocho representantes de las divisiones." />
+        <PortalCard href="/partidas" icon={<GamesIcon />} title="Partidas" description="Explora encuentros, reproduce partidas y consulta sus análisis." />
+      </section>
+      <section aria-label="Accesos rápidos" className="mt-6">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-[13px] font-semibold text-tx1">Accesos rápidos</h2>
+          <span className="text-[11px] text-tx3">Explora por categoría</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <CompactLink href="/enfrentamientos" icon={<SwordsIcon />} label="Enfrentamientos" />
+          <CompactLink href="/jugadas/brillantes" icon={<SparkleIcon />} label="Jugadas brillantes" />
+          <CompactLink href="/jugadas/errores" icon={<AlertIcon />} label="Errores" />
+          <CompactLink href="/jugadas/aperturas" icon={<KnightIcon />} label="Aperturas" />
+        </div>
+      </section>
       <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border border-line bg-bg2/60 ct-glass px-4 py-3">
         <HomeStat value={stats.games} label="partidas" />
         <HomeStat value={stats.tournaments} label="torneos" />
