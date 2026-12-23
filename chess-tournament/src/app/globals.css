@@ -195,3 +195,70 @@ textarea {
   }
 }
 
+
+
+/* Glass Chess Arena: cristal ahumado, reflejos cálidos y acento verde. */
+body {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(134, 182, 86, 0.105), transparent 34rem),
+    radial-gradient(ellipse at 92% 38%, rgba(110, 132, 91, 0.075), transparent 30rem),
+    linear-gradient(145deg, #111311 0%, #111111 48%, #141512 100%);
+  background-attachment: fixed;
+}
+
+.ct-glass {
+  position: relative;
+  background: linear-gradient(145deg, rgba(42, 47, 38, 0.76), rgba(25, 28, 25, 0.72)) !important;
+  border-color: rgba(226, 235, 216, 0.13) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(128%);
+  backdrop-filter: blur(18px) saturate(128%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    0 10px 28px rgba(0, 0, 0, 0.16);
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease,
+    transform 220ms ease;
+}
+
+.ct-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,0.055), transparent 38%, transparent 72%, rgba(134,182,86,0.035));
+}
+
+a.ct-glass:hover {
+  border-color: rgba(154, 203, 104, 0.42) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 14px 34px rgba(0, 0, 0, 0.24),
+    0 0 22px rgba(134, 182, 86, 0.055);
+  transform: translateY(-2px);
+}
+
+.ct-glass-nav {
+  background: rgba(20, 23, 20, 0.82) !important;
+  border-color: rgba(226, 235, 216, 0.12) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255,255,255,0.045);
+}
+
+@media (max-width: 640px) {
+  .ct-glass {
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+    backdrop-filter: blur(12px) saturate(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-glass,
+  .ct-glass:hover {
+    transition: none;
+    transform: none;
+  }
+}
