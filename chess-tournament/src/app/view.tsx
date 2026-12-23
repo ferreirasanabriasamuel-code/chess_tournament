@@ -54,15 +54,78 @@ export function HomeView() {
   const [stats, recent, matchups, champions] = state.data;
   return (
     <PageContainer>
-      <header className="mb-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Chess Tournament</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-tx1">Centro de competición</h1>
-        <p className="mt-1 text-sm text-tx2">Accede a los torneos, consulta partidas y descubre los momentos destacados.</p>
+      <header className="ct-hero relative mb-7 overflow-hidden rounded-[26px] border border-line px-5 py-7 sm:px-8 sm:py-9">
+        <div className="ct-hero-glow" aria-hidden="true" />
+        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="max-w-2xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accentdim px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-accenthi">
+              <span className="h-1.5 w-1.5 rounded-full bg-accenthi shadow-[0_0_10px_rgba(154,203,104,0.8)]" />
+              Chess Tournament · Arena competitiva
+            </div>
+            <h1 className="max-w-xl text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-tx1 sm:text-4xl lg:text-[46px]">
+              Cada partida escribe <span className="text-accenthi">la historia.</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-tx2 sm:text-[15px]">
+              El punto de encuentro de nuestros torneos, jugadores y grandes momentos sobre el tablero.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/categorias" className="ct-hero-primary inline-flex h-11 items-center justify-center rounded-xl px-5 text-[13px] font-bold text-[#11150e]">
+                <TrophyIcon /><span className="ml-2">Explorar torneos</span>
+              </Link>
+              <Link href="/partidas" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.045] px-5 text-[13px] font-semibold text-tx1 transition-colors hover:border-accent/35 hover:bg-white/[0.07]">
+                Ver partidas <span className="ml-2 text-accenthi">↗</span>
+              </Link>
+            </div>
+          </div>
+          <div className="ct-hero-board mx-auto hidden w-full max-w-[230px] rounded-2xl border border-white/10 p-2.5 lg:block" aria-hidden="true">
+            <div className="grid grid-cols-4 overflow-hidden rounded-lg">
+              {Array.from({ length: 16 }, (_, i) => (
+                <div key={i} className={`ct-board-square aspect-square ${(Math.floor(i / 4) + i % 4) % 2 === 0 ? "ct-board-light" : "ct-board-dark"}`}>
+                  {([0, 3, 12, 15].includes(i)) ? <span className="text-2xl opacity-80">{i === 0 || i === 15 ? "♜" : "♞"}</span> : null}
+                  {i === 5 || i === 10 ? <span className="text-2xl text-accenthi/90">♟</span> : null}
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center justify-between px-1 text-[9px] font-semibold uppercase tracking-[0.17em] text-tx3">
+              <span>Strategy</span><span>Precision</span><span>Legacy</span>
+            </div>
+          </div>
+        </div>
+        <div className="relative z-10 mt-8 grid grid-cols-2 gap-2 border-t border-white/[0.09] pt-5 sm:grid-cols-4 sm:gap-5">
+          <div><div className="font-display text-2xl font-extrabold tracking-tight text-tx1">{stats.games}</div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-tx3">Partidas</div></div>
+          <div><div className="font-display text-2xl font-extrabold tracking-tight text-tx1">{stats.tournaments}</div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-tx3">Torneos</div></div>
+          <div><div className="font-display text-2xl font-extrabold tracking-tight text-tx1">{stats.brilliants}</div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-tx3">Jugadas brillantes</div></div>
+          <div><div className="font-display text-2xl font-extrabold tracking-tight text-tx1">{stats.encounters}</div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-tx3">Enfrentamientos</div></div>
+        </div>
       </header>
       <section aria-label="Secciones principales" className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <PortalCard href="/categorias" icon={<TrophyIcon />} title="Torneos" description="Categorías, divisiones, campeones e historial de competencias." />
-        <PortalCard href="/gran-torneo" icon={<TrophyIcon />} title="Gran Torneo" description="La eliminatoria final entre los ocho representantes de las divisiones." />
-        <PortalCard href="/partidas" icon={<GamesIcon />} title="Partidas" description="Explora encuentros, reproduce partidas y consulta sus análisis." />
+        <Link href="/categorias" className="ct-feature-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
+          <div className="ct-feature-orb" aria-hidden="true" />
+          <div className="relative z-10 flex h-full min-h-[142px] flex-col">
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><TrophyIcon /></div>
+            <h2 className="text-lg font-bold text-tx1">Torneos</h2>
+            <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">Categorías, divisiones, campeones e historial de competencias.</p>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Explorar <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+          </div>
+        </Link>
+        <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-gold group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
+          <div className="ct-feature-orb" aria-hidden="true" />
+          <div className="relative z-10 flex h-full min-h-[142px] flex-col">
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><TrophyIcon /></div>
+            <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
+            <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">La eliminatoria final entre los representantes de las divisiones.</p>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+          </div>
+        </Link>
+        <Link href="/partidas" className="ct-feature-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
+          <div className="ct-feature-orb" aria-hidden="true" />
+          <div className="relative z-10 flex h-full min-h-[142px] flex-col">
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-accent/20 bg-accentdim text-accenthi"><GamesIcon /></div>
+            <h2 className="text-lg font-bold text-tx1">Partidas</h2>
+            <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">Explora encuentros, reproduce partidas y consulta sus análisis.</p>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-accenthi">Ver archivo <span className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+          </div>
+        </Link>
       </section>
       <section aria-label="Accesos rápidos" className="mt-6">
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -76,12 +139,7 @@ export function HomeView() {
           <CompactLink href="/jugadas/aperturas" icon={<KnightIcon />} label="Aperturas" />
         </div>
       </section>
-      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border border-line bg-bg2/60 ct-glass px-4 py-3">
-        <HomeStat value={stats.games} label="partidas" />
-        <HomeStat value={stats.tournaments} label="torneos" />
-        <HomeStat value={stats.brilliants} label="brillantes" />
-        <HomeStat value={stats.encounters} label="enfrentamientos" />
-      </div>
+
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section>
           <div className="mb-3 flex items-center justify-between">
