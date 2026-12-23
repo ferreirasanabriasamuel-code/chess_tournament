@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { Breadcrumbs, ConfigNotice, DemoBadge, EmptyState, Notice, PageContainer, PageTitle, Table, Td, Th } from "@/components/ui";
+import { Breadcrumbs, ConfigNotice, EmptyState, Notice, PageContainer, PageTitle, Table, Td, Th } from "@/components/ui";
 import { formatDate, resultShort } from "@/lib/format";
 import { getGamesListWithContext } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
@@ -42,7 +42,6 @@ export function PartidasView() {
                 <Td className="text-[12.5px] text-tx2">{g.eco ? <span className="font-mono text-tx3">{g.eco}</span> : "—"}</Td>
                 <Td className="text-[12.5px] text-tx2">
                   <span className="flex items-center gap-1.5">
-                    {g.isDemo ? <DemoBadge /> : null}
                     {g.division ? <Link href={`/categorias/ver?code=${g.division.code}`} className="font-mono text-tx3 hover:text-accenthi">{g.division.shortName}</Link> : null}
                     {g.tournament ? <Link href={`/torneos/ver?id=${g.tournament.id}`} className="max-w-[130px] truncate hover:text-accenthi">{g.tournament.name}</Link> : null}
                   </span>
