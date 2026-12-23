@@ -69,6 +69,11 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
   const semi2Winner = winner(data.games[row.semi2GameId ?? -1]);
 
   async function removeGame(key: StageKey) {
+    const gameId = row[key];
+    if (gameId) {
+      const { error: markError } = await getSupabase().from("Game").update({ isGranTournament: false }).eq("id", gameId);
+      if (markError) { setError(supabaseErrorMessage(markError)); return; }
+    }
     const { error: updateError } = await getSupabase().from("GranTournament").update({ [key]: null, updatedAt: new Date().toISOString() }).eq("id", 1);
     if (updateError) { setError(supabaseErrorMessage(updateError)); return; }
     reload();
