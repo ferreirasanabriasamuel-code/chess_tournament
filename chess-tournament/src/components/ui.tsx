@@ -49,7 +49,7 @@ export function Card({
   as?: 'div' | 'section' | 'article' | 'li'
 }) {
   return (
-    <As className={`rounded-[10px] border border-line bg-bg2 p-4 ${className}`}>{children}</As>
+    <As className={`rounded-[10px] border border-line bg-bg2 p-4 ct-glass ${className}`}>{children}</As>
   )
 }
 
@@ -66,7 +66,7 @@ export function CardLink({
   return (
     <Link
       href={href}
-      className={`block rounded-[10px] border border-line bg-bg2 p-4 transition-[border-color,background-color,transform] duration-150 hover:border-accent/50 hover:bg-bg3/30 active:scale-[0.995] ${className}`}
+      className={`block rounded-[10px] border border-line bg-bg2 ct-glass p-4 transition-[border-color,background-color,transform] duration-150 hover:border-accent/50 hover:bg-bg3/30 active:scale-[0.995] ${className}`}
     >
       {children}
     </Link>
@@ -92,7 +92,7 @@ export function PortalCard({
   return (
     <Link
       href={href}
-      className="group flex min-h-[200px] flex-col justify-between rounded-2xl border border-line bg-bg2 p-6 transition-[border-color,background-color] duration-150 hover:border-accent/60 hover:bg-bg3/25 focus-visible:border-accent md:min-h-[240px]"
+      className="group ct-glass flex min-h-[200px] flex-col justify-between rounded-2xl border border-line bg-bg2 p-6 transition-[border-color,background-color] duration-150 hover:border-accent/60 hover:bg-bg3/25 focus-visible:border-accent md:min-h-[240px]"
     >
       <div>
         <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-linest bg-bg3 text-tx2 transition-[color,border-color,background-color] duration-150 group-hover:border-accent/40 group-hover:bg-accentdim group-hover:text-accent">
@@ -139,7 +139,7 @@ export function CompactLink({
   return (
     <Link
       href={href}
-      className="group flex h-[58px] items-center gap-3 rounded-xl border border-line bg-bg2 px-4 transition-[border-color,background-color] duration-150 hover:border-accent/50 hover:bg-bg3/25 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+      className="group ct-glass flex h-[58px] items-center gap-3 rounded-xl border border-line bg-bg2 px-4 transition-[border-color,background-color] duration-150 hover:border-accent/50 hover:bg-bg3/25 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
     >
       <span className="shrink-0 text-tx3 transition-colors group-hover:text-accent">{icon}</span>
       <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-tx1">{label}</span>
