@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {/* Barra lateral de escritorio */}
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
+      <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
           href="/"
           className="flex h-14 items-center justify-center gap-2.5 border-b border-line px-3"
@@ -221,7 +221,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Barra superior móvil */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b border-line bg-bg1/95 px-4 backdrop-blur lg:hidden">
+      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b border-line bg-bg1/95 px-4 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
@@ -266,7 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="absolute inset-0 bg-black/50"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="ct-fade absolute inset-y-0 left-0 flex w-[268px] flex-col border-r border-line bg-bg1 pt-14 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+          <div className="ct-fade ct-glass-nav absolute inset-y-0 left-0 flex w-[268px] flex-col border-r border-line bg-bg1 pt-14 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
             <NavLinks pathname={pathname} onNavigate={() => setMenuOpen(false)} />
             <SidebarFooter />
           </div>
