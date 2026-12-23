@@ -56,20 +56,35 @@ Sin esa entrada, Supabase rechaza el envío del correo. La URL va SIN barra fina
 
 ## Edge Function trigger-analysis
 
-La función se encuentra en ../supabase/functions/trigger-analysis/index.ts. Valida el JWT, obtiene el usuario mediante Supabase Auth, comprueba AdminProfile.role = admin y sólo entonces llama a GitHub Actions.
+La función se encuentra en ../supabase/functions/trigger-analysis/index.ts. Responde al preflight OPTIONS con 204 sin autenticación (CORS para el sitio público), valida el JWT con Supabase Auth, comprueba AdminProfile.role = admin y sólo entonces dispara el workflow stockfish-analysis.yml contra la rama main.
 
 En Supabase → Edge Functions → Secrets deben existir:
 - GH_REPO = ferreirasanabriasamuel-code/chess_tournament
 - GH_PAT = token de GitHub con Actions: write y acceso al repositorio.
-- GH_REF (opcional) = rama que ejecuta el workflow. Por defecto "main".
 
-SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. No las copies al frontend. La función despacha stockfish-analysis.yml en la rama GH_REF (por defecto main): el workflow debe existir en esa rama para que el disparo inmediato desde el panel funcione. Mientras la migración no se fusione, stockfish-analysis.yml SOLO existe en migration/complete-supabase: configura GH_REF = migration/complete-supabase durante esa etapa y vuelve a "main" (o elimina el secret) tras el merge. El barrido programado (cron cada 30 min) solo actúa desde la rama predeterminada, así que también queda pendiente del merge.
+SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. No las copies al frontend. (El antiguo secret opcional GH_REF ya no se usa: la función dispara siempre la rama main, donde vive el workflow.)
 
-La función debe desplegarse desde el proyecto Supabase correcto. Tras desplegarla, prueba el flujo con una sesión de administrador; una llamada sin sesión debe rechazarse.
+Despliegue desde la raíz del repositorio, con la CLI de Supabase (`supabase login` previo):
+
+    supabase functions deploy trigger-analysis --project-ref yolxxrqqnhzaxeoiqpax --no-verify-jwt
+
+El flag --no-verify-jwt es necesario para que el preflight OPTIONS del navegador (que no viaja con Authorization) llegue a la función. No expone nada: la propia función valida sesión y rol (sin sesión responde 401 «No autenticado.», con sesión no válida 401 «Sesión no válida.» y sin rol admin 403).
+
+Verificación rápida tras desplegar, sin credenciales:
+- OPTIONS debe devolver 204 con Access-Control-Allow-Origin del sitio.
+- POST sin Authorization debe devolver 401 con {"error":"No autenticado."}.
+- GET debe devolver 405.
+
+El disparo real del workflow se prueba con una sesión de administrador desde el panel: al confirmar una importación (o pulsar «Iniciar worker ahora») debe aparecer un run «workflow_dispatch» de «Análisis Stockfish (worker)» en Actions. Un 500 con «faltan los secrets» o un 502 «GitHub rechazó el disparo» indican que GH_REPO/GH_PAT no están configurados.
 
 ## Cola de análisis
 
-La RPC import_game crea la partida y un registro pendiente en AnalysisJob. El worker de GitHub Actions usa DATABASE_URL para reclamar trabajos con claim_analysis_job, recuperar trabajos obsoletos mediante requeue_stale_analysis_jobs y guardar el progreso/resultado.
+La RPC import_game crea la partida y un registro pendiente en AnalysisJob (idempotente: reintentar el disparo no duplica trabajos). El worker de GitHub Actions usa DATABASE_URL para reclamar trabajos con claim_analysis_job, recuperar trabajos obsoletos mediante requeue_stale_analysis_jobs y guardar el progreso/resultado.
+
+El workflow stockfish-analysis.yml se dispara por tres vías, de modo que ningún trabajo quede indefinidamente en cola:
+1. Edge Function trigger-analysis: al confirmar una importación (o al pulsar «Iniciar worker ahora» en el panel), disparo inmediato.
+2. Cron cada 30 minutos en los minutos 13 y 43, fuera de los picos de carga documentados de GitHub Actions (:00/:30), donde los runs programados sufren retrasos u omisiones.
+3. Cada push a main: barrido de seguridad; si la cola está vacía termina en ~1 minuto.
 
 Otras funciones RPC usadas por el panel:
 - replace_game_pgn
