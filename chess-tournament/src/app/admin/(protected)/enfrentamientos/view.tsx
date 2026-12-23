@@ -34,7 +34,6 @@ export function EnfrentamientosAdminView() {
             result: e.result,
             gameId: e.gameId,
             notes: e.notes,
-            isDemo: e.isDemo,
           }))
           .filter((e) => MATCHUP_PAIRINGS.some(([a, b]) => a === e.divisionACode && b === e.divisionBCode)),
         games,
