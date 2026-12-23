@@ -27,7 +27,7 @@ export function GranTournamentView() {
   const state = useAsyncData(() => getGranTournamentData(), []);
   if (state.phase === "no-config") return <PageContainer><ConfigNotice /></PageContainer>;
   if (state.phase === "error") return <PageContainer><Notice kind="error">No se pudo cargar el Gran Torneo: {state.message}</Notice></PageContainer>;
-  if (state.phase === "loading") return <PageContainer />;
+  if (state.phase === "loading") return <PageContainer><></></PageContainer>;
   const data = state.data;
   if (!data) return <PageContainer><EmptyState title="Gran Torneo todavía no configurado" hint="El administrador debe seleccionar los cuatro representantes y cargar las partidas." /></PageContainer>;
   const {row,games,divisions}=data;
