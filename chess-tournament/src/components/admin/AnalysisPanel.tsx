@@ -55,7 +55,7 @@ const STATUS_COLOR: Record<string, string> = {
   failed: "#E5484D",
 };
 
-export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged?: () => void }) {
+export function AnalysisPanel({ gameId }: { gameId: number }) {
   const [state, setState] = useState<AnalysisState | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -84,8 +84,6 @@ export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged
       const needsPolling = s?.active || s?.game.analysisStatus === "pending" || s?.game.analysisStatus === "in_progress";
       if (needsPolling) {
         timerRef.current = setTimeout(tick, 1500);
-      } else if (s) {
-        onChanged?.();
       }
     };
     void tick();
@@ -93,8 +91,7 @@ export function AnalysisPanel({ gameId, onChanged }: { gameId: number; onChanged
       stop = true;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId]);
+  }, [gameId, load]);
 
   async function start() {
     setBusy(true);
