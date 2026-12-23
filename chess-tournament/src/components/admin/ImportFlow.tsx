@@ -464,7 +464,8 @@ export function ImportFlow({
           ) : null}
 
           {/* Paso 3: contexto y confirmación */}
-          <div className={granTournamentMode ? "hidden" : "mt-5 border-t border-line pt-5"}>
+          <div className="mt-5 border-t border-line pt-5">
+            {!granTournamentMode ? <>
             <h3 className="text-[14px] font-semibold text-tx1">3 · Confirmar categoría y torneo</h3>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
@@ -553,6 +554,7 @@ export function ImportFlow({
               </div>
             ) : null}
 
+            </> : null}
             <div className="mt-4 flex items-center gap-3">
               <button
                 type="button"
