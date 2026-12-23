@@ -20,7 +20,7 @@ const TrophyIcon = () => (<svg width={icon.size} height={icon.size} {...icon.att
 const SwordsIcon = () => (<svg width={icon.size} height={icon.size} {...icon.attrs}><path d="M4 4l7 7M4 4v3M4 4h3M20 4l-7 7M20 4v3M20 4h-3" /><path d="M11 11l-4 4 2 2 4-4M13 11l4 4-2 2-4-4" /><path d="M6 18l-2 2M18 18l2 2" /></svg>);
 const GamesIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" strokeWidth="1.2" /></svg>);
 const BrightMoveIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15l-5.62 2.95 1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z" /></svg>);
-const ErrorIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>);
+const ErrorIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="m6 6 12 12M18 6 6 18" /></svg>);
 const BookIcon = () => (<svg width={smallIcon.size} height={smallIcon.size} {...smallIcon.attrs}><path d="M12 6.2C9.8 4.5 6.5 4 3 4.8v14c3.5-.8 6.8-.3 9 1.4 2.2-1.7 5.5-2.2 9-1.4v-14c-3.5-.8-6.8-.3-9 1.4Z" /><path d="M12 6.2v14" /></svg>);
 
 export function HomeView() {
