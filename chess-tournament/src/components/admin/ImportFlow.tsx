@@ -83,12 +83,14 @@ export function ImportFlow({
   encounters,
   onImported,
   granTournamentMode = false,
+  expectedPlayers,
 }: {
   divisions: AdminDivision[]
   tournaments: ImportTournamentOption[]
   encounters: ImportEncounterOption[]
   onImported?: (gameId: number) => void
   granTournamentMode?: boolean
+  expectedPlayers?: [string, string] | null
 }) {
   const [pgn, setPgn] = useState("")
   const [fileName, setFileName] = useState<string | null>(null)
@@ -172,6 +174,14 @@ export function ImportFlow({
       if (!game) throw new Error("Partida no encontrada en el PGN.")
       if (granTournamentMode && game.parsed.result !== "1-0" && game.parsed.result !== "0-1") {
         throw new Error("El Gran Torneo solo admite partidas decisivas: el PGN debe terminar en 1-0 o 0-1.")
+      }
+      if (granTournamentMode) {
+        if (!expectedPlayers?.[0] || !expectedPlayers?.[1]) throw new Error("Primero configura los dos jugadores de esta fase en el cuadro del Gran Torneo.")
+        const actual = [game.parsed.headers.White, game.parsed.headers.Black].map((name) => (name ?? "").trim().toLocaleLowerCase());
+        const expected = expectedPlayers.map((name) => name.trim().toLocaleLowerCase());
+        if (actual.length !== 2 || !expected.every((name) => actual.includes(name))) {
+          throw new Error(`El PGN debe corresponder exactamente a estos dos jugadores: ${expectedPlayers.join(" vs ")}.`)
+        }
       }
       const payload = await buildImportPayload({
         parsed: game.parsed,
