@@ -2,7 +2,6 @@
 
 // ---------------------------------------------------------------------------
 // Acciones administrativas (cliente, Supabase):
-//  - DemoPurgeButton: purga de datos de demostración (RPC purge_demo).
 //  - PasswordForm: cambio de contraseña (Supabase Auth; verifica la actual
 //    volviendo a autenticar antes de actualizarla).
 //  - DeleteButton: borrado con confirmación; la operación la aporta el
@@ -13,45 +12,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
-
-/** Botón para eliminar todos los datos de demostración. */
-export function DemoPurgeButton({ onPurged }: { onPurged?: () => void }) {
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
-
-  return (
-    <div className="mt-3">
-      <button
-        type="button"
-        disabled={busy}
-        className={buttonClass("danger")}
-        onClick={async () => {
-          if (!window.confirm("¿Eliminar TODOS los datos de demostración? Esta acción no se puede deshacer.")) return
-          setBusy(true)
-          try {
-            const { data, error } = await getSupabase().rpc("purge_demo")
-            if (error) throw error
-            const deleted = (data ?? {}) as { games?: number; tournaments?: number; encounters?: number }
-            setMsg(
-              `Eliminadas ${deleted.games ?? 0} partidas, ${deleted.tournaments ?? 0} torneos y ` +
-                `${deleted.encounters ?? 0} enfrentamientos de demostración.`
-            )
-            onPurged?.()
-            router.refresh()
-          } catch (e) {
-            setMsg(e instanceof Error ? e.message : "Error al eliminar.")
-          } finally {
-            setBusy(false)
-          }
-        }}
-      >
-        {busy ? "Eliminando…" : "Eliminar datos de demostración"}
-      </button>
-      {msg ? <p className="mt-2 text-[12.5px] text-tx2">{msg}</p> : null}
-    </div>
-  )
-}
 
 /** Formulario de cambio de contraseña (Supabase Auth). */
 export function PasswordForm() {
