@@ -144,7 +144,7 @@ export async function getGamesOptions(): Promise<{ id: number; label: string; to
   if (!isSupabaseConfigured) return [];
   const { data, error } = await getSupabase().from("Game").select("id,white,black,result,tournamentId,divisionId").eq("isGranTournament", false).order("id", { ascending: false });
   if (error) throw error;
-  return ((data ?? []) as { id: number; white: string; black: string; result: string; tournamentId: number | null }[]).map((g) => ({
+  return ((data ?? []) as { id: number; white: string; black: string; result: string; tournamentId: number | null; divisionId: number | null }[]).map((g) => ({
     id: g.id, label: `${g.white} vs ${g.black} (${g.result})`, tournamentId: g.tournamentId, divisionId: g.divisionId, result: g.result,
   }));
 }
