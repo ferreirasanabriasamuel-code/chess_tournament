@@ -37,7 +37,6 @@ export interface TournamentRow {
   champion: string | null;
   notes: string | null;
   finalGameId: number | null;
-  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -54,7 +53,6 @@ export interface EncounterRow {
   result: string | null;
   gameId: number | null;
   notes: string | null;
-  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,7 +87,6 @@ export interface GameRow {
   analysisStats: string | null;
   divisionId: number | null;
   tournamentId: number | null;
-  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -117,7 +114,7 @@ export const MATCHUP_PAIRINGS: [string, string][] = [
 ];
 
 const GAME_LIST_FIELDS =
-  "id,white,black,whiteElo,blackElo,date,sortDate,result,eco,openingName,divisionId,tournamentId,isDemo,analysisStatus,analysisEngine,analysisDepth,plyCount,createdAt";
+  "id,white,black,whiteElo,blackElo,date,sortDate,result,eco,openingName,divisionId,tournamentId,analysisStatus,analysisEngine,analysisDepth,plyCount,createdAt";
 
 export async function getDivisions(): Promise<DivisionRow[]> {
   if (!isSupabaseConfigured) return [];
