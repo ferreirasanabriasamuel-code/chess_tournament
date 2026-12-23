@@ -1,5 +1,4 @@
 -- Gran Torneo: una edición activa, cuatro representantes y tres partidas eliminatorias.
-alter table public."Game" add column if not exists "isGranTournament" boolean not null default false;
 create table if not exists public."GranTournament" (
   "id" smallint primary key default 1 check ("id" = 1),
   "category1DivisionId" bigint references public."Division"("id") on delete set null,
