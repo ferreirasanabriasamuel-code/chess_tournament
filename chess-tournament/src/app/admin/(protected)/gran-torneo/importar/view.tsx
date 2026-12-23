@@ -60,6 +60,8 @@ export function GranTournamentImportView() {
   if (!stage || !(stage in stages)) return <PageContainer><Notice kind="error">Fase de Gran Torneo no válida.</Notice><Link href="/admin/gran-torneo" className="mt-3 inline-block text-accent">Volver al Gran Torneo</Link></PageContainer>;
 
   async function attach(gameId: number) {
+    const { error: markError } = await getSupabase().from("Game").update({ isGranTournament: true }).eq("id", gameId);
+    if (markError) throw markError;
     const { error } = await getSupabase().from("GranTournament").update({ [stage]: gameId, updatedAt: new Date().toISOString() }).eq("id", 1);
     if (error) throw error;
     router.push("/admin/gran-torneo");
