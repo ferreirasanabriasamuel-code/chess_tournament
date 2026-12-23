@@ -90,7 +90,7 @@ export function PasswordForm() {
       }}
     >
       <p className="mb-3 text-[13px] leading-5 text-tx2">
-        Cambia la contraseña de tu cuenta de administrador (la gestiona Supabase Auth).
+        Cambia de vez en cuando la contraseña de tu cuenta de administrador (la gestiona Supabase Auth).
       </p>
       <input
         type="password"
