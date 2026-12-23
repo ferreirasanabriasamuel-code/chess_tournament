@@ -15,7 +15,6 @@ export interface StoreGameInput {
   divisionId?: number | null;
   tournamentId?: number | null;
   encounterId?: number | null;
-  isDemo?: boolean;
   /** Marcar la partida como final del torneo indicado (requiere tournamentId). */
   isFinal?: boolean;
 }
@@ -104,7 +103,6 @@ export async function buildImportPayload(input: StoreGameInput) {
       // analizada — solo parseada. El pipeline del worker actualiza este estado.
       divisionId: input.divisionId ?? null,
       tournamentId: input.tournamentId ?? null,
-      isDemo: input.isDemo ?? false,
     },
     notableMoves: buildNotableRows(parsed.moves),
     encounterId: input.encounterId ?? null,
