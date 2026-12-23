@@ -106,6 +106,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
       { href: "/partidas", label: "Partidas", icon: Icons.games },
       { href: "/categorias", label: "Categorías", icon: Icons.trophy },
       { href: "/enfrentamientos", label: "Enfrentamientos", icon: Icons.swords },
+      { href: "/gran-torneo", label: "Gran Torneo", icon: Icons.trophy },
     ],
   },
   {
