@@ -98,7 +98,6 @@ export function HomeView() {
           </div>
         </Link>
         <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-gold group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
-          <div className="ct-feature-orb" aria-hidden="true" />
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="flex h-8 w-7 flex-col items-center justify-center"><svg className="relative left-[-0.5px] block shrink-0 -mb-1" width="14" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4 L8 8 L12 1 L16 8 L21 4 L19 15 H5 Z" /></svg><TrophyIcon /></span></div>
             <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
@@ -107,7 +106,6 @@ export function HomeView() {
           </div>
         </Link>
         <Link href="/partidas" className="ct-feature-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
-          <div className="ct-feature-orb" aria-hidden="true" />
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-accent/20 bg-accentdim text-accenthi"><GamesIcon /></div>
             <h2 className="text-lg font-bold text-tx1">Partidas</h2>
