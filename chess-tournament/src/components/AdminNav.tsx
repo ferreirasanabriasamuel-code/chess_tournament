@@ -26,7 +26,7 @@ export function AdminNav() {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-medium transition-colors ${
-                  active ? "bg-bg3 text-tx1" : "text-tx2 hover:bg-white/[0.05] hover:text-tx1"
+                  active ? "bg-accentdim text-accenthi shadow-[inset_0_0_0_1px_rgba(134,182,86,0.18)]" : "text-tx2 hover:bg-white/[0.05] hover:text-tx1"
                 }`}
               >
                 {tab.label}
