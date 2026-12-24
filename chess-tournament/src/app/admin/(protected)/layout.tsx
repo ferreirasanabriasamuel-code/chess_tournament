@@ -37,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (session.state === "no-config") {
     return (
-      <div className="min-h-screen bg-bg0">
+      <div className="ct-admin min-h-screen bg-bg0">
         <div className="mx-auto max-w-[560px] px-4 pt-16">
           <div className="rounded-[10px] border border-amber/40 bg-amber/10 px-4 py-3.5 text-[13px] leading-5 text-amber">
             <p className="font-semibold">Supabase no está configurado en este build.</p>
@@ -76,7 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-bg0">
-      <div className="border-b border-line bg-bg1">
+      <div className="ct-admin-topbar ct-glass-nav border-b border-line bg-bg1">
         <div className="mx-auto flex h-12 max-w-[1100px] items-center justify-between gap-4 px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="shrink-0 rounded-md border border-amber/40 bg-amber/10 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-amber">
