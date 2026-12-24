@@ -11,23 +11,17 @@
 
 export const CHESSERLY_URL = "https://chesserly.blitzo.workers.dev/";
 
-/** Peón de ajedrez minimalista en estilo de línea. */
-export function PawnGlyph({ size = 26, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
+/** Peón sólido basado en Material Symbols chess-pawn-2-rounded. */
+export function PawnGlyph({ size = 26 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      fill="currentColor"
       aria-hidden="true"
     >
-      <circle cx="12" cy="5" r="2.5" />
-      <path d="M9.5 8.5h5l.5 3.5 2.5 5H6.5l2.5-5 .5-3.5Z" />
-      <path d="M8 17h8l1.5 4h-11L8 17Z" />
+      <path d="M5.825 22q-.75 0-1.25-.55T4.2 20.175q.425-1.8 1.575-3.225t2.875-2.225q-.8-.725-1.225-1.687T7 11q0-1.35.663-2.5T9.5 6.675q-.25-.375-.375-.8T9 5q0-1.25.875-2.125T12 2t2.125.875T15 5q0 .45-.125.875t-.375.8q1.175.675 1.838 1.825T17 11q0 1.075-.437 2.038t-1.238 1.687q1.725.8 2.875 2.225t1.575 3.225q.175.725-.325 1.275t-1.275.55z" />
     </svg>
   );
 }
