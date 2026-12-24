@@ -51,6 +51,13 @@ const Icons = {
       <path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1" />
     </svg>
   ),
+  medal: () => (
+    <svg {...iconProps} aria-hidden="true">
+      <path d="M7.21 15L2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12L5.12 2.2M13 12l5.88-9.8M8 7h8" />
+      <circle cx="12" cy="17" r="5" />
+      <path d="M12 18v-2h-.5" />
+    </svg>
+  ),
   swords: () => (
     <svg {...iconProps} aria-hidden="true">
       <path d="M4 4l7 7M4 4v3M4 4h3M20 4l-7 7M20 4v3M20 4h-3" />
@@ -97,7 +104,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     title: "Torneos",
     items: [
       { href: "/categorias", label: "Categorías y divisiones", icon: Icons.trophy },
-      { href: "/gran-torneo", label: "Gran Torneo", icon: Icons.trophy },
+      { href: "/gran-torneo", label: "Gran Torneo", icon: Icons.medal },
       { href: "/enfrentamientos", label: "Enfrentamientos", icon: Icons.swords },
     ],
   },
