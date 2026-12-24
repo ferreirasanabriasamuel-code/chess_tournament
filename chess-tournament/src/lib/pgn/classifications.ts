@@ -71,19 +71,19 @@ export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
     description: 'Jugada excepcional, difícil de encontrar para la mayoría.',
   },
   great: {
-    key: 'great', label: 'Gran jugada', order: 1, color: '#5C7CFA', kind: 'outstanding',
+    key: 'great', label: 'Muy buena', order: 1, color: '#5C7CFA', kind: 'outstanding',
     mark: { kind: 'text', text: '!' },
     description: 'La única jugada que mantiene la posición; el resto pierde.',
   },
   best: {
-    key: 'best', label: 'Mejor', order: 2, color: '#66BB6A', kind: 'positive',
-    mark: { kind: 'text', text: '!' },
+    key: 'best', label: 'Mejor jugada', order: 2, color: '#66BB6A', kind: 'positive',
+    mark: { kind: 'icon', icon: 'star' },
     description: 'La mejor jugada según el PGN o el motor de análisis.',
   },
   excellent: {
     key: 'excellent', label: 'Excelente', order: 3, color: '#8BC34A', kind: 'positive',
-    mark: { kind: 'icon', icon: 'check' },
-    description: 'Muy buena jugada, aunque no la única posible.',
+    mark: { kind: 'text', text: '!' },
+    description: 'Jugada excelente, aunque no necesariamente la única posible.',
   },
   good: {
     key: 'good', label: 'Buena', order: 4, color: '#AED581', kind: 'positive',
@@ -106,12 +106,12 @@ export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
     description: 'Entrega una ventaja clara.',
   },
   miss: {
-    key: 'miss', label: 'Fallo', order: 8, color: '#EF6C57', kind: 'negative',
+    key: 'miss', label: 'Oportunidad perdida', order: 8, color: '#EF6C57', kind: 'negative',
     mark: { kind: 'icon', icon: 'cross' },
     description: 'Había algo mucho mejor.',
   },
   blunder: {
-    key: 'blunder', label: 'Error garrafal', order: 9, color: '#E5484D', kind: 'negative',
+    key: 'blunder', label: 'Error grave', order: 9, color: '#E5484D', kind: 'negative',
     mark: { kind: 'text', text: '??' },
     description: 'Entrega una ventaja decisiva.',
   },
