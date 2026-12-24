@@ -62,7 +62,7 @@ export function GranTournamentView() {
       </div>
       {winner(gf) ? <div className="mt-4 rounded-xl border border-accent/30 bg-accent/5 p-4 text-center">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-accenthi">Campeón del Gran Torneo</p>
-        <p className="mt-1 text-[22px] font-bold text-tx1">{winner(gf)}</p>
+        <p className="mt-1 flex items-center justify-center gap-2 text-[22px] font-bold text-tx1">{winner(gf)}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="m12 5.75l-3.614 6L3 8.25l1.5 10h15l1.5-10l-5.386 3.5Z" /></svg></p>
       </div> : null}
     </div>
   </PageContainer>;
