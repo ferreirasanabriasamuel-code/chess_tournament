@@ -30,7 +30,7 @@ export function CategoriasView() {
                   <div className="mt-3 flex items-center gap-4">
                     <span className="text-[12px] text-tx3"><span className="font-mono text-tx2">{tournamentCount}</span> torneos</span>
                     <span className="text-[12px] text-tx3"><span className="font-mono text-tx2">{gameCount}</span> partidas</span>
-                    {lastChampion ? <span className="truncate text-[12px] text-tx3">Último campeón: <span className="text-tx2">{lastChampion.champion}</span></span> : null}
+                    {lastChampion ? <span className="flex min-w-0 items-center gap-1 text-[12px] text-tx3">Último campeón: <span className="flex min-w-0 items-center gap-1 text-tx2"><span className="truncate">{lastChampion.champion}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="m12 5.75l-3.614 6L3 8.25l1.5 10h15l1.5-10l-5.386 3.5Z" /></svg></span></span> : null}
                   </div>
                 </div>
                 {d.divisionLetter === "A" && d.categoryNumber === 1 ? <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wide text-amber">Élite</span> : null}
