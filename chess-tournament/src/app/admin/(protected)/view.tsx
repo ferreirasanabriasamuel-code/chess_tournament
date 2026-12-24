@@ -67,7 +67,7 @@ export function AdminDashboardView() {
           ) : (
             <ul className="flex flex-col gap-2">
               {recent.map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg2 px-4 py-2.5">
+                <li key={g.id} className="ct-glass flex items-center justify-between gap-3 rounded-lg border border-line bg-bg2 px-4 py-2.5">
                   <Link
                     href={`/admin/partidas/ver?id=${g.id}`}
                     className="min-w-0 flex-1 truncate text-[13.5px] text-tx1 hover:text-accenthi"
