@@ -99,7 +99,7 @@ export function HomeView() {
         </Link>
         <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-gold group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
-            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><span className="flex h-8 w-7 flex-col items-center justify-center"><svg className="relative left-[-0.5px] block shrink-0 -mb-1" width="14" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4 L8 8 L12 1 L16 8 L21 4 L19 15 H5 Z" /></svg><TrophyIcon /></span></div>
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber"><svg width={icon.size} height={icon.size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.21 15L2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12L5.12 2.2M13 12l5.88-9.8M8 7h8" /><circle cx="12" cy="17" r="5" /><path d="M12 18v-2h-.5" /></svg></div>
             <h2 className="text-lg font-bold text-tx1">Gran Torneo</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">La eliminatoria final entre los representantes de las divisiones.</p>
             <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">La gran final </span>
