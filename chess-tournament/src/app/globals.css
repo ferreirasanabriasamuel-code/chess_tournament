@@ -301,14 +301,8 @@ textarea {
 /* Identidad Arena: portada editorial, tablero y tarjetas de acceso. */
 .ct-hero {
   isolation: isolate;
-  background:
-    radial-gradient(ellipse at 78% 22%, rgba(134,182,86,.14), transparent 28rem),
-    linear-gradient(118deg, rgba(35,42,31,.96), rgba(21,25,21,.94) 58%, rgba(20,23,20,.98));
+  background:linear-gradient(118deg, rgba(35,42,31,.96), rgba(21,25,21,.94) 58%, rgba(20,23,20,.98));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 22px 55px rgba(0,0,0,.2);
-}
-.ct-hero-glow {
-  position:absolute; width:24rem; height:24rem; right:-7rem; top:-13rem;
-  border-radius:999px; background:rgba(134,182,86,.12); filter:blur(55px); pointer-events:none;
 }
 .ct-hero-primary {
   background:linear-gradient(135deg,#a8d879,#82b84f);
@@ -332,30 +326,12 @@ textarea {
 }
 .ct-feature-card:hover { transform:translateY(-4px); border-color:rgba(154,203,104,.38); box-shadow:0 16px 34px rgba(0,0,0,.22),0 0 24px rgba(134,182,86,.06); }
 .ct-feature-card-gold { background:linear-gradient(145deg,rgba(55,46,28,.72),rgba(27,28,24,.9)); }
-.ct-feature-orb {
-  position:absolute; width:130px; height:130px; right:-54px; top:-58px; border-radius:50%;
-  background:rgba(134,182,86,.1); filter:blur(24px); transition:opacity 220ms ease,transform 220ms ease;
-}
-.ct-feature-card-gold .ct-feature-orb { background:rgba(217,165,33,.12); }
-.ct-feature-card:hover .ct-feature-orb { transform:scale(1.25); opacity:1.3; }
 @media (prefers-reduced-motion:reduce) {
-  .ct-hero-primary,.ct-feature-card,.ct-feature-orb { transition:none; transform:none; }
+  .ct-hero-primary,.ct-feature-card { transition:none; transform:none; }
 }
 
 
 /* Rendimiento móvil: conservar el aspecto premium sin filtros costosos. */
-/* Evitar filtros de desenfoque y capas fijas, costosos en móviles. */
-.ct-hero-glow {
-  background: radial-gradient(ellipse at center, rgba(134,182,86,.16), transparent 68%);
-  filter: none;
-}
-.ct-feature-orb {
-  background: radial-gradient(circle, rgba(134,182,86,.13), transparent 70%);
-  filter: none;
-}
-.ct-feature-card-gold .ct-feature-orb {
-  background: radial-gradient(circle, rgba(217,165,33,.15), transparent 70%);
-}
 .ct-glass,
 .ct-glass-nav {
   -webkit-backdrop-filter: none;
