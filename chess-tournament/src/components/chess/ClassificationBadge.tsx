@@ -80,7 +80,7 @@ export function ClassificationBadge({
       style={{
         width: s.box,
         height: s.box,
-        borderRadius: s.radius,
+        borderRadius: 9999,
         backgroundColor: meta.color,
         boxShadow: "inset 0 -1px 0 rgba(0,0,0,0.18)",
       }}
