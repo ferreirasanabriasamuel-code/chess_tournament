@@ -49,7 +49,7 @@ export function HomeView() {
         <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="max-w-2xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accentdim px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-accenthi">
-              <svg width="15" height="18" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" className="shrink-0"><path d="M302.7 64L143 288h95.8l-29.5 160L369 224h-95.8l29.5-160z" /></svg>
+              <svg width="19" height="23" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" className="shrink-0"><path d="M302.7 64L143 288h95.8l-29.5 160L369 224h-95.8l29.5-160z" /></svg>
               Chess Tournament Arena
             </div>
             <h1 className="max-w-xl text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-tx1 sm:text-4xl lg:text-[46px]">
