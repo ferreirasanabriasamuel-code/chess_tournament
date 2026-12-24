@@ -177,7 +177,7 @@ export function HomeView() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-tx1">
                           <span className="truncate">{t.champion}</span>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="M3 8l4 4 5-7 5 7 4-4v9H3V8Z" /></svg>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="m12 5.75l-3.614 6L3 8.25l1.5 10h15l1.5-10l-5.386 3.5Z" /></svg>
                         </span>
                         <span className="mt-0.5 block truncate text-[12px] text-tx3">{t.name}</span>
                       </span>
