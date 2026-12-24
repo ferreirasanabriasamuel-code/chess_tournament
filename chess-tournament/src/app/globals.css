@@ -466,3 +466,47 @@ input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   tbody tr { transition: none; }
 }
+
+
+/* Panel administrativo: misma identidad visual Arena, aplicada de forma
+   coherente a navegación, formularios, tablas y superficies de gestión. */
+.ct-admin {
+  min-height: 100vh;
+}
+.ct-admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: rgba(20,23,20,.98) !important;
+  border-color: rgba(226,235,216,.12) !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.045);
+}
+.ct-admin [class*="rounded-"][class*="border"]:not(button):not(a) {
+  border-color: rgba(226,235,216,.13);
+}
+.ct-admin :where(section, article, form) > :where(div, ul, table) {
+  border-color: rgba(226,235,216,.12);
+}
+.ct-admin :where(input, select, textarea) {
+  background-color: rgba(13,15,13,.76);
+  border-color: rgba(226,235,216,.16);
+  color: var(--color-tx1);
+}
+.ct-admin table {
+  border-color: rgba(226,235,216,.12);
+}
+.ct-admin thead,
+.ct-admin thead tr {
+  background: rgba(134,182,86,.075);
+}
+.ct-admin tbody tr:hover {
+  background: rgba(134,182,86,.055);
+}
+.ct-admin :where(button, a):focus-visible {
+  outline-color: var(--color-accenthi);
+}
+@media (max-width: 640px) {
+  .ct-admin-topbar {
+    position: relative;
+  }
+}
