@@ -9,6 +9,7 @@ import { Breadcrumbs, Card, ConfigNotice, EmptyState, Label, Notice, PageContain
 import { divisionShort, formatDate, resultShort } from "@/lib/format";
 import { getMatchupBySlug, getMatchupDetail } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
+import { ChampionCrown } from "@/components/ChampionCrown";
 
 export function EnfrentamientoVerView() {
   const params = useSearchParams();
@@ -38,6 +39,7 @@ export function EnfrentamientoVerView() {
   const { divisionA, divisionB, counters, encounters } = data;
   const shortA = divisionShort(divisionA.code);
   const shortB = divisionShort(divisionB.code);
+  const matchupChampion = counters.winsA > counters.winsB ? { name: divisionA.name, short: shortA } : counters.winsB > counters.winsA ? { name: divisionB.name, short: shortB } : null;
   const resultBadge = (result: string | null) => {
     if (result === "A") return { text: `Ganó ${shortA}`, cls: "text-accenthi border-accent/40 bg-accentdim" };
     if (result === "B") return { text: `Ganó ${shortB}`, cls: "text-accenthi border-accent/40 bg-accentdim" };
@@ -55,6 +57,16 @@ export function EnfrentamientoVerView() {
           <div className="rounded-lg border border-line bg-bg3 px-3 py-3 text-center"><p className="font-mono text-[26px] font-semibold leading-8 text-tx1">{counters.winsB}</p><Label>Victorias {shortB}</Label></div>
         </div>
         <p className="mt-3 text-center text-[11.5px] text-tx3">Sobre {counters.total} resultado{counters.total === 1 ? "" : "s"} registrado{counters.total === 1 ? "" : "s"}.</p>
+      </Card>
+      <Card className="!mt-4 !p-4">
+        {matchupChampion ? (
+          <div className="flex items-center justify-center gap-2 text-center">
+            <ChampionCrown tier="silver" size={20} />
+            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Líder del enfrentamiento</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
+          </div>
+        ) : (
+          <p className="text-center text-[12.5px] text-tx3">Sin campeón definido: el enfrentamiento está empatado o aún no tiene victorias.</p>
+        )}
       </Card>
       <h2 className="mb-3 mt-8 text-[16px] font-semibold text-tx1">Historial</h2>
       {encounters.length === 0 ? (
