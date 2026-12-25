@@ -113,7 +113,6 @@ export function HomeView() {
       <section aria-label="Accesos rápidos" className="mt-6">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-[13px] font-semibold text-tx1">Accesos rápidos</h2>
-          <span className="text-[11px] text-tx3">Explora por categoría</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <CompactLink href="/enfrentamientos" icon={<SwordsIcon />} label="Enfrentamientos" />
