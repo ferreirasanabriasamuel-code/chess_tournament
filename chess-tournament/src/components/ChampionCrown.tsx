@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 type CrownTier = "gold" | "silver" | "bronze";
 
 const finish: Record<CrownTier, { light: string; mid: string; dark: string; stroke: string }> = {
@@ -8,7 +10,8 @@ const finish: Record<CrownTier, { light: string; mid: string; dark: string; stro
 
 export function ChampionCrown({ tier, size = 16 }: { tier: CrownTier; size?: number }) {
   const colors = finish[tier];
-  const gradientId = `champion-crown-${tier}`;
+  const reactId = useId();
+  const gradientId = `champion-crown-${tier}-${reactId.replace(/:/g, "")}`;
   const label = tier === "gold" ? "Corona dorada · Gran Torneo" : tier === "silver" ? "Corona plateada · Enfrentamiento entre divisiones" : "Corona de bronce · Torneo de división";
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-label={label} role="img" className="inline-block shrink-0 align-[-2px]">
