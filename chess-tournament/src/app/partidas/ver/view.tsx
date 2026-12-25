@@ -80,11 +80,6 @@ export function PartidaVerView() {
         <div className="mb-4"><Notice kind="warning">El PGN original contenía problemas que se conservan en el registro: {parsed.errors.join(" · ")}</Notice></div>
       ) : null}
       <GameViewer game={info} moves={parsed.moves} initialFen={parsed.initialFen} startPly={startPly} />
-      <p className="mt-6 text-[12.5px] text-tx3">
-        {game.analysisStatus === "analyzed" || game.analysisStatus === "incomplete" ? (
-          <>Análisis automático con {game.analysisEngine} · profundidad {game.analysisDepth} · Navegación con ← →{game.analysisStatus === "incomplete" ? " · ANÁLISIS INCOMPLETO" : ""}</>
-        ) : ("Clasificaciones según el PGN original · Navegación con ← →")}
-      </p>
     </PageContainer>
   );
 }
