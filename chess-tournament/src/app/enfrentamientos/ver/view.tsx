@@ -62,7 +62,7 @@ export function EnfrentamientoVerView() {
         {matchupChampion ? (
           <div className="flex items-center justify-center gap-2 text-center">
             <ChampionCrown tier="silver" size={20} />
-            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Líder del enfrentamiento</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
+            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Campeón del enfrentamiento</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
           </div>
         ) : (
           <p className="text-center text-[12.5px] text-tx3">Sin campeón definido: el enfrentamiento está empatado o aún no tiene victorias.</p>
