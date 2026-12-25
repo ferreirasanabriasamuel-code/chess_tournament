@@ -9,6 +9,7 @@ import { Breadcrumbs, Card, ConfigNotice, EmptyState, Label, Notice, PageContain
 import { formatDate, resultLabel } from "@/lib/format";
 import { getTournamentForPage } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
+import { ChampionCrown } from "@/components/ChampionCrown";
 
 export function TorneoVerView() {
   const params = useSearchParams();
@@ -36,7 +37,7 @@ export function TorneoVerView() {
     { label: "División", value: division ? <Link href={`/categorias/ver?code=${division.code}`} className="hover:text-accenthi">{division.name}</Link> : "—" },
     { label: "Fecha", value: formatDate(tournament.date) },
     { label: "Finalistas", value: tournament.finalist1 && tournament.finalist2 ? `${tournament.finalist1} · ${tournament.finalist2}` : "—" },
-    { label: "Campeón", value: tournament.champion ? (<span className="flex items-center gap-1.5 font-semibold text-tx1">{tournament.champion}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="m12 5.75l-3.614 6L3 8.25l1.5 10h15l1.5-10l-5.386 3.5Z" /></svg></span>) : "—" },
+    { label: "Campeón", value: tournament.champion ? (<span className="flex items-center gap-1.5 font-semibold text-tx1">{tournament.champion}<ChampionCrown tier="bronze" size={13} /></span>) : "—" },
     { label: "Resultado", value: tournament.result ? resultLabel(tournament.result) : "—" },
   ];
   return (
