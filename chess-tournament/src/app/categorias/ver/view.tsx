@@ -8,6 +8,7 @@ import { Breadcrumbs, Card, CardLink, ConfigNotice, EmptyState, Label, Notice, P
 import { formatDate, resultLabel } from "@/lib/format";
 import { getDivisionForPage } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
+import { ChampionCrown } from "@/components/ChampionCrown";
 
 export function CategoriaVerView() {
   const params = useSearchParams();
@@ -55,7 +56,7 @@ export function CategoriaVerView() {
               {t.champion || t.finalist1 || t.finalist2 ? (
                 <div className="mt-3 border-t border-line pt-3 text-[13px] leading-5">
                   {t.champion ? (
-                    <p className="text-tx2">Campeón: <span className="flex items-center gap-1.5 font-medium text-tx1">{t.champion}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D9A521" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label="Campeón" role="img"><path d="m12 5.75l-3.614 6L3 8.25l1.5 10h15l1.5-10l-5.386 3.5Z" /></svg></span></p>
+                    <p className="text-tx2">Campeón: <span className="flex items-center gap-1.5 font-medium text-tx1">{t.champion}<ChampionCrown tier="bronze" size={12} /></span></p>
                   ) : null}
                   {t.finalist1 && t.finalist2 ? <p className="text-tx2">Finalistas: <span className="text-tx1">{t.finalist1}</span> · <span className="text-tx1">{t.finalist2}</span></p> : null}
                   {t.result ? <p className="text-tx3">{resultLabel(t.result)}</p> : null}
