@@ -62,7 +62,7 @@ const Icons = {
     </svg>
   ),
   sparkle: () => (
-    <span aria-hidden="true" className="w-4 shrink-0 text-center text-[14px] font-black leading-none tracking-[-0.09em]">!!</span>
+    <span aria-hidden="true" className="inline-flex h-5 w-4 shrink-0 -translate-y-px items-center justify-center text-[17px] font-black leading-none tracking-[-0.12em]">!!</span>
   ),
   alert: () => (
     <svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
