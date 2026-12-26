@@ -62,10 +62,7 @@ const Icons = {
     </svg>
   ),
   sparkle: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="currentColor" />
-      <path d="M8.5 6.8v5.1M8.5 15.1v.1M15.5 6.8v5.1M15.5 15.1v.1" stroke="var(--color-bg1)" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
+    <span aria-hidden="true" className="w-4 shrink-0 text-center text-[14px] font-black leading-none tracking-[-0.09em]">!!</span>
   ),
   alert: () => (
     <svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
