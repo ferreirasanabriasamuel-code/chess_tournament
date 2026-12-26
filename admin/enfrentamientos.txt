@@ -1,0 +1,36 @@
+1:"$Sreact.fragment"
+2:"/chess_tournament/_next/static/chunks/0rryz0-5a4dlb.js"
+3:I[49830,["$2"],"AppShell"]
+4:I[39756,["$2"],"default"]
+5:I[37457,["$2"],"default"]
+9:"ClientSegmentRoot"
+a:I[92825,["$2"],"$9"]
+b:"/chess_tournament/_next/static/chunks/31rkjxrf5kvmt.js"
+c:"/chess_tournament/_next/static/chunks/2ae3ox3ys4f35.js"
+d:I[15318,["$2","$b","$c"],"default"]
+11:"/chess_tournament/_next/static/chunks/37t-sv11z4jfl.js"
+12:"EnfrentamientosAdminView"
+13:I[34806,["$2","$b","$c","$11"],"$12"]
+14:I[97367,["$2"],"OutletBoundary"]
+15:"$Sreact.suspense"
+17:"ViewportBoundary"
+18:I[97367,["$2"],"$17"]
+1a:"MetadataBoundary"
+1b:I[97367,["$2"],"$1a"]
+1d:I[68027,["$2"],"default",1]
+:HL["/chess_tournament/_next/static/chunks/2aj-og5dkm1f2.css","style"]
+:HL["/chess_tournament/_next/static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/chess_tournament/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/chess_tournament/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+7:X
+10:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","div",null,{"className":"mx-auto w-full max-w-[1100px] px-4 pb-24 pt-8 lg:px-6 lg:pb-28 ","children":[["$","div",null,{"className":"mb-6 flex flex-wrap items-start justify-between gap-4","children":[["$","div",null,{"className":"min-w-0","children":[["$","h1",null,{"className":"text-[26px] font-extrabold leading-tight tracking-[-0.035em] text-tx1 sm:text-[29px]","children":"Enfrentamientos entre divisiones"}],["$","p",null,{"className":"mt-1 max-w-2xl text-sm text-tx2","children":"Registra los duelos 1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B. Los contadores públicos se calculan a partir de los resultados que registres aquí."}]]}],null]}],["$","$L13",null,{}]]}],[["$","script","script-0",{"src":"/chess_tournament/_next/static/chunks/37t-sv11z4jfl.js","async":true,"nonce":"$undefined"}]],["$","$L14",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@16"}]}]]}],"p":false,"v":null}}]]
+f:[["children",{"s":"enfrentamientos","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$7"},"c":"$Q10"}]]
+8:[["children",{"s":"(protected)","h":512,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/chess_tournament/_next/static/chunks/31rkjxrf5kvmt.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/chess_tournament/_next/static/chunks/2ae3ox3ys4f35.js","async":true,"nonce":"$undefined"}]],["$","$La",null,{"Component":"$d","slots":{"children":["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]},"serverProvidedParams":{"params":{},"promises":["$@e"]}}]]}],"p":false,"v":null},"c":"$Qf"}]]
+6:[["children",{"s":"admin","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$7"},"c":"$Q8"}]]
+0:{"P":null,"c":["","admin","enfrentamientos"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/chess_tournament/_next/static/chunks/2aj-og5dkm1f2.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/chess_tournament/_next/static/chunks/0rryz0-5a4dlb.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"es","className":"Zz-jia_variable MOT0tq_variable eBooha_variable h-full antialiased","children":["$","body",null,{"className":"min-h-full flex flex-col","children":["$","$L3",null,{"children":["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Q6"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":"$L19"}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":"$L1c"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1d",[["$","link","0",{"rel":"stylesheet","href":"/chess_tournament/_next/static/chunks/2aj-og5dkm1f2.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"bLwgqh44AhvK_1jXroRxO"}
+7:C
+e:"$8:0:1:d:r:props:children:1:props:serverProvidedParams:params"
+19:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1e:I[27201,["$2"],"IconMark"]
+16:null
+1c:[["$","title","0",{"children":"Enfrentamientos · Admin · Chess Tournament"}],["$","meta","1",{"name":"description","content":"Archivo histórico y competitivo de la comunidad de ajedrez: torneos por categoría, enfrentamientos entre divisiones, jugadas brillantes, errores y aperturas."}],["$","link","2",{"rel":"icon","href":"/chess_tournament/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1e","3",{}]]

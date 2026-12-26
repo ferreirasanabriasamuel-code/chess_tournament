@@ -1,0 +1,10 @@
+:HL["/chess_tournament/_next/static/chunks/2aj-og5dkm1f2.css","style"]
+:HL["/chess_tournament/_next/static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/chess_tournament/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/chess_tournament/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+5:[["children",{"s":"__PAGE__","h":160}]]
+4:[["children",{"s":"importar","h":96,"c":"$Q5"}]]
+3:[["children",{"s":"gran-torneo","h":96,"c":"$Q4"}]]
+2:[["children",{"s":"(protected)","h":96,"c":"$Q3"}]]
+1:[["children",{"s":"admin","h":96,"c":"$Q2"}]]
+0:{"b":"bLwgqh44AhvK_1jXroRxO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
