@@ -141,7 +141,7 @@ export function CompactLink({
       href={href}
       className="group ct-glass flex h-[58px] items-center gap-3 rounded-xl border border-line bg-bg2 px-4 transition-[border-color,background-color] duration-150 hover:border-accent/50 hover:bg-bg3/25 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
     >
-      <span className="shrink-0 text-tx3 transition-colors group-hover:text-accent">{icon}</span>
+      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-tx3 transition-colors group-hover:text-accent">{icon}</span>
       <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-tx1">{label}</span>
       {meta !== undefined ? (
         <span className="shrink-0 font-mono text-[12px] text-tx3">{meta}</span>
