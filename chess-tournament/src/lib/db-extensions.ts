@@ -55,6 +55,44 @@ export async function getRecentChampions(limit = 5): Promise<
   });
 }
 
+/** Ganadores de los cuatro duelos decisivos que clasifican al Gran Torneo. */
+export async function getRecentSilverChampions(limit = 4): Promise<
+  { id: number; champion: string; matchup: string; divisionA: string; divisionB: string; date: string | null }[]
+> {
+  if (!isSupabaseConfigured) return [];
+  const sb = getSupabase();
+  const { data, error } = await sb.from("Encounter")
+    .select("id,divisionAId,divisionBId,playerA,playerB,gameId,date,sortDate")
+    .eq("isQualification", true)
+    .not("gameId", "is", null)
+    .order("sortDate", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  const encounters = (data ?? []) as {
+    id: number; divisionAId: number; divisionBId: number; playerA: string; playerB: string;
+    gameId: number | null; date: string | null; sortDate: string | null;
+  }[];
+  if (encounters.length === 0) return [];
+  const gameIds = encounters.map((e) => e.gameId).filter((id): id is number => id != null);
+  const [divisions, gamesRes] = await Promise.all([
+    getDivisions(),
+    sb.from("Game").select("id,white,black,result").in("id", gameIds),
+  ]);
+  if (gamesRes.error) throw gamesRes.error;
+  const divisionById = new Map(divisions.map((d) => [d.id, d]));
+  const gameById = new Map(((gamesRes.data ?? []) as { id: number; white: string; black: string; result: string }[]).map((g) => [g.id, g]));
+  return encounters.flatMap((e) => {
+    const game = e.gameId == null ? undefined : gameById.get(e.gameId);
+    const a = divisionById.get(e.divisionAId);
+    const b = divisionById.get(e.divisionBId);
+    if (!game || !a || !b) return [];
+    const champion = game.result === "1-0" ? game.white : game.result === "0-1" ? game.black : null;
+    if (!champion) return [];
+    return [{ id: e.id, champion, matchup: `${a.shortName} vs ${b.shortName}`, divisionA: a.shortName, divisionB: b.shortName, date: e.date }];
+  });
+}
+
 export async function getCategoriesOverview(): Promise<
   { division: DivisionRow; tournamentCount: number; gameCount: number; lastChampion: { tournamentName: string; champion: string } | null }[]
 > {
