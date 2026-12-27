@@ -53,6 +53,7 @@ export interface EncounterRow {
   result: string | null;
   gameId: number | null;
   notes: string | null;
+  isQualification: boolean;
   createdAt: string;
   updatedAt: string;
 }
