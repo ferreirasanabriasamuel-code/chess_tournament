@@ -10,7 +10,7 @@ import { getDivisions, MATCHUP_PAIRINGS } from "@/lib/db";
 import { getAllEncountersForAdmin, getGamesOptions } from "@/lib/db-extensions";
 import { useAsyncData } from "@/lib/use-async";
 
-export function EnfrentamientosAdminView() {
+export function EnfrentamientosAdminView({ qualificationOnly = false }: { qualificationOnly?: boolean }) {
   const [reloadKey, setReloadKey] = useState(0);
   const state = useAsyncData(
     async () => {
@@ -36,7 +36,8 @@ export function EnfrentamientosAdminView() {
             notes: e.notes,
             isQualification: e.isQualification,
           }))
-          .filter((e) => MATCHUP_PAIRINGS.some(([a, b]) => a === e.divisionACode && b === e.divisionBCode)),
+          .filter((e) => MATCHUP_PAIRINGS.some(([a, b]) => a === e.divisionACode && b === e.divisionBCode))
+          .filter((e) => qualificationOnly ? e.isQualification : !e.isQualification),
         games,
       };
     },
@@ -59,6 +60,7 @@ export function EnfrentamientosAdminView() {
       games={state.data.games}
       pairings={MATCHUP_PAIRINGS}
       reload={reload}
+      qualificationOnly={qualificationOnly}
     />
   );
 }
