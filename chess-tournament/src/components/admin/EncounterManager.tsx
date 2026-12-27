@@ -350,7 +350,7 @@ export function EncounterManager({
                 <input type="checkbox" checked={form.isQualification} onChange={(e) => setForm({ ...form, isQualification: e.target.checked, result: e.target.checked && suggestion ? suggestion : form.result })} className="mt-0.5 accent-current" />
                 <span>Esta es la partida decisiva de clasificación al Gran Torneo</span>
               </label>
-              <p className="mt-1 pl-6 text-[12px] leading-4 text-tx3">Su ganador se asignará automáticamente como representante de esta categoría y recibirá la corona plateada.</p>
+              <p className="mt-1 pl-6 text-[12px] leading-4 text-tx3">El PGN debe contener exactamente esos dos jugadores y un resultado decisivo. Su ganador se calculará desde el PGN, clasificará automáticamente y recibirá la corona plateada.</p>
             </div></div>
 
           {error ? (
