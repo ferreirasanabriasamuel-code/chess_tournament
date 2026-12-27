@@ -37,6 +37,8 @@ export interface AdminTournament {
 
 export interface AdminGameOption {
   id: number
+  white: string
+  black: string
   label: string
   tournamentId: number | null
   divisionId: number | null
