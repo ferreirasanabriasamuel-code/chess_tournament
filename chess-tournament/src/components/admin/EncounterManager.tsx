@@ -377,6 +377,28 @@ export function EncounterManager({
         </form>
       ) : null}
 
+      {qualificationOnly ? (
+        <section className="rounded-[10px] border border-line bg-bg2 p-4">
+          <h2 className="mb-3 text-[13px] font-semibold text-tx1">Enfrentamientos clasificatorios</h2>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {pairings.map(([codeA, codeB]) => {
+              const matchup = encounters.find((item) => item.divisionACode === codeA && item.divisionBCode === codeB);
+              const winner = matchup?.result === "A" ? matchup.playerA : matchup?.result === "B" ? matchup.playerB : null;
+              return (
+                <li key={`${codeA}-${codeB}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg3 px-3 py-2.5">
+                  <span className="text-[13px] font-medium text-tx1">{short(codeA)} vs {short(codeB)}</span>
+                  {winner ? (
+                    <span className="text-right text-[12px] text-accenthi">Clasificado: {winner}</span>
+                  ) : (
+                    <span className="text-[12px] text-tx3">Pendiente</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       {encounters.length === 0 && !showForm ? (
         <div className="rounded-[10px] border border-dashed border-line px-6 py-10 text-center">
           <p className="text-sm text-tx2">{qualificationOnly ? "Todavía no hay partidas decisivas registradas." : "No hay enfrentamientos registrados todavía."}</p>
