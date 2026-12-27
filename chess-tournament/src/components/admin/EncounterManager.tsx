@@ -304,7 +304,7 @@ export function EncounterManager({
             <div>
               <label className={fieldLabel}>Resultado registrado *</label>
               <select
-                required
+                required={!form.isQualification}
                 value={form.result}
                 onChange={(e) => setForm({ ...form, result: e.target.value })}
                 className={inputCls}
