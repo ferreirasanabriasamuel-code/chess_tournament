@@ -177,7 +177,13 @@ export function GameViewer({
         : move.classification === "great" || glyph === "!"
           ? "great"
           : null;
-    const kind = special ?? (move.san.includes("x") ? "capture" : "move");
+    // Jaque y jaque mate tienen prioridad sobre captura y anotaciones.
+    // El parser ya calcula ambos estados con chess.js para cada posición.
+    const kind = move.isMate
+      ? "mate"
+      : move.isCheck
+        ? "check"
+        : special ?? (move.san.includes("x") ? "capture" : "move");
 
     try {
       const AudioContextClass = window.AudioContext;
@@ -187,15 +193,19 @@ export function GameViewer({
       if (context.state === "suspended") void context.resume();
 
       const now = context.currentTime;
-      const notes = kind === "brilliant"
-        ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
-        : kind === "great"
-          ? [{ frequency: 784, duration: 0.15, delay: 0 }]
-          : kind === "blunder"
-            ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
-            : kind === "capture"
-              ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
-              : [{ frequency: 520, duration: 0.055, delay: 0 }];
+      const notes = kind === "mate"
+        ? [{ frequency: 659.25, duration: 0.16, delay: 0 }, { frequency: 880, duration: 0.18, delay: 0.13 }, { frequency: 1174.66, duration: 0.34, delay: 0.29 }]
+        : kind === "check"
+          ? [{ frequency: 740, duration: 0.12, delay: 0 }, { frequency: 587.33, duration: 0.16, delay: 0.11 }]
+          : kind === "brilliant"
+            ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
+            : kind === "great"
+              ? [{ frequency: 784, duration: 0.15, delay: 0 }]
+              : kind === "blunder"
+                ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
+                : kind === "capture"
+                  ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
+                  : [{ frequency: 520, duration: 0.055, delay: 0 }];
 
       for (const note of notes) {
         const oscillator = context.createOscillator();
