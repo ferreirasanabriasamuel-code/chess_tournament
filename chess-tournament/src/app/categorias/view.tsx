@@ -50,7 +50,7 @@ export function CategoriasView() {
             <span className="shrink-0 rounded-full border border-[#B9784D]/30 bg-[#B9784D]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D39A72]">Bronce</span>
           </div>
           {state.data[1].length === 0 ? (
-            <Card><p className="text-[13px] text-tx3">Todavía no hay campeones registrados.</p></Card>
+            <div className="rounded-xl border border-linest bg-bg2 px-4 py-3"><p className="text-[13px] text-tx3">Todavía no hay campeones registrados.</p></div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {state.data[1].map((champion) => (
@@ -75,7 +75,7 @@ export function CategoriasView() {
             <span className="shrink-0 rounded-full border border-[#AEB9C5]/30 bg-[#AEB9C5]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C8D0D9]">Plata</span>
           </div>
           {state.data[2].length === 0 ? (
-            <Card><p className="text-[13px] text-tx3">Todavía no hay campeones entre categorías. Aparecerán al registrar los duelos decisivos.</p></Card>
+            <div className="rounded-xl border border-linest bg-bg2 px-4 py-3"><p className="text-[13px] text-tx3">Todavía no hay campeones entre categorías. Aparecerán al registrar los duelos decisivos.</p></div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {state.data[2].map((champion) => (
