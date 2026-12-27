@@ -127,7 +127,7 @@ export function EncounterManager({
         const blackIsA = normalize(selectedGame!.black) === normalize(playerA.value)
         if (!(whiteIsA && blackIsB) && !(whiteIsB && blackIsA)) throw new Error("Los jugadores del PGN no coinciden con los dos representantes registrados en este enfrentamiento.")
         const whiteWon = selectedGame!.result === "1-0"
-        const winnerIsA = whiteWon ? whiteIsA : whiteIsB
+        const winnerIsA = whiteWon ? whiteIsA : blackIsA
         recordedResult = winnerIsA ? "A" : "B"
       }
       if (form.isQualification && recordedResult !== "A" && recordedResult !== "B") throw new Error("No se pudo determinar el ganador de la partida decisiva.")
