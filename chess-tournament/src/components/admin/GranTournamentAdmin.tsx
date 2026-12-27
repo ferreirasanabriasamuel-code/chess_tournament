@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { buttonClass, Notice } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { getSupabase, supabaseErrorMessage } from "@/lib/supabase";
 import type { GranTournamentData } from "@/lib/gran-torneo";
 
@@ -23,55 +22,7 @@ function winner(game: { white: string; black: string; result: string } | undefin
 }
 
 export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData; reload: () => void }) {
-  const [row, setRow] = useState(data.row);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  function setRep(n: 1 | 2 | 3 | 4, field: "DivisionId" | "Player", value: string) {
-    setRow((prev) => ({ ...prev, [`category${n}${field}`]: field === "DivisionId" ? (value ? Number(value) : null) : value }));
-    setSaved(false);
-  }
-  async function save() {
-    setBusy(true); setError(null); setSaved(false);
-    try {
-      const representatives = [
-        { n: 1, divisionId: row.category1DivisionId, player: row.category1Player },
-        { n: 2, divisionId: row.category2DivisionId, player: row.category2Player },
-        { n: 3, divisionId: row.category3DivisionId, player: row.category3Player },
-        { n: 4, divisionId: row.category4DivisionId, player: row.category4Player },
-      ];
-      for (const rep of representatives) {
-        if (!rep.divisionId || !rep.player?.trim()) {
-          throw new Error(`Completa la división y el jugador representante de la categoría ${rep.n}.`);
-        }
-      }
-      const representativesChanged =
-        row.category1DivisionId !== data.row.category1DivisionId || row.category1Player?.trim() !== data.row.category1Player?.trim() ||
-        row.category2DivisionId !== data.row.category2DivisionId || row.category2Player?.trim() !== data.row.category2Player?.trim() ||
-        row.category3DivisionId !== data.row.category3DivisionId || row.category3Player?.trim() !== data.row.category3Player?.trim() ||
-        row.category4DivisionId !== data.row.category4DivisionId || row.category4Player?.trim() !== data.row.category4Player?.trim();
-      const patch: Record<string, unknown> = {
-        category1DivisionId: row.category1DivisionId, category1Player: row.category1Player?.trim(),
-        category2DivisionId: row.category2DivisionId, category2Player: row.category2Player?.trim(),
-        category3DivisionId: row.category3DivisionId, category3Player: row.category3Player?.trim(),
-        category4DivisionId: row.category4DivisionId, category4Player: row.category4Player?.trim(),
-        updatedAt: new Date().toISOString(),
-      };
-      if (representativesChanged) {
-        const oldIds = [data.row.semi1GameId, data.row.semi2GameId, data.row.finalGameId].filter((id): id is number => id != null);
-        if (oldIds.length) {
-          const { error: unmarkError } = await getSupabase().from("Game").update({ isGranTournament: false }).in("id", oldIds);
-          if (unmarkError) throw unmarkError;
-        }
-        patch.semi1GameId = null; patch.semi2GameId = null; patch.finalGameId = null;
-      }
-      const { error: updateError } = await getSupabase().from("GranTournament").update(patch).eq("id", 1);
-      if (updateError) throw updateError;
-      setSaved(true); reload();
-    } catch (e) { setError(supabaseErrorMessage(e)); }
-    finally { setBusy(false); }
-  }
+  const row = data.row;
   const reps = [
     { n: 1, divisionId: row.category1DivisionId, player: row.category1Player ?? "" },
     { n: 2, divisionId: row.category2DivisionId, player: row.category2Player ?? "" },
