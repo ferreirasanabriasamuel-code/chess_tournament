@@ -118,7 +118,18 @@ export function EncounterManager({
       if (form.isQualification && (!form.gameId || !selectedGame || (selectedGame.result !== "1-0" && selectedGame.result !== "0-1"))) {
         throw new Error("La partida decisiva debe estar asociada y tener un ganador en el PGN (1-0 o 0-1).")
       }
-      const recordedResult = form.isQualification ? suggestion : form.result
+      let recordedResult = form.result
+      if (form.isQualification) {
+        const normalize = (value: string) => value.trim().toLocaleLowerCase()
+        const whiteIsA = normalize(selectedGame!.white) === normalize(playerA.value)
+        const blackIsB = normalize(selectedGame!.black) === normalize(playerB.value)
+        const whiteIsB = normalize(selectedGame!.white) === normalize(playerB.value)
+        const blackIsA = normalize(selectedGame!.black) === normalize(playerA.value)
+        if (!(whiteIsA && blackIsB) && !(whiteIsB && blackIsA)) throw new Error("Los jugadores del PGN no coinciden con los dos representantes registrados en este enfrentamiento.")
+        const whiteWon = selectedGame!.result === "1-0"
+        const winnerIsA = whiteWon ? whiteIsA : whiteIsB
+        recordedResult = winnerIsA ? "A" : "B"
+      }
       if (form.isQualification && recordedResult !== "A" && recordedResult !== "B") throw new Error("No se pudo determinar el ganador de la partida decisiva.")
 
       const baseRow = {
