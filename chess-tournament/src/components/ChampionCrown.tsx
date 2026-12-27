@@ -24,7 +24,6 @@ export function ChampionCrown({ tier, size = 16 }: { tier: CrownTier; size?: num
       </defs>
       <path d="M3 7.5 7.1 11l4.9-7 4.9 7L21 7.5 19.2 19H4.8L3 7.5Z" fill={`url(#${gradientId})`} stroke={colors.stroke} strokeWidth="1.15" strokeLinejoin="round" />
       <path d="M5 21h14" stroke={colors.stroke} strokeWidth="1.5" strokeLinecap="round" />
-      <path d="m7.1 11 1.2 6M16.9 11l-1.2 6M12 4v13" stroke="#FFFFFF" strokeOpacity=".42" strokeWidth=".8" strokeLinecap="round" />
     </svg>
   );
 }
