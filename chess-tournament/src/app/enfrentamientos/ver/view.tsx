@@ -39,7 +39,8 @@ export function EnfrentamientoVerView() {
   const { divisionA, divisionB, counters, encounters } = data;
   const shortA = divisionShort(divisionA.code);
   const shortB = divisionShort(divisionB.code);
-  const matchupChampion = counters.winsA > counters.winsB ? { name: divisionA.name, short: shortA } : counters.winsB > counters.winsA ? { name: divisionB.name, short: shortB } : null;
+  const qualification = encounters.find((e) => e.isQualification && (e.result === "A" || e.result === "B"));
+  const matchupChampion = qualification?.result === "A" ? { name: qualification.playerA, short: shortA } : qualification?.result === "B" ? { name: qualification.playerB, short: shortB } : null;
   const resultBadge = (result: string | null) => {
     if (result === "A") return { text: `Ganó ${shortA}`, cls: "text-accenthi border-accent/40 bg-accentdim" };
     if (result === "B") return { text: `Ganó ${shortB}`, cls: "text-accenthi border-accent/40 bg-accentdim" };
@@ -62,10 +63,10 @@ export function EnfrentamientoVerView() {
         {matchupChampion ? (
           <div className="flex items-center justify-center gap-2 text-center">
             <ChampionCrown tier="silver" size={20} />
-            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Campeón del enfrentamiento</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
+            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Clasificado al Gran Torneo</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
           </div>
         ) : (
-          <p className="text-center text-[12.5px] text-tx3">Sin campeón definido: el enfrentamiento está empatado o aún no tiene victorias.</p>
+          <p className="text-center text-[12.5px] text-tx3">La partida decisiva de clasificación todavía no se ha registrado.</p>
         )}
       </Card>
       <h2 className="mb-3 mt-8 text-[16px] font-semibold text-tx1">Historial</h2>
@@ -81,7 +82,7 @@ export function EnfrentamientoVerView() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-tx1">
                       <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">{shortA}</span>
-                      {e.playerA}<span className="text-tx3">vs</span>{e.playerB}
+                      {e.playerA}<span className="text-tx3">vs</span>{e.playerB}{e.isQualification ? <span className="rounded border border-accent/40 bg-accentdim px-1.5 py-0.5 text-[10px] font-semibold text-accenthi">DECISIVA</span> : null}
                       <span className="rounded border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[11px] text-tx2">{shortB}</span>
                     </p>
                     <p className="mt-1 text-[12.5px] text-tx3">{formatDate(e.date)}</p>
