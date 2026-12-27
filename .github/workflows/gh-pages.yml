@@ -1,4 +1,5 @@
 name: Publicar sitio (GitHub Pages)
+# Publica los cambios de la aplicación y sus migraciones en GitHub Pages.
 
 on:
   push:
