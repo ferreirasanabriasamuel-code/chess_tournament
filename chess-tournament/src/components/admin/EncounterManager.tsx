@@ -346,13 +346,12 @@ export function EncounterManager({
                 Para clasificar, la partida debe tener un resultado decisivo en el PGN.
               </p>
             </div>
-            <div className="sm:col-span-2 rounded-lg border border-accent/25 bg-accent/5 p-3">
-              <label className="flex items-start gap-2 text-[13px] font-medium text-tx1">
-                <input type="checkbox" checked={form.isQualification} onChange={(e) => setForm({ ...form, isQualification: e.target.checked, result: e.target.checked && suggestion ? suggestion : form.result })} className="mt-0.5 accent-current" />
-                <span>Esta es la partida decisiva de clasificación al Gran Torneo</span>
-              </label>
-              <p className="mt-1 pl-6 text-[12px] leading-4 text-tx3">El PGN debe contener exactamente esos dos jugadores y un resultado decisivo. Su ganador se calculará desde el PGN, clasificará automáticamente y recibirá la corona plateada.</p>
-            </div></div>
+            {qualificationOnly ? (
+              <div className="sm:col-span-2 rounded-lg border border-accent/25 bg-accent/5 p-3">
+                <p className="text-[13px] font-medium text-tx1">Partida decisiva de clasificación al Gran Torneo</p>
+                <p className="mt-1 text-[12px] leading-4 text-tx3">El PGN debe contener exactamente esos dos jugadores y un resultado decisivo. El ganador se calculará automáticamente y recibirá la corona plateada.</p>
+              </div>
+            ) : null}</div>
 
           {error ? (
             <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
