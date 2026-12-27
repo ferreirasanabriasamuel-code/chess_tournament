@@ -8,7 +8,7 @@ const finish: Record<CrownTier, { light: string; mid: string; dark: string; stro
   bronze: { light: "#F2C49D", mid: "#B9784D", dark: "#754326", stroke: "#704124" },
 };
 
-export function ChampionCrown({ tier, size = 16 }: { tier: CrownTier; size?: number }) {
+export function ChampionCrown({ tier, size = 19 }: { tier: CrownTier; size?: number }) {
   const colors = finish[tier];
   const reactId = useId();
   const gradientId = `champion-crown-${tier}-${reactId.replace(/:/g, "")}`;
@@ -23,7 +23,6 @@ export function ChampionCrown({ tier, size = 16 }: { tier: CrownTier; size?: num
         </linearGradient>
       </defs>
       <path d="M3 7.5 7.1 11l4.9-7 4.9 7L21 7.5 19.2 19H4.8L3 7.5Z" fill={`url(#${gradientId})`} stroke={colors.stroke} strokeWidth="1.15" strokeLinejoin="round" />
-      <path d="M5 21h14" stroke={colors.stroke} strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
