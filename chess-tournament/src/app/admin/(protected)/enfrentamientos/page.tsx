@@ -8,7 +8,7 @@ export default function AdminEncountersPage() {
     <PageContainer>
       <PageTitle
         title="Enfrentamientos entre divisiones"
-        subtitle="Registra los duelos 1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B. Los contadores públicos se calculan a partir de los resultados que registres aquí."
+        subtitle="Gestiona los enfrentamientos habituales entre divisiones. Las cuatro partidas decisivas de clasificación al Gran Torneo tienen su propio apartado."
       />
       <EnfrentamientosAdminView />
     </PageContainer>
