@@ -553,6 +553,7 @@ export async function getNotableMoveCounts(keys: string[]): Promise<Record<strin
 export {
   getGamesListWithContext,
   getRecentChampions,
+  getRecentSilverChampions,
   getCategoriesOverview,
   getMatchupDetail,
   getNotableMovesWithCards,
