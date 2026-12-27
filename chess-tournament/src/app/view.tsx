@@ -10,7 +10,7 @@ import {
   PageContainer,
 } from "@/components/ui";
 import { formatDate, resultShort } from "@/lib/format";
-import { getHomeStats, getMatchupsOverview, getRecentChampions, getRecentSilverChampions, getRecentGames } from "@/lib/db";
+import { getHomeStats, getMatchupsOverview, getRecentChampions, getRecentGames } from "@/lib/db";
 import { useAsyncData } from "@/lib/use-async";
 import { ChampionCrown } from "@/components/ChampionCrown";
 
@@ -43,7 +43,7 @@ export function HomeView() {
     );
   }
 
-  const [stats, recent, matchups, champions, silverChampions] = state.data;
+  const [stats, recent, matchups, champions] = state.data;
   return (
     <PageContainer>
       <header className="ct-hero relative mb-7 overflow-hidden rounded-[26px] border border-line px-5 py-7 sm:px-8 sm:py-9">
@@ -162,32 +162,6 @@ export function HomeView() {
             </Card>
           </section>
           <section>
-            <div className="mb-3">
-              <h2 className="text-[16px] font-semibold text-tx1">Campeones de plata</h2>
-              <p className="mt-1 text-[11.5px] text-tx3">Ganadores de los duelos entre divisiones · Clasificados al Gran Torneo</p>
-            </div>
-            {silverChampions.length === 0 ? (
-              <Card><p className="text-[13px] text-tx3">Todavía no hay clasificados registrados.</p></Card>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {silverChampions.map((t) => (
-                  <li key={t.id}>
-                    <Link href="/gran-torneo" style={{ background: "linear-gradient(270deg, rgba(191,200,210,0.30) 0%, rgba(191,200,210,0.15) 48%, rgba(191,200,210,0.025) 100%)" }} className="group flex items-center justify-between gap-3 rounded-lg border border-[#AEB9C5]/30 px-4 py-3 transition-all hover:border-[#C8D0D9]/65 hover:brightness-110">
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold text-tx1">
-                          <span className="truncate">{t.champion}</span>
-                          <ChampionCrown tier="silver" size={21} />
-                        </span>
-                        <span className="mt-0.5 block truncate text-[12px] text-tx3">{t.matchup}</span>
-                      </span>
-                      <span className="shrink-0 rounded-full border border-[#AEB9C5]/25 bg-white/[0.04] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#C8D0D9]">Clasificado</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section>
             <h2 className="mb-3 text-[16px] font-semibold text-tx1">Campeones recientes</h2>
             {champions.length === 0 ? (
               <Card><p className="text-[13px] text-tx3">Todavía no hay campeones registrados.</p></Card>
@@ -195,7 +169,7 @@ export function HomeView() {
               <ul className="flex flex-col gap-2">
                 {champions.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/torneos/ver?id=${t.id}`} style={{ background: "linear-gradient(270deg, rgba(185,120,77,0.28) 0%, rgba(185,120,77,0.14) 48%, rgba(185,120,77,0.025) 100%)" }} className="flex items-center justify-between gap-3 ct-glass rounded-lg border border-[#B9784D]/30 px-4 py-3 transition-all hover:border-[#B9784D]/60 hover:brightness-110">
+                    <Link href={`/torneos/ver?id=${t.id}`} style={{ background: "linear-gradient(270deg, rgba(185,120,77,0.30) 0%, rgba(185,120,77,0.15) 48%, rgba(185,120,77,0.025) 100%)" }} className="flex items-center justify-between gap-3 ct-glass rounded-lg border border-[#B9784D]/30 px-4 py-3 transition-all hover:border-[#B9784D]/60 hover:brightness-110">
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-tx1">
                           <span className="truncate">{t.champion}</span>
