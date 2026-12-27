@@ -30,7 +30,7 @@ export function GranTournamentView() {
   if (state.phase === "error") return <PageContainer><Notice kind="error">No se pudo cargar el Gran Torneo: {state.message}</Notice></PageContainer>;
   if (state.phase === "loading") return <PageContainer><></></PageContainer>;
   const data = state.data;
-  if (!data) return <PageContainer><EmptyState title="Gran Torneo todavía no configurado" hint="El administrador debe seleccionar los cuatro representantes y cargar las partidas." /></PageContainer>;
+  if (!data) return <PageContainer><EmptyState title="Gran Torneo todavía no configurado" hint="Los cuatro representantes aparecerán al registrar las partidas decisivas entre divisiones." /></PageContainer>;
   const {row,games,divisions}=data;
   const division = (id:number|null) => divisions.find(d=>d.id===id)?.shortName ?? "—";
   const s1=winner(games[row.semi1GameId ?? -1]);
