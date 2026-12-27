@@ -26,6 +26,7 @@ export interface AdminEncounter {
   result: string | null
   gameId: number | null
   notes: string | null
+  isQualification: boolean
 }
 
 const inputCls =
@@ -61,6 +62,7 @@ export function EncounterManager({
     result: "",
     gameId: "",
     notes: "",
+    isQualification: false,
   })
   const [form, setForm] = useState(emptyForm())
 
@@ -83,6 +85,7 @@ export function EncounterManager({
       result: e.result ?? "",
       gameId: e.gameId ? String(e.gameId) : "",
       notes: e.notes ?? "",
+      isQualification: e.isQualification,
     })
     setError(null)
   }
@@ -112,6 +115,11 @@ export function EncounterManager({
       const date = parseOptionalDate(form.date)
       if (!date.ok) throw new Error(date.error)
       if (!form.result) throw new Error("Selecciona el resultado registrado.")
+      if (form.isQualification && (!form.gameId || !selectedGame || (selectedGame.result !== "1-0" && selectedGame.result !== "0-1"))) {
+        throw new Error("La partida decisiva debe estar asociada y tener un ganador en el PGN (1-0 o 0-1).")
+      }
+      const recordedResult = form.isQualification ? suggestion : form.result
+      if (form.isQualification && recordedResult !== "A" && recordedResult !== "B") throw new Error("No se pudo determinar el ganador de la partida decisiva.")
 
       const baseRow = {
         date: date.date,
@@ -119,13 +127,22 @@ export function EncounterManager({
         playerA: playerA.value,
         playerB: playerB.value,
         playerAColor: form.playerAColor === "black" ? "black" : "white",
-        result: form.result === "A" || form.result === "B" || form.result === "DRAW" ? form.result : null,
+        result: recordedResult === "A" || recordedResult === "B" || recordedResult === "DRAW" ? recordedResult : null,
+        isQualification: form.isQualification,
         notes: capText(form.notes, 500),
         gameId: form.gameId === "" ? null : Number(form.gameId),
         updatedAt: new Date().toISOString(),
       }
 
       const sb = getSupabase()
+      if (form.isQualification) {
+        const [codeA, codeB] = form.pairing.split("|")
+        const divisionAId = divisionIdByCode.get(codeA.toUpperCase())
+        const divisionBId = divisionIdByCode.get(codeB.toUpperCase())
+        if (!divisionAId || !divisionBId) throw new Error("No se pudieron resolver las divisiones del pareo.")
+        const { error: clearError } = await sb.from("Encounter").update({ isQualification: false }).eq("divisionAId", divisionAId).eq("divisionBId", divisionBId).eq("isQualification", true)
+        if (clearError) throw clearError
+      }
       if (editingId) {
         // El pareo no se edita (regla del sistema); el resto sí
         const { error: updateError } = await sb.from("Encounter").update(baseRow).eq("id", editingId)
@@ -139,6 +156,7 @@ export function EncounterManager({
           .insert({ ...baseRow, divisionAId, divisionBId })
         if (insertError) throw insertError
       }
+      await syncGranTournamentRepresentatives()
       setCreating(false)
       setEditingId(null)
       reload()
@@ -147,6 +165,35 @@ export function EncounterManager({
     } finally {
       setBusy(false)
     }
+  }
+
+  async function syncGranTournamentRepresentatives() {
+    const sb = getSupabase()
+    const { data: current, error: currentError } = await sb.from("GranTournament").select("*").eq("id", 1).maybeSingle()
+    if (currentError) throw currentError
+    if (!current) throw new Error("No existe la configuración del Gran Torneo.")
+    const { data: qualifiers, error: qualifierError } = await sb.from("Encounter").select("divisionAId,divisionBId,playerA,playerB,result,isQualification").eq("isQualification", true)
+    if (qualifierError) throw qualifierError
+    const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() }
+    pairings.forEach(([codeA, codeB], index) => {
+      const divisionAId = divisionIdByCode.get(codeA.toUpperCase())
+      const divisionBId = divisionIdByCode.get(codeB.toUpperCase())
+      const q = qualifiers?.find((item) => item.divisionAId === divisionAId && item.divisionBId === divisionBId)
+      const player = q?.result === "A" ? q.playerA : q?.result === "B" ? q.playerB : null
+      patch[`category${index + 1}DivisionId`] = player ? (q?.result === "A" ? divisionAId : divisionBId) : null
+      patch[`category${index + 1}Player`] = player
+    })
+    const changed = [1, 2, 3, 4].some((n) => patch[`category${n}DivisionId`] !== current[`category${n}DivisionId`] || patch[`category${n}Player`] !== current[`category${n}Player`])
+    if (changed) {
+      const oldGameIds = [current.semi1GameId, current.semi2GameId, current.finalGameId].filter((id): id is number => id != null)
+      if (oldGameIds.length) {
+        const { error: unmarkError } = await sb.from("Game").update({ isGranTournament: false }).in("id", oldGameIds)
+        if (unmarkError) throw unmarkError
+      }
+      patch.semi1GameId = null; patch.semi2GameId = null; patch.finalGameId = null
+    }
+    const { error: updateError } = await sb.from("GranTournament").update(patch).eq("id", 1)
+    if (updateError) throw updateError
   }
 
   const showForm = creating || editingId !== null
@@ -284,8 +331,15 @@ export function EncounterManager({
                 ))}
               </select>
               <p className="mt-1.5 text-[12px] leading-4 text-tx3">
-                Si el PGN aún no está importado, puedes crear el enfrentamiento primero y asociar la partida editándolo después.
+                Para clasificar, la partida debe tener un resultado decisivo en el PGN.
               </p>
+            </div>
+            <div className="sm:col-span-2 rounded-lg border border-accent/25 bg-accent/5 p-3">
+              <label className="flex items-start gap-2 text-[13px] font-medium text-tx1">
+                <input type="checkbox" checked={form.isQualification} onChange={(e) => setForm({ ...form, isQualification: e.target.checked, result: e.target.checked && suggestion ? suggestion : form.result })} className="mt-0.5 accent-current" />
+                <span>Esta es la partida decisiva de clasificación al Gran Torneo</span>
+              </label>
+              <p className="mt-1 pl-6 text-[12px] leading-4 text-tx3">Su ganador se asignará automáticamente como representante de esta categoría y recibirá la corona plateada.</p>
             </div></div>
 
           {error ? (
@@ -334,6 +388,7 @@ export function EncounterManager({
                       {e.date ? e.date.replace(/\./g, "-") : "Sin fecha"} · {resultText}
                       {e.playerAColor === "black" ? ` · ${e.playerA} con negras` : ""}
                       {e.gameId ? " · Con partida" : " · Sin partida"}
+                      {e.isQualification ? " · Partida clasificatoria" : ""}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -349,6 +404,7 @@ export function EncounterManager({
                       run={async () => {
                         const { error: deleteError } = await getSupabase().from("Encounter").delete().eq("id", e.id)
                         if (deleteError) throw deleteError
+                        if (e.isQualification) await syncGranTournamentRepresentatives()
                       }}
                       confirmText={`¿Eliminar el enfrentamiento ${e.playerA} vs ${e.playerB}? La partida asociada se conservará.`}
                       onDeleted={reload}
