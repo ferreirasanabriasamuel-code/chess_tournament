@@ -119,6 +119,9 @@ export function GameViewer({
   const [ply, setPly] = useState(() => Math.max(0, Math.min(startPly, total)));
   const [flipped, setFlipped] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const previousPlyRef = useRef(ply);
   const listRef = useRef<HTMLDivElement>(null);
   const activeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -136,6 +139,82 @@ export function GameViewer({
     },
     [total]
   );
+
+  // Efectos de sonido del visor. Se generan con Web Audio (sin archivos externos).
+  // La primera posición cargada no suena; solo las navegaciones posteriores.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("chess-tournament-sounds");
+      if (saved === "off") setSoundEnabled(false);
+    } catch {
+      // El almacenamiento puede estar deshabilitado; el control sigue funcionando.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("chess-tournament-sounds", soundEnabled ? "on" : "off");
+    } catch {
+      // No impedir la reproducción si el navegador bloquea localStorage.
+    }
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (previousPlyRef.current === ply) return;
+    previousPlyRef.current = ply;
+    if (!soundEnabled || ply <= 0) return;
+
+    const move = moves[ply - 1];
+    if (!move) return;
+
+    // Prioridad a las anotaciones especiales: brillante (!!), gran jugada (!)
+    // y error grave (??). También respeta los glifos tradicionales del PGN.
+    const glyph = annotationGlyph(move);
+    const special = move.classification === "brilliant" || glyph === "!!"
+      ? "brilliant"
+      : move.classification === "blunder" || glyph === "??"
+        ? "blunder"
+        : move.classification === "great" || glyph === "!"
+          ? "great"
+          : null;
+    const kind = special ?? (move.san.includes("x") ? "capture" : "move");
+
+    try {
+      const AudioContextClass = window.AudioContext;
+      if (!AudioContextClass) return;
+      const context = audioContextRef.current ?? new AudioContextClass();
+      audioContextRef.current = context;
+      if (context.state === "suspended") void context.resume();
+
+      const now = context.currentTime;
+      const notes = kind === "brilliant"
+        ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
+        : kind === "great"
+          ? [{ frequency: 784, duration: 0.15, delay: 0 }]
+          : kind === "blunder"
+            ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
+            : kind === "capture"
+              ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
+              : [{ frequency: 520, duration: 0.055, delay: 0 }];
+
+      for (const note of notes) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = now + note.delay;
+        oscillator.type = kind === "blunder" ? "triangle" : "sine";
+        oscillator.frequency.setValueAtTime(note.frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(kind === "move" ? 0.045 : 0.065, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + note.duration + 0.015);
+      }
+    } catch {
+      // Los efectos nunca deben interrumpir la navegación del tablero.
+    }
+  }, [ply, moves, soundEnabled]);
 
   // Autoplay: la detención al llegar al final se hace dentro del temporizador
   useEffect(() => {
@@ -330,6 +409,13 @@ export function GameViewer({
           <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
           <CtrlButton onClick={() => setFlipped((v) => !v)} label={flipped ? "Blancas abajo" : "Negras abajo"}>
             <svg {...stroke}><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" /></svg>
+          </CtrlButton>
+          <CtrlButton onClick={() => setSoundEnabled((v) => !v)} label={soundEnabled ? "Silenciar sonidos" : "Activar sonidos"}>
+            {soundEnabled ? (
+              <svg {...stroke}><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12" /></svg>
+            ) : (
+              <svg {...stroke}><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m16 9 5 6m0-6-5 6" /></svg>
+            )}
           </CtrlButton>
           <span className="ml-1 font-mono text-[12px] text-tx3" aria-live="polite">
             {ply}/{total}
