@@ -102,22 +102,20 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
   return <div className="flex flex-col gap-6">
     <section className="rounded-xl border border-line bg-bg2 p-4 sm:p-5">
       <h2 className="text-[16px] font-semibold text-tx1">Representantes de cada categoría</h2>
-      <p className="mt-1 text-[13px] leading-5 text-tx2">Selecciona si clasifica la división A o B de cada categoría e indica el jugador ganador que la representará.</p>
+      <p className="mt-1 text-[13px] leading-5 text-tx2">Los representantes se completan automáticamente con los ganadores de las cuatro partidas decisivas 1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B.</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {reps.map(({n,divisionId,player}) => <div key={n} className="rounded-lg border border-line bg-bg3 p-3">
           <p className="mb-3 text-[13px] font-semibold text-tx1">Categoría {n}</p>
           <label className={labelCls}>División clasificada</label>
-          <select className={inputCls} value={String(divisionId ?? "")} onChange={(e) => setRep(n as 1|2|3|4,"DivisionId",e.target.value)}>
+          <select disabled className={`${inputCls} opacity-75`} value={String(divisionId ?? "")}>
             <option value="">Seleccionar A o B</option>
             {data.divisions.filter((d) => d.categoryNumber === n).map((d) => <option key={d.id} value={d.id}>{d.shortName} — {d.name}</option>)}
           </select>
           <label className={`${labelCls} mt-3`}>Jugador representante</label>
-          <input className={inputCls} value={player} placeholder="Nombre del ganador" onChange={(e) => setRep(n as 1|2|3|4,"Player",e.target.value)} />
+          <input readOnly className={`${inputCls} opacity-75`} value={player} placeholder="Esperando partida decisiva" />
         </div>)}
       </div>
-      {error ? <div className="mt-3"><Notice kind="error">{error}</Notice></div> : null}
-      {saved ? <div className="mt-3"><Notice kind="success">Representantes guardados.</Notice></div> : null}
-      <div className="mt-4"><button type="button" className={buttonClass("primary")} disabled={busy} onClick={save}>{busy ? "Guardando…" : "Guardar representantes"}</button></div>
+      <p className="mt-3 text-[12px] leading-5 text-tx3">Cuando se registre una partida decisiva en Enfrentamientos, el ganador aparecerá aquí automáticamente. Si cambia un clasificado, las partidas del cuadro del Gran Torneo se reinician para evitar cruces con participantes incorrectos.</p>
     </section>
 
     <section className="rounded-xl border border-line bg-bg2 p-4 sm:p-5">
