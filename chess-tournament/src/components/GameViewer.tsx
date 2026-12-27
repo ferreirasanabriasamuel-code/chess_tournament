@@ -183,7 +183,11 @@ export function GameViewer({
       ? "mate"
       : move.isCheck
         ? "check"
-        : special ?? (move.san.includes("x") ? "capture" : "move");
+        : /[=][QRBN]/i.test(move.san)
+          ? "promotion"
+          : /^O-O(-O)?$/.test(move.san)
+            ? "castle"
+            : special ?? (move.san.includes("x") ? "capture" : "move");
 
     try {
       const AudioContextClass = window.AudioContext;
@@ -197,15 +201,19 @@ export function GameViewer({
         ? [{ frequency: 659.25, duration: 0.16, delay: 0 }, { frequency: 880, duration: 0.18, delay: 0.13 }, { frequency: 1174.66, duration: 0.34, delay: 0.29 }]
         : kind === "check"
           ? [{ frequency: 740, duration: 0.12, delay: 0 }, { frequency: 587.33, duration: 0.16, delay: 0.11 }]
-          : kind === "brilliant"
-            ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
-            : kind === "great"
-              ? [{ frequency: 784, duration: 0.15, delay: 0 }]
-              : kind === "blunder"
-                ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
-                : kind === "capture"
-                  ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
-                  : [{ frequency: 520, duration: 0.055, delay: 0 }];
+          : kind === "promotion"
+            ? [{ frequency: 523.25, duration: 0.10, delay: 0 }, { frequency: 783.99, duration: 0.12, delay: 0.08 }, { frequency: 1046.5, duration: 0.2, delay: 0.17 }]
+            : kind === "castle"
+              ? [{ frequency: 392, duration: 0.075, delay: 0 }, { frequency: 523.25, duration: 0.11, delay: 0.07 }]
+              : kind === "brilliant"
+                ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
+                : kind === "great"
+                  ? [{ frequency: 784, duration: 0.15, delay: 0 }]
+                  : kind === "blunder"
+                    ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
+                    : kind === "capture"
+                      ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
+                      : [{ frequency: 520, duration: 0.055, delay: 0 }];
 
       for (const note of notes) {
         const oscillator = context.createOscillator();
