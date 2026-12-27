@@ -114,7 +114,7 @@ export function EncounterManager({
       if (!playerB.ok) throw new Error(playerB.error)
       const date = parseOptionalDate(form.date)
       if (!date.ok) throw new Error(date.error)
-      if (!form.result) throw new Error("Selecciona el resultado registrado.")
+      if (!form.result && !form.isQualification) throw new Error("Selecciona el resultado registrado.")
       if (form.isQualification && (!form.gameId || !selectedGame || (selectedGame.result !== "1-0" && selectedGame.result !== "0-1"))) {
         throw new Error("La partida decisiva debe estar asociada y tener un ganador en el PGN (1-0 o 0-1).")
       }
