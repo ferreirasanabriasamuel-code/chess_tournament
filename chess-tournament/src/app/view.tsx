@@ -169,7 +169,7 @@ export function HomeView() {
               <ul className="flex flex-col gap-2">
                 {champions.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/torneos/ver?id=${t.id}`} style={{ background: "radial-gradient(ellipse at 100% 50%, rgba(211,154,114,0.16) 0%, rgba(211,154,114,0) 58%), linear-gradient(270deg, rgba(185,120,77,0.38) 0%, rgba(185,120,77,0.20) 45%, rgba(185,120,77,0.025) 100%)", boxShadow: "inset -3px 0 22px rgba(185,120,77,0.10)" }} className="flex items-center justify-between gap-3 ct-glass rounded-lg border border-[#B9784D]/30 px-4 py-3 transition-all hover:border-[#B9784D]/60 hover:brightness-110">
+                    <Link href={`/torneos/ver?id=${t.id}`} style={{ background: "linear-gradient(270deg, rgba(185,120,77,0.28) 0%, rgba(185,120,77,0.14) 48%, rgba(185,120,77,0.025) 100%)" }} className="flex items-center justify-between gap-3 ct-glass rounded-xl border border-[#B9784D]/25 px-4 py-3 transition-all hover:border-[#B9784D]/60 hover:brightness-110">
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-tx1">
                           <span className="truncate">{t.champion}</span>
