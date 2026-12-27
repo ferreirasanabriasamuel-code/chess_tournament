@@ -39,12 +39,14 @@ export function EncounterManager({
   games,
   pairings,
   reload,
+  qualificationOnly = false,
 }: {
   divisions: AdminDivision[]
   encounters: AdminEncounter[]
   games: AdminGameOption[]
   pairings: [string, string][]
   reload: () => void
+  qualificationOnly?: boolean
 }) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
@@ -62,7 +64,7 @@ export function EncounterManager({
     result: "",
     gameId: "",
     notes: "",
-    isQualification: false,
+    isQualification: qualificationOnly,
   })
   const [form, setForm] = useState(emptyForm())
 
@@ -214,12 +216,11 @@ export function EncounterManager({
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
         <p className="text-[13px] text-tx2">
-          {encounters.length} enfrentamiento{encounters.length === 1 ? "" : "s"} registrado
-          {encounters.length === 1 ? "" : "s"}
+          {encounters.length} {qualificationOnly ? "partida decisiva" : "enfrentamiento"}{encounters.length === 1 ? "" : "s"} registrado{encounters.length === 1 ? "" : "s"}
         </p>
         {!showForm ? (
           <button type="button" className={buttonClass("primary")} onClick={startCreate}>
-            Registrar enfrentamiento
+            {qualificationOnly ? "Registrar partida decisiva" : "Registrar enfrentamiento"}
           </button>
         ) : null}
       </div>
@@ -232,7 +233,7 @@ export function EncounterManager({
         >
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-tx1">
-              {editingId ? "Editar enfrentamiento" : "Nuevo enfrentamiento"}
+              {editingId ? (qualificationOnly ? "Editar partida decisiva" : "Editar enfrentamiento") : (qualificationOnly ? "Nueva partida decisiva" : "Nuevo enfrentamiento")}
             </h2>
             <button
               type="button"
@@ -361,7 +362,7 @@ export function EncounterManager({
 
           <div className="mt-4 flex gap-2">
             <button type="submit" disabled={busy} className={buttonClass("primary")}>
-              {busy ? "Guardando…" : editingId ? "Guardar cambios" : "Registrar enfrentamiento"}
+              {busy ? "Guardando…" : editingId ? "Guardar cambios" : qualificationOnly ? "Registrar partida decisiva" : "Registrar enfrentamiento"}
             </button>
             <button
               type="button"
@@ -379,7 +380,7 @@ export function EncounterManager({
 
       {encounters.length === 0 && !showForm ? (
         <div className="rounded-[10px] border border-dashed border-line px-6 py-10 text-center">
-          <p className="text-sm text-tx2">No hay enfrentamientos registrados todavía.</p>
+          <p className="text-sm text-tx2">{qualificationOnly ? "Todavía no hay partidas decisivas registradas." : "No hay enfrentamientos registrados todavía."}</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
