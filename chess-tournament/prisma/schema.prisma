@@ -85,6 +85,7 @@ model Encounter {
   game        Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
   notes       String?
   isDemo      Boolean   @default(false)
+  isQualification Boolean @default(false)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
