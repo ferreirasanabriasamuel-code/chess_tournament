@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { buttonClass } from "@/components/ui";
+import { useState } from "react";
+import { buttonClass, Notice } from "@/components/ui";
 import { getSupabase, supabaseErrorMessage } from "@/lib/supabase";
 import type { GranTournamentData } from "@/lib/gran-torneo";
 
@@ -23,6 +24,7 @@ function winner(game: { white: string; black: string; result: string } | undefin
 
 export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData; reload: () => void }) {
   const row = data.row;
+  const [error, setError] = useState<string | null>(null);
   const reps = [
     { n: 1, divisionId: row.category1DivisionId, player: row.category1Player ?? "" },
     { n: 2, divisionId: row.category2DivisionId, player: row.category2Player ?? "" },
@@ -47,10 +49,12 @@ export function GranTournamentAdmin({ data, reload }: { data: GranTournamentData
     }
     const { error: updateError } = await getSupabase().from("GranTournament").update(patch).eq("id", 1);
     if (updateError) { setError(supabaseErrorMessage(updateError)); return; }
+    setError(null);
     reload();
   }
 
   return <div className="flex flex-col gap-6">
+    {error ? <Notice kind="error">{error}</Notice> : null}
     <section className="rounded-xl border border-line bg-bg2 p-4 sm:p-5">
       <h2 className="text-[16px] font-semibold text-tx1">Representantes de cada categoría</h2>
       <p className="mt-1 text-[13px] leading-5 text-tx2">Los representantes se completan automáticamente con los ganadores de las cuatro partidas decisivas 1A vs 1B, 2A vs 2B, 3A vs 3B y 4A vs 4B.</p>
