@@ -118,15 +118,33 @@ export function Board({ fen, lastMove, checkSquare, moveClassification, bestMove
                   {square[1]}
                 </span>
               ) : null}
-              {piece ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`${BASE_PATH}/pieces/${piece}.svg`}
-                  alt=""
-                  draggable={false}
-                  className="absolute inset-[4%] h-[92%] w-[92%] object-contain"
-                />
-              ) : null}
+              {piece ? (() => {
+                const isMovingPiece = Boolean(lastMove && square === lastTo);
+                const fromFile = lastMove ? FILES.indexOf(lastMove.from[0]) : 0;
+                const fromRank = lastMove ? Number(lastMove.from[1]) : 1;
+                const toFile = lastMove ? FILES.indexOf(lastMove.to[0]) : 0;
+                const toRank = lastMove ? Number(lastMove.to[1]) : 1;
+                const fromX = orientation === "white" ? fromFile : 7 - fromFile;
+                const toX = orientation === "white" ? toFile : 7 - toFile;
+                const fromY = orientation === "white" ? 8 - fromRank : fromRank - 1;
+                const toY = orientation === "white" ? 8 - toRank : toRank - 1;
+                const moveStyle = isMovingPiece ? {
+                  "--ct-piece-from-x": `${(fromX - toX) * 100}%`,
+                  "--ct-piece-from-y": `${(fromY - toY) * 100}%`,
+                  animation: "ct-piece-move 190ms cubic-bezier(0.2, 0.75, 0.25, 1) both",
+                } as React.CSSProperties : undefined;
+                return (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={isMovingPiece ? `${piece}-${lastMove?.from}-${lastMove?.to}` : square}
+                    src={`${BASE_PATH}/pieces/${piece}.svg`}
+                    alt=""
+                    draggable={false}
+                    className="absolute inset-[4%] h-[92%] w-[92%] object-contain"
+                    style={moveStyle}
+                  />
+                );
+              })() : null}
               {moveClassification && square === lastTo ? (
                 <div className="absolute right-[3%] top-[3%] z-20 drop-shadow-md">
                   <ClassificationBadge classification={moveClassification} size="md" withTitle />
