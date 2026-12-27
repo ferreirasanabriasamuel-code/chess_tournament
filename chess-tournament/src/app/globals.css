@@ -486,3 +486,16 @@ input, select, textarea {
     position: relative;
   }
 }
+
+
+/* Movimiento de piezas: desplazamiento entre casillas con aceleración suave. */
+@keyframes ct-piece-move {
+  from { transform: translate(var(--ct-piece-from-x, 0), var(--ct-piece-from-y, 0)) scale(1.025); }
+  72% { transform: translate(0, 0) scale(1.025); }
+  to { transform: translate(0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes ct-piece-move {
+    from, to { transform: none; }
+  }
+}
