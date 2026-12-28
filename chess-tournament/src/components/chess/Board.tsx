@@ -308,39 +308,31 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
       aria-hidden="true"
       style={{ display: "block", width: "100%", height: "100%", filter: "none" }}
     >
-      {classification === "brilliant" ? (
-        <>
-          <circle cx="12" cy="12" r="11.2" fill={meta.color} />
-          <circle cx="12" cy="12" r="11.2" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.9" />
-        </>
-      ) : (
-        <>
-          <defs>
-            <radialGradient id={gradientId} cx="32%" cy="26%" r="80%">
-              <stop offset="0%" stopColor={mixColor(meta.color, 0.45)} />
-              <stop offset="48%" stopColor={meta.color} />
-              <stop offset="100%" stopColor={mixColor(meta.color, -0.38)} />
-            </radialGradient>
-            <clipPath id={`${gradientId}-clip`}>
-              <circle cx="12" cy="12" r="11.2" />
-            </clipPath>
-          </defs>
-          <g clipPath={`url(#${gradientId}-clip)`}>
-            <circle cx="12" cy="12" r="11.4" fill={`url(#${gradientId})`} />
-            <circle cx="12" cy="5" r="7.5" fill="rgba(255,255,255,0.14)" />
-          </g>
-        </>
-      )}
+      <defs>
+        <radialGradient id={gradientId} cx="32%" cy="26%" r="80%">
+          <stop offset="0%" stopColor={mixColor(meta.color, 0.45)} />
+          <stop offset="48%" stopColor={meta.color} />
+          <stop offset="100%" stopColor={mixColor(meta.color, -0.38)} />
+        </radialGradient>
+        <clipPath id={`${gradientId}-clip`}>
+          <circle cx="12" cy="12" r="11.2" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${gradientId}-clip)`}>
+        <circle cx="12" cy="12" r="11.4" fill={`url(#${gradientId})`} />
+        <ellipse cx="12" cy="5" rx="8.2" ry="5.2" fill="rgba(255,255,255,0.20)" />
+      </g>
       {meta.mark.kind === "text" ? (
         <text
           x="12"
           y="12.6"
           textAnchor="middle"
           dominantBaseline="middle"
-          fontSize={meta.mark.text.length > 1 ? 11.5 : 14}
-          fontWeight="800"
-          fontFamily="var(--font-mono), monospace"
+          fontSize={meta.mark.text.length > 1 ? 11.8 : 14}
+          fontWeight="900"
+          fontFamily="ui-rounded, system-ui, sans-serif"
           fill="#fff"
+          letterSpacing={meta.mark.text.length > 1 ? "-1.1" : "0"}
         >
           {meta.mark.text}
         </text>
