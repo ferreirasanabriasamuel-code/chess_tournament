@@ -34,6 +34,11 @@
 //
 // Las clasificaciones NUNCA se derivan de las anotaciones tradicionales
 // (A): un «?!» es una anotación, no una «Imprecisión» de Chess.com.
+//
+// VISUAL: los colores y las marcas de la insignia siguen el lenguaje visual
+// de Chesserly (medidos del original): paleta propia y marcas «Excelente»
+// = pulgar / «Buena» = ✓. Las categorías, umbrales y criterios de
+// clasificación NO cambian: solo la presentación.
 // ---------------------------------------------------------------------------
 
 export const CLASSIFICATION_KEYS = [
@@ -58,7 +63,7 @@ export interface ClassificationMeta {
   key: ClassificationKey
   label: string // etiqueta en español (idioma de la interfaz)
   order: number // orden de severidad/valor
-  color: string // color de la insignia (discreto)
+  color: string // color de la insignia (paleta Chesserly)
   kind: 'positive' | 'neutral' | 'negative' | 'outstanding'
   mark: BadgeMark // contenido de la insignia
   description: string // explicación breve (tooltip / texto alternativo)
@@ -66,52 +71,52 @@ export interface ClassificationMeta {
 
 export const CLASSIFICATIONS: Record<ClassificationKey, ClassificationMeta> = {
   brilliant: {
-    key: 'brilliant', label: 'Brillante', order: 0, color: '#26C6DA', kind: 'outstanding',
+    key: 'brilliant', label: 'Brillante', order: 0, color: '#03AEA7', kind: 'outstanding',
     mark: { kind: 'text', text: '!!' },
     description: 'Jugada excepcional, difícil de encontrar para la mayoría.',
   },
   great: {
-    key: 'great', label: 'Muy buena', order: 1, color: '#5C7CFA', kind: 'outstanding',
+    key: 'great', label: 'Muy buena', order: 1, color: '#4C8CB5', kind: 'outstanding',
     mark: { kind: 'text', text: '!' },
     description: 'La única jugada que mantiene la posición; el resto pierde.',
   },
   best: {
-    key: 'best', label: 'Mejor jugada', order: 2, color: '#66BB6A', kind: 'positive',
+    key: 'best', label: 'Mejor jugada', order: 2, color: '#6AD13F', kind: 'positive',
     mark: { kind: 'icon', icon: 'star' },
     description: 'La mejor jugada según el PGN o el motor de análisis.',
   },
   excellent: {
-    key: 'excellent', label: 'Excelente', order: 3, color: '#8BC34A', kind: 'positive',
-    mark: { kind: 'text', text: '!' },
+    key: 'excellent', label: 'Excelente', order: 3, color: '#90BC36', kind: 'positive',
+    mark: { kind: 'icon', icon: 'thumb-up' },
     description: 'Jugada excelente, aunque no necesariamente la única posible.',
   },
   good: {
-    key: 'good', label: 'Buena', order: 4, color: '#AED581', kind: 'positive',
-    mark: { kind: 'icon', icon: 'thumb-up' },
+    key: 'good', label: 'Buena', order: 4, color: '#8EAE83', kind: 'positive',
+    mark: { kind: 'icon', icon: 'check' },
     description: 'Jugada correcta y fácil de encontrar.',
   },
   book: {
-    key: 'book', label: 'De libro', order: 5, color: '#A1887F', kind: 'neutral',
+    key: 'book', label: 'De libro', order: 5, color: '#AD8760', kind: 'neutral',
     mark: { kind: 'icon', icon: 'book' },
     description: 'Jugada teórica de apertura.',
   },
   inaccuracy: {
-    key: 'inaccuracy', label: 'Imprecisión', order: 6, color: '#D9B44A', kind: 'negative',
+    key: 'inaccuracy', label: 'Imprecisión', order: 6, color: '#F2BC43', kind: 'negative',
     mark: { kind: 'text', text: '?!' },
     description: 'Entrega parte de la ventaja.',
   },
   mistake: {
-    key: 'mistake', label: 'Error', order: 7, color: '#E8873B', kind: 'negative',
+    key: 'mistake', label: 'Error', order: 7, color: '#F38800', kind: 'negative',
     mark: { kind: 'text', text: '?' },
     description: 'Entrega una ventaja clara.',
   },
   miss: {
-    key: 'miss', label: 'Oportunidad perdida', order: 8, color: '#EF6C57', kind: 'negative',
+    key: 'miss', label: 'Oportunidad perdida', order: 8, color: '#FF7769', kind: 'negative',
     mark: { kind: 'icon', icon: 'cross' },
     description: 'Había algo mucho mejor.',
   },
   blunder: {
-    key: 'blunder', label: 'Error grave', order: 9, color: '#E5484D', kind: 'negative',
+    key: 'blunder', label: 'Error grave', order: 9, color: '#FF0000', kind: 'negative',
     mark: { kind: 'text', text: '??' },
     description: 'Entrega una ventaja decisiva.',
   },
