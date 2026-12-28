@@ -1,0 +1,5 @@
+probe line 1: dep array [moves]); and }, [moves]) and }, [moves]
+probe line 2: tailwind lg:grid-cols-[minmax(0,1fr)_360px]
+probe line 3: index CLASSIFICATIONS[move.classification as ClassificationKey]
+probe line 4: safe [current] [ply] [total] [soundEnabled] [4%] [inherit] [a-h] [1-8] [data-square]
+probe line 5: template key={`mover-${piece}`} and aria-[hidden]
