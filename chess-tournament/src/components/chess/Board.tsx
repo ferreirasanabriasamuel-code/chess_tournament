@@ -306,13 +306,12 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      style={{ display: "block", width: "100%", height: "100%", filter: classification === "brilliant" ? "none" : "drop-shadow(0 1px 2px rgba(0,0,0,0.55))" }}
+      style={{ display: "block", width: "100%", height: "100%", filter: "none" }}
     >
       {classification === "brilliant" ? (
         <>
           <circle cx="12" cy="12" r="11.2" fill={meta.color} />
           <circle cx="12" cy="12" r="11.2" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.9" />
-          <circle cx="12" cy="12" r="12.6" fill="none" stroke={meta.color} strokeWidth="1.2" opacity="0.45" />
         </>
       ) : (
         <>
