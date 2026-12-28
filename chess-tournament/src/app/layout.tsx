@@ -23,8 +23,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Chess Tournament — Archivo de partidas de la comunidad",
-    template: "%s · Chess Tournament",
+    default: "Sol de Dama — Comunidad de ajedrez",
+    template: "%s · Sol de Dama",
   },
   description:
     "Archivo histórico y competitivo de la comunidad de ajedrez: torneos por categoría, enfrentamientos entre divisiones, jugadas brillantes, errores y aperturas.",
