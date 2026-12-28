@@ -17,9 +17,9 @@ import { CLASSIFICATIONS, type ClassificationKey } from "@/lib/pgn/classificatio
 export type BadgeSize = "sm" | "md" | "lg";
 
 const SIZES: Record<BadgeSize, { box: number; text: number; radius: number; stroke: number; iconBox: number }> = {
-  sm: { box: 14, text: 9.5, radius: 4, stroke: 3, iconBox: 10 },
-  md: { box: 18, text: 12, radius: 5, stroke: 2.6, iconBox: 13 },
-  lg: { box: 22, text: 14.5, radius: 6, stroke: 2.4, iconBox: 16 },
+  sm: { box: 14, text: 9.5, radius: 4, stroke: 2.6, iconBox: 10 },
+  md: { box: 18, text: 12, radius: 5, stroke: 2.3, iconBox: 13 },
+  lg: { box: 22, text: 14.5, radius: 6, stroke: 2.1, iconBox: 16 },
 };
 
 // Iconos vectoriales propios (24×24, trazo blanco). Se dibujan a la
@@ -27,11 +27,11 @@ const SIZES: Record<BadgeSize, { box: number; text: number; radius: number; stro
 // dibujar la misma marca dentro de su insignia en SVG (tamaño fluido).
 /** Escala óptica por símbolo para que todos tengan el mismo peso visual. */
 export const BADGE_ICON_SCALE: Record<"check" | "cross" | "book" | "thumb-up" | "star", number> = {
-  check: 1.12,
-  cross: 1.08,
-  book: 0.96,
-  "thumb-up": 0.82,
-  star: 0.82,
+  check: 0.96,
+  cross: 0.94,
+  book: 0.78,
+  "thumb-up": 0.70,
+  star: 0.72,
 };
 
 export const BADGE_ICON_PATHS: Record<"check" | "cross" | "book" | "thumb-up" | "star", string> = {
