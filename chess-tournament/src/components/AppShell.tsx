@@ -204,11 +204,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
           href="/"
-          className="flex h-14 items-center justify-center gap-2.5 border-b border-line px-3"
+          className="flex h-14 items-center justify-center border-b border-line px-3"
           aria-label="Sol de Dama — inicio"
         >
-          <LogoMark />
-          <span className="ct-brand-title whitespace-nowrap text-[30px] text-tx1">Sol de Dama</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-11 w-auto max-w-[174px] object-contain" />
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -233,14 +233,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </svg>
           )}
         </button>
-        {/* El título queda centrado con independencia del ancho de los elementos laterales */}
+        {/* Marca PNG centrada en la barra superior móvil */}
         <Link
           href="/"
-          className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2"
+          className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center"
           aria-label="Sol de Dama — inicio"
         >
-          <LogoMark size={26} />
-          <span className="ct-brand-title whitespace-nowrap text-[27px] text-tx1">Sol de Dama</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-10 w-auto max-w-[142px] object-contain" />
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
