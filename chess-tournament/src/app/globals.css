@@ -488,14 +488,141 @@ input, select, textarea {
 }
 
 
-/* Movimiento de piezas: desplazamiento entre casillas con aceleración suave. */
-@keyframes ct-piece-move {
-  from { transform: translate(var(--ct-piece-from-x, 0), var(--ct-piece-from-y, 0)) scale(1.025); }
-  72% { transform: translate(0, 0) scale(1.025); }
-  to { transform: translate(0, 0) scale(1); }
+/* ==========================================================================
+   Animación del tablero — sistema medido de Chesserly (chesserly.blitzo.workers.dev)
+   ==========================================================================
+   Valores extraídos del CSS/JS del sitio de referencia:
+   - Deslizamiento entre casillas: transition transform 180ms (escala con la
+     distancia: ×0.89 en saltos de 1 casilla hasta ×1.45 en 7), curva
+     cubic-bezier(.22,.7,.25,1).
+   - «Lift» durante el movimiento: la pieza se eleva (translateY -6%, scale
+     1.07) al 38% y se asienta al llegar (misma duración, curva (.3,0,.3,1)).
+   - Aterrizaje con rebote (capturas): squash & stretch — sube, baja, se
+     aplasta (scale 1.06/.93) y se asienta.
+   - Pieza capturada: se encoge a 55% y se desvanece (200ms ease-out).
+   - Pieza nueva (navegación/carga): aparece desde arriba con scale .55
+     (320ms, curva con overshoot), en cascada de 14ms por pieza.
+   - Morfología (promoción): la pieza llega y "salta" (scale .35 → 1.16 → 1,
+     360ms, overshoot).
+   - Rey en jaque: círculo rojo de gradiente radial que late (1.2s infinito).
+   - Insignia de clasificación: aparece con pop (240ms, overshoot suave).
+   ========================================================================== */
+
+/* Capa de piezas: cada pieza ocupa una casilla (12.5%) y se desplaza con
+   transform; la duración se fija por pieza con --ct-move-ms. */
+.ct-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: transform var(--ct-move-ms, 180ms) cubic-bezier(0.22, 0.7, 0.25, 1);
+  will-change: transform;
 }
+.ct-piece.ct-piece-moving {
+  z-index: 30;
+}
+.ct-piece.ct-piece-captured {
+  z-index: 5;
+  /* la pieza capturada no se desliza: solo se encoge y desaparece */
+  transition: none;
+}
+.ct-piece-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ct-piece-inner img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Elevación durante el deslizamiento (misma duración que el desplazamiento). */
+@keyframes ct-lift {
+  0% { transform: none; }
+  38% { transform: translateY(-6%) scale(1.07); }
+  100% { transform: none; }
+}
+.ct-piece-moving .ct-piece-inner {
+  animation: ct-lift var(--ct-move-ms, 180ms) cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+/* Aterrizaje con rebote y aplastamiento (capturas y dejadas de pieza). */
+@keyframes ct-land {
+  0% { transform: none; }
+  34% { transform: translateY(-7%) scale(1.08); }
+  68% { transform: translateY(0) scale(1.02); }
+  84% { transform: scale(1.06, 0.93); }
+  100% { transform: none; }
+}
+.ct-piece-moving.ct-piece-land .ct-piece-inner {
+  animation-name: ct-land;
+}
+
+/* Pieza capturada: encoge y se desvanece. */
+@keyframes ct-cap {
+  to { opacity: 0; transform: scale(0.55); }
+}
+.ct-piece-captured .ct-piece-inner {
+  animation: ct-cap 200ms ease-out forwards;
+}
+
+/* Pieza que aparece (carga de posición, atrás en variantes): cae desde
+   arriba con overshoot. La clase se retira tras la animación. */
+@keyframes ct-spawn {
+  0% { opacity: 0; transform: translateY(-10%) scale(0.55); }
+}
+.ct-piece-spawn .ct-piece-inner {
+  animation: ct-spawn 320ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
+  animation-delay: var(--ct-spawn-delay, 0ms);
+}
+
+/* Morfología de promoción: la pieza transforma con un salto elástico. */
+@keyframes ct-morph {
+  0% { transform: scale(0.35); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+.ct-piece-pop .ct-piece-inner {
+  animation: ct-morph 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+/* Rey en jaque: círculo rojo con gradiente radial que late (estilo Chesserly). */
+.ct-check-pulse {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 74, 58, 0.95) 0,
+    rgba(232, 62, 48, 0.58) 36%,
+    rgba(232, 62, 48, 0.2) 60%,
+    transparent 76%
+  );
+  animation: ct-check-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ct-check-pulse {
+  50% { opacity: 0.6; }
+}
+
+/* Insignia de clasificación sobre la casilla de destino: pop de entrada. */
+@keyframes ct-badge-in {
+  0% { opacity: 0; transform: scale(0.4); }
+}
+.ct-badge-pop {
+  animation: ct-badge-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+/* Freno de accesibilidad: sin movimiento, todo visible al instante. */
 @media (prefers-reduced-motion: reduce) {
-  @keyframes ct-piece-move {
-    from, to { transform: none; }
+  .ct-piece {
+    transition-duration: 0.01ms !important;
+  }
+  .ct-piece-inner,
+  .ct-check-pulse,
+  .ct-badge-pop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
