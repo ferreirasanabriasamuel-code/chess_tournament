@@ -81,7 +81,7 @@ export function CategoriasView() {
               {state.data[1].map((champion) => (
                 <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(217,165,33,0.32) 0%, rgba(217,165,33,0.16) 48%, rgba(217,165,33,0.035) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#D9A521]/35 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="bronze" size={19}/></p>
+                    <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="gold" size={19}/></p>
                     <p className="mt-0.5 truncate text-[11.5px] text-tx3">{champion.name}</p>
                   </div>
                   <span className="shrink-0 text-[11px] text-tx3">{champion.division?.shortName ?? "—"}</span>
