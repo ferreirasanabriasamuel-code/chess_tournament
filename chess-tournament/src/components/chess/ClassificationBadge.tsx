@@ -74,7 +74,7 @@ export function ClassificationBadge({
     classification === "brilliant"
       ? {
           background: meta.color,
-          boxShadow: `0 0 0 1px rgba(255,255,255,0.22), 0 0 6px ${meta.color}88, 0 1px 2px rgba(0,0,0,0.45)`,
+          boxShadow: `0 0 0 1px rgba(255,255,255,0.22), 0 0 6px ${meta.color}88`,
         }
       : {
           background: `radial-gradient(circle at 32% 26%, ${mixColor(meta.color, 0.45)} 0%, ${meta.color} 48%, ${mixColor(meta.color, -0.38)} 100%)`,
