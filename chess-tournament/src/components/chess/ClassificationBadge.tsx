@@ -25,6 +25,15 @@ const SIZES: Record<BadgeSize, { box: number; text: number; radius: number; stro
 // Iconos vectoriales propios (24×24, trazo blanco). Se dibujan a la
 // escala del tamaño elegido. Se exportan para que el tablero pueda
 // dibujar la misma marca dentro de su insignia en SVG (tamaño fluido).
+/** Escala óptica por símbolo para que todos tengan el mismo peso visual. */
+export const BADGE_ICON_SCALE: Record<"check" | "cross" | "book" | "thumb-up" | "star", number> = {
+  check: 1.12,
+  cross: 1.08,
+  book: 0.96,
+  "thumb-up": 0.82,
+  star: 0.82,
+};
+
 export const BADGE_ICON_PATHS: Record<"check" | "cross" | "book" | "thumb-up" | "star", string> = {
   check: "M5.5 12.8l4.3 4.3 8.7-10.2",
   cross: "M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6",
@@ -107,7 +116,7 @@ export function ClassificationBadge({
         strokeLinejoin="round"
         style={{ filter: "drop-shadow(0 1px 0 rgba(0,0,0,0.25))" }}
       >
-        <path d={BADGE_ICON_PATHS[meta.mark.icon]} />
+        <g transform={`translate(12 12) scale(${BADGE_ICON_SCALE[meta.mark.icon]}) translate(-12 -12)`}><path d={BADGE_ICON_PATHS[meta.mark.icon]} /></g>
       </svg>
     );
   }
