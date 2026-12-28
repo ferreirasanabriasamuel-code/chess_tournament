@@ -3,8 +3,16 @@
 // ---------------------------------------------------------------------------
 // Reproductor de partidas (componente cliente)
 //
-// - Tablero con resalte de última jugada y jaque, orientación invertible.
+// - Tablero con animación por diff de piezas estilo Chesserly (ver
+//   components/chess/Board.tsx): deslizamiento con duración por distancia,
+//   elevación, rebote en capturas, morfología en promociones, aparición en
+//   cascada al navegar y latido del rey en jaque.
 // - Controles: inicio, anterior, reproducir/pausar, siguiente, final, girar.
+// - Sonidos de síntesis Web Audio calibrados sobre Chesserly (ver
+//   lib/chess-sounds.ts): avanzar suena la jugada concreta; retroceder o
+//   saltar suena el golpe simple; jaque/mate se superponen al primario.
+// - Teclado con ritmo controlado: 90 ms mínimos entre pasos y repetición
+//   propia de 110 ms tras 200 ms de tecla mantenida (nada se acumula).
 // - Historial clicable con puntos de clasificación y auto-scroll interno
 //   (solo dentro del historial; la página nunca se desplaza sola).
 // - Panel de jugada actual: clasificación, evaluación y comentario (del PGN).
@@ -16,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./chess/Board";
 import { ClassificationBadge } from "./chess/ClassificationBadge";
+import { ChessSoundEngine } from "@/lib/chess-sounds";
 import {
   CLASSIFICATIONS,
   annotationGlyph,
@@ -120,7 +129,7 @@ export function GameViewer({
   const [flipped, setFlipped] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const engineRef = useRef<ChessSoundEngine | null>(null);
   const previousPlyRef = useRef(ply);
   const listRef = useRef<HTMLDivElement>(null);
   const activeBtnRef = useRef<HTMLButtonElement>(null);
@@ -145,6 +154,10 @@ export function GameViewer({
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("chess-tournament-sounds");
+      // Lectura post-hidratación a propósito: hacerlo en el inicializador de
+      // estado provocaría un desajuste entre el HTML del servidor (sonido
+      // activado) y el primer render del cliente (estado guardado).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved === "off") setSoundEnabled(false);
     } catch {
       // El almacenamiento puede estar deshabilitado; el control sigue funcionando.
@@ -159,75 +172,28 @@ export function GameViewer({
     }
   }, [soundEnabled]);
 
+  // Efectos de sonido del visor (síntesis Web Audio estilo Chesserly; ver
+  // src/lib/chess-sounds.ts). La primera posición cargada no suena; solo las
+  // navegaciones posteriores. Como en Chesserly:
+  //  - avanzar de una en una (botón, teclado, autoplay) → sonido específico
+  //    de la jugada (captura/enroque/promoción + jaque/mate superpuestos);
+  //  - retroceder o saltar (inicio/fin/clic en el historial) → golpe simple
+  //    de movimiento.
   useEffect(() => {
     if (previousPlyRef.current === ply) return;
+    const previous = previousPlyRef.current;
     previousPlyRef.current = ply;
     if (!soundEnabled || ply <= 0) return;
 
     const move = moves[ply - 1];
     if (!move) return;
 
-    // Prioridad a las anotaciones especiales: brillante (!!), gran jugada (!)
-    // y error grave (??). También respeta los glifos tradicionales del PGN.
-    const glyph = annotationGlyph(move);
-    const special = move.classification === "brilliant" || glyph === "!!"
-      ? "brilliant"
-      : move.classification === "blunder" || glyph === "??"
-        ? "blunder"
-        : move.classification === "great" || glyph === "!"
-          ? "great"
-          : null;
-    // Jaque y jaque mate tienen prioridad sobre captura y anotaciones.
-    // El parser ya calcula ambos estados con chess.js para cada posición.
-    const kind = move.isMate
-      ? "mate"
-      : move.isCheck
-        ? "check"
-        : /[=][QRBN]/i.test(move.san)
-          ? "promotion"
-          : /^O-O(-O)?$/.test(move.san)
-            ? "castle"
-            : special ?? (move.san.includes("x") ? "capture" : "move");
-
     try {
-      const AudioContextClass = window.AudioContext;
-      if (!AudioContextClass) return;
-      const context = audioContextRef.current ?? new AudioContextClass();
-      audioContextRef.current = context;
-      if (context.state === "suspended") void context.resume();
-
-      const now = context.currentTime;
-      const notes = kind === "mate"
-        ? [{ frequency: 659.25, duration: 0.16, delay: 0 }, { frequency: 880, duration: 0.18, delay: 0.13 }, { frequency: 1174.66, duration: 0.34, delay: 0.29 }]
-        : kind === "check"
-          ? [{ frequency: 740, duration: 0.12, delay: 0 }, { frequency: 587.33, duration: 0.16, delay: 0.11 }]
-          : kind === "promotion"
-            ? [{ frequency: 523.25, duration: 0.10, delay: 0 }, { frequency: 783.99, duration: 0.12, delay: 0.08 }, { frequency: 1046.5, duration: 0.2, delay: 0.17 }]
-            : kind === "castle"
-              ? [{ frequency: 392, duration: 0.075, delay: 0 }, { frequency: 523.25, duration: 0.11, delay: 0.07 }]
-              : kind === "brilliant"
-                ? [{ frequency: 880, duration: 0.12, delay: 0 }, { frequency: 1174.66, duration: 0.19, delay: 0.09 }]
-                : kind === "great"
-                  ? [{ frequency: 784, duration: 0.15, delay: 0 }]
-                  : kind === "blunder"
-                    ? [{ frequency: 260, duration: 0.16, delay: 0 }, { frequency: 185, duration: 0.2, delay: 0.1 }]
-                    : kind === "capture"
-                      ? [{ frequency: 330, duration: 0.11, delay: 0 }, { frequency: 247, duration: 0.09, delay: 0.035 }]
-                      : [{ frequency: 520, duration: 0.055, delay: 0 }];
-
-      for (const note of notes) {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        const start = now + note.delay;
-        oscillator.type = kind === "blunder" ? "triangle" : "sine";
-        oscillator.frequency.setValueAtTime(note.frequency, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(kind === "move" ? 0.045 : 0.065, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start(start);
-        oscillator.stop(start + note.duration + 0.015);
+      engineRef.current ??= new ChessSoundEngine();
+      if (ply === previous + 1) {
+        engineRef.current.playForMove({ san: move.san, isCheck: move.isCheck, isMate: move.isMate });
+      } else {
+        engineRef.current.playKind("move");
       }
     } catch {
       // Los efectos nunca deben interrumpir la navegación del tablero.
@@ -245,26 +211,82 @@ export function GameViewer({
     return () => clearTimeout(t);
   }, [playing, ply, total]);
 
-  // Teclado
+  // Teclado, con el control de ritmo de Chesserly: mínimo 90 ms entre pasos,
+  // auto-repetición propia tras 200 ms de tecla mantenida y luego un paso cada
+  // 110 ms. Los repetidos del sistema operativo se ignoran (usamos el nuestro,
+  // predecible en todas las plataformas). Así la navegación rápida nunca
+  // acumula sonidos ni animaciones descontroladas.
   useEffect(() => {
+    const STEP_THROTTLE_MS = 90;
+    const REPEAT_DELAY_MS = 200;
+    const REPEAT_INTERVAL_MS = 110;
+
+    let lastStep = 0;
+    let holdTimer: ReturnType<typeof setTimeout> | null = null;
+    let repeatTimer: ReturnType<typeof setInterval> | null = null;
+
+    const stopRepeat = () => {
+      if (holdTimer !== null) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      if (repeatTimer !== null) {
+        clearInterval(repeatTimer);
+        repeatTimer = null;
+      }
+    };
+
+    const step = (dir: -1 | 1) => {
+      setPlaying(false);
+      setPly((p) => {
+        const next = Math.max(0, Math.min(total, p + dir));
+        if (next === p) stopRepeat(); // límite alcanzado: se detiene la repetición
+        return next;
+      });
+    };
+
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "ArrowLeft") {
-        setPlaying(false);
-        setPly((p) => Math.max(0, p - 1));
-      } else if (e.key === "ArrowRight") {
-        setPlaying(false);
-        setPly((p) => Math.min(total, p + 1));
-      } else if (e.key === "Home") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        if (e.repeat) return; // ignorar el auto-repeat del SO
+        const now = Date.now();
+        if (now - lastStep < STEP_THROTTLE_MS) return;
+        lastStep = now;
+        const dir = e.key === "ArrowLeft" ? -1 : 1;
+        step(dir);
+        // Tecla mantenida: repetición propia (200 ms de espera + 110 ms/paso).
+        stopRepeat();
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(() => {
+            const t = Date.now();
+            if (t - lastStep < STEP_THROTTLE_MS) return;
+            lastStep = t;
+            step(dir);
+          }, REPEAT_INTERVAL_MS);
+        }, REPEAT_DELAY_MS);
+        return;
+      }
+      if (e.key === "Home") {
+        stopRepeat();
         setPlaying(false);
         setPly(0);
       } else if (e.key === "End") {
+        stopRepeat();
         setPlaying(false);
         setPly(total);
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") stopRepeat();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      stopRepeat();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, [total]);
 
   // Auto-scroll del historial hacia la jugada activa. Solo se ajusta el
@@ -378,6 +400,7 @@ export function GameViewer({
                   : null
               }
               orientation={orientation}
+              initialSpawn
             />
           </div>
           {/* Barra de evaluación (también en móvil, estrecha) */}
