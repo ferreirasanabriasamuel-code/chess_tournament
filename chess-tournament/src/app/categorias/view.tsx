@@ -23,21 +23,21 @@ export function CategoriasView() {
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2 className="text-[18px] font-bold text-tx1">Campeones entre categorías</h2>
-              <p className="mt-1 text-[12px] text-tx3">Ganadores de los duelos decisivos que clasifican al Gran Torneo.</p>
+              <p className="mt-1 text-[12px] text-tx3">Ganadores de los enfrentamientos decisivos entre divisiones.</p>
             </div>
-            <span className="shrink-0 rounded-full border border-[#AEB9C5]/30 bg-[#AEB9C5]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C8D0D9]">Plata</span>
+            <span className="shrink-0 rounded-full border border-[#55CBEA]/35 bg-[#55CBEA]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#A7EDFF]">Diamante</span>
           </div>
           {state.data[2].length === 0 ? (
             <div className="rounded-xl border border-linest bg-bg2 px-4 py-3"><p className="text-[13px] text-tx3">Todavía no hay campeones entre categorías. Aparecerán al registrar los duelos decisivos.</p></div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {state.data[2].map((champion) => (
-                <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(191,200,210,0.30) 0%, rgba(191,200,210,0.15) 48%, rgba(191,200,210,0.025) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#AEB9C5]/30 px-4 py-3">
+                <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(73,194,231,0.34) 0%, rgba(73,194,231,0.17) 48%, rgba(73,194,231,0.035) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#55CBEA]/35 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="silver" size={20}/></p>
+                    <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="diamond" size={20}/></p>
                     <p className="mt-0.5 truncate text-[11.5px] text-tx3">{champion.matchup} · Clasificado al Gran Torneo</p>
                   </div>
-                  <span className="shrink-0 text-[11px] font-semibold text-[#C8D0D9]">Plata</span>
+                  <span className="shrink-0 text-[11px] font-semibold text-[#A7EDFF]">Diamante</span>
                 </div>
               ))}
             </div>
@@ -57,7 +57,7 @@ export function CategoriasView() {
                   <div className="mt-3 flex items-center gap-4">
                     <span className="text-[12px] text-tx3"><span className="font-mono text-tx2">{tournamentCount}</span> torneos</span>
                     <span className="text-[12px] text-tx3"><span className="font-mono text-tx2">{gameCount}</span> partidas</span>
-                    {lastChampion ? <span className="flex min-w-0 items-center gap-1 text-[12px] text-tx3">Último campeón: <span className="flex min-w-0 items-center gap-1 text-tx2"><span className="truncate">{lastChampion.champion}</span><ChampionCrown tier="bronze" size={12} /></span></span> : null}
+                    {lastChampion ? <span className="flex min-w-0 items-center gap-1 text-[12px] text-tx3">Último campeón: <span className="flex min-w-0 items-center gap-1 text-tx2"><span className="truncate">{lastChampion.champion}</span><ChampionCrown tier="gold" size={12} /></span></span> : null}
                   </div>
                 </div>
                 {d.divisionLetter === "A" && d.categoryNumber === 1 ? <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wide text-amber">Élite</span> : null}
@@ -72,14 +72,14 @@ export function CategoriasView() {
               <h2 className="text-[18px] font-bold text-tx1">Campeones de cada categoría</h2>
               <p className="mt-1 text-[12px] text-tx3">Los ganadores de los torneos de cada división.</p>
             </div>
-            <span className="shrink-0 rounded-full border border-[#B9784D]/30 bg-[#B9784D]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#D39A72]">Bronce</span>
+            <span className="shrink-0 rounded-full border border-[#D9A521]/35 bg-[#D9A521]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#F4D47A]">Oro</span>
           </div>
           {state.data[1].length === 0 ? (
             <div className="rounded-xl border border-linest bg-bg2 px-4 py-3"><p className="text-[13px] text-tx3">Todavía no hay campeones registrados.</p></div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {state.data[1].map((champion) => (
-                <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(185,120,77,0.28) 0%, rgba(185,120,77,0.14) 48%, rgba(185,120,77,0.025) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#B9784D]/25 px-4 py-3">
+                <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(217,165,33,0.32) 0%, rgba(217,165,33,0.16) 48%, rgba(217,165,33,0.035) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#D9A521]/35 px-4 py-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="bronze" size={19}/></p>
                     <p className="mt-0.5 truncate text-[11.5px] text-tx3">{champion.name}</p>
