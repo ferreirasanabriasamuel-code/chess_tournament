@@ -201,21 +201,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {/* Barra lateral de escritorio */}
-      <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
+      <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[270px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
           href="/"
-          className="flex h-14 items-center justify-center border-b border-line px-3"
+          className="flex h-24 items-center justify-center border-b border-line px-2"
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[52px] w-auto max-w-[220px] object-contain" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[88px] w-auto max-w-[258px] object-contain" />
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
       </aside>
 
       {/* Barra superior móvil */}
-      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b border-line bg-bg1/95 px-4 backdrop-blur lg:hidden">
+      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-20 items-center border-b border-line bg-bg1/95 px-4 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[48px] w-auto max-w-[190px] object-contain" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[72px] w-auto max-w-[290px] object-contain" />
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {/* Contenido */}
-      <main className="min-w-0 flex-1 pt-14 lg:pt-0">{children}</main>
+      <main className="min-w-0 flex-1 pt-20 lg:pt-0">{children}</main>
 
       {/* Acceso flotante a Chesserly (oculto en el panel administrativo) */}
       {isAdmin ? null : <ChesserlyFab />}
