@@ -50,7 +50,7 @@ export function EnfrentamientoVerView() {
   return (
     <PageContainer>
       <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Enfrentamientos", href: "/enfrentamientos" }, { label: `${shortA} vs ${shortB}` }]} />
-      <PageTitle title={`${divisionA.name} vs ${divisionB.name}`} subtitle={`Duelo directo ${shortA} vs ${shortB}: historial y victorias.`} />
+      <PageTitle title={`${divisionA.name.replace(/\s*[—–-]\s*/g, " / ")} vs ${divisionB.name.replace(/\s*[—–-]\s*/g, " / ")}`} subtitle={`Duelo directo ${shortA} vs ${shortB}: historial y victorias.`} />
       <Card className="!p-5">
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-lg border border-line bg-bg3 px-3 py-3 text-center"><p className="font-mono text-[26px] font-semibold leading-8 text-tx1">{counters.winsA}</p><Label>Victorias {shortA}</Label></div>
