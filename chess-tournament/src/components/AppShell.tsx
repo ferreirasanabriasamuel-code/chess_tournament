@@ -204,18 +204,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[270px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
           href="/"
-          className="flex h-32 items-center justify-center border-b border-line px-0"
+          className="flex h-20 items-center justify-center border-b border-line px-0"
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[116px] w-auto max-w-[270px] scale-[1.08] object-contain" />
+          <span className="relative h-[54px] w-full max-w-[260px] overflow-hidden"><img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="absolute left-0 top-0 h-auto w-full max-w-none -translate-y-[28%]" /></span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
       </aside>
 
       {/* Barra superior móvil */}
-      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-24 items-center border-b border-line bg-bg1/95 px-3 backdrop-blur lg:hidden">
+      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-16 items-center border-b border-line bg-bg1/95 px-3 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
@@ -236,11 +236,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Marca PNG centrada en la barra superior móvil */}
         <Link
           href="/"
-          className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center"
+          className="absolute left-1/2 flex h-[58px] w-[calc(100vw-76px)] max-w-[340px] -translate-x-1/2 items-center justify-center overflow-hidden"
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[88px] w-auto max-w-[calc(100vw-76px)] scale-[1.08] object-contain" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="absolute left-0 top-0 h-auto w-full max-w-none -translate-y-[28%]" />
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
@@ -253,14 +253,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Menú deslizante móvil */}
       {menuOpen ? (
-        <div className="fixed inset-0 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">
+        <div className="fixed inset-x-0 bottom-0 top-16 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">
           <button
             type="button"
             aria-label="Cerrar menú"
             className="absolute inset-0 bg-black/50"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="ct-fade ct-glass-nav absolute inset-y-0 left-0 flex w-[268px] flex-col border-r border-line bg-bg1 pt-14 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+          <div className="ct-fade ct-glass-nav absolute inset-y-0 left-0 flex w-[268px] flex-col border-r border-line bg-bg1 pt-4 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
             <NavLinks pathname={pathname} onNavigate={() => setMenuOpen(false)} />
             <SidebarFooter />
           </div>
@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {/* Contenido */}
-      <main className="min-w-0 flex-1 pt-24 lg:pt-0">{children}</main>
+      <main className="min-w-0 flex-1 pt-16 lg:pt-0">{children}</main>
 
       {/* Acceso flotante a Chesserly (oculto en el panel administrativo) */}
       {isAdmin ? null : <ChesserlyFab />}
