@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           <LogoMark />
-          <span className="whitespace-nowrap text-[15.5px] font-semibold text-tx1">Sol de Dama</span>
+          <span className="ct-brand-title whitespace-nowrap text-[20px] text-tx1">Sol de Dama</span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           <LogoMark size={26} />
-          <span className="whitespace-nowrap text-[15px] font-semibold text-tx1">Sol de Dama</span>
+          <span className="ct-brand-title whitespace-nowrap text-[19px] text-tx1">Sol de Dama</span>
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
