@@ -43,7 +43,7 @@ export function TorneoVerView() {
   return (
     <PageContainer>
       <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, ...(division ? [{ label: division.name, href: `/categorias/ver?code=${division.code}` }] : []), { label: tournament.name }]} />
-      <PageTitle title={<span className="flex flex-wrap items-center gap-3">{tournament.name}</span>} subtitle={tournament.notes ?? undefined} />
+      <PageTitle title={<span className="flex flex-wrap items-center gap-3">{tournament.name}</span>} />
       <Card>
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           {info.map((row) => (
@@ -51,6 +51,12 @@ export function TorneoVerView() {
           ))}
         </dl>
       </Card>
+      {tournament.notes?.trim() ? (
+        <section className="mt-6">
+          <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-tx3">Breve descripción</h2>
+          <p className="whitespace-pre-line text-[13.5px] leading-6 text-tx2">{tournament.notes}</p>
+        </section>
+      ) : null}
       <h2 className="mb-3 mt-8 text-[16px] font-semibold text-tx1">Partida final</h2>
       {finalGame ? (
         <Link href={`/partidas/ver?id=${finalGame.id}`} className="flex items-center justify-between gap-3 rounded-[10px] border border-accent/30 bg-accentdim px-4 py-3.5 transition-colors hover:border-accent/60">
