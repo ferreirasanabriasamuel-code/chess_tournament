@@ -350,7 +350,7 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
             d={BADGE_ICON_PATHS[meta.mark.icon]}
             fill="none"
             stroke="#fff"
-            strokeWidth="2.5"
+            strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -601,11 +601,10 @@ export function Board({
             <div
               style={{
                 position: "absolute",
-                right: 0,
-                top: 0,
-                width: "50%",
-                height: "50%",
-                transform: "translate(30%, -30%)",
+                right: "5%",
+                top: "5%",
+                width: "42%",
+                height: "42%",
               }}
             >
               <BoardBadge classification={moveClassification} gradientId={badgeGradientId} />
