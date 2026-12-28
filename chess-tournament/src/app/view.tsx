@@ -48,12 +48,7 @@ export function HomeView() {
   return (
     <PageContainer>
       <header className="ct-hero relative mb-7 overflow-hidden rounded-[26px] border border-line px-5 py-7 sm:px-8 sm:py-9">
-        <div className="relative z-10 mb-7 flex justify-center sm:mb-8">
-          {/* PNG original de Sol de Dama: marca principal en la parte superior de la portada. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${BASE_PATH}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto w-full max-w-[280px] object-contain sm:max-w-[340px]" />
-        </div>
-        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+                <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="max-w-2xl">
             <h1 className="max-w-xl text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-tx1 sm:text-4xl lg:text-[46px]">
               Cada partida una <span className="text-accenthi">victoria.</span>
