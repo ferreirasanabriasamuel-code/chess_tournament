@@ -11,7 +11,7 @@ import { MAX_IMPORT_GAMES, MAX_PGN_CHARS } from "@/lib/validate";
 import { triggerAnalysisWorkflow } from "@/lib/analysis-trigger";
 
 type Item = { file:string; raw:string; parsed:ReturnType<typeof parsePgnGame> };
-type ResultRow = { file:string; white:string; black:string; status:"imported"|"duplicate"|"invalid"|"failed"; message?:string; id?:number };
+type ResultRow = { file:string; white:string; black:string; status:"pending"|"imported"|"duplicate"|"invalid"|"failed"; message?:string; id?:number };
 const ZIP_LIMIT = 25 * 1024 * 1024;
 const TOTAL_LIMIT = 50 * 1024 * 1024;
 
@@ -92,7 +92,7 @@ export function BulkImportFlow(){
         }
       }
       if(!items.length){setRows(initial);throw new Error("No hay partidas PGN para importar.");}
-      const itemRows=items.map(x=>({file:x.file,white:x.parsed.headers.White||"Blancas",black:x.parsed.headers.Black||"Negras",status:(isImportable(x.parsed)?"failed":"invalid") as ResultRow["status"],message:isImportable(x.parsed)?"Pendiente":x.parsed.errors.join(" · ")}));
+      const itemRows=items.map(x=>({file:x.file,white:x.parsed.headers.White||"Blancas",black:x.parsed.headers.Black||"Negras",status:(isImportable(x.parsed)?"pending":"invalid") as ResultRow["status"],message:isImportable(x.parsed)?"Pendiente":x.parsed.errors.join(" · ")}));
       setRows([...initial,...itemRows]);setProgress({done:0,total:items.length});
       let done=0;
       for(let i=0;i<items.length;i++){
@@ -149,7 +149,7 @@ export function BulkImportFlow(){
       <h2 className="text-[15px] font-semibold text-tx1">3 · Resumen del lote</h2>
       <p className="mt-1 text-[13px] text-tx2">{imported} importadas · {duplicated} duplicadas omitidas · {failed} con errores.</p>
       <div className="mt-3 max-h-[500px] overflow-auto rounded-lg border border-line">{rows.map((r,i)=><div key={i} className="border-b border-line px-3 py-2 last:border-0">
-        <div className="flex flex-wrap justify-between gap-2 text-[13px]"><span className="font-medium text-tx1">{r.white} vs {r.black}</span><span className="text-[11px] uppercase text-tx3">{r.status}</span></div>
+        <div className="flex flex-wrap justify-between gap-2 text-[13px]"><span className="font-medium text-tx1">{r.white} vs {r.black}</span><span className="text-[11px] uppercase text-tx3">{r.status==="pending"?"Pendiente":r.status==="imported"?"Importada":r.status==="duplicate"?"Duplicada":r.status==="invalid"?"Inválida":"Error"}</span></div>
         <p className="text-[11.5px] text-tx3">{r.file}{r.message?" · "+r.message:""}</p>
         {r.id?<Link className="text-[12px] text-accent underline" href={"/admin/partidas/ver?id="+r.id}>Abrir partida</Link>:null}
       </div>)}</div>
