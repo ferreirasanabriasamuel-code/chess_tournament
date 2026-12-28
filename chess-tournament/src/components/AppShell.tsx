@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-11 w-auto max-w-[174px] object-contain" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[52px] w-auto max-w-[220px] object-contain" />
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-10 w-auto max-w-[142px] object-contain" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-auto max-h-[48px] w-auto max-w-[190px] object-contain" />
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
