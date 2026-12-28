@@ -31,8 +31,8 @@ export function CategoriaVerView() {
   const { division, tournaments, gameCount } = data;
   return (
     <PageContainer>
-      <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, { label: division.name }]} />
-      <PageTitle title={division.name} subtitle={division.description ?? (division.categoryNumber === 1 ? "Máximo nivel competitivo de la comunidad." : division.categoryNumber === 4 ? "Nivel principiante de la comunidad." : `Nivel ${division.categoryNumber} de la comunidad.`)} />
+      <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, { label: division.name.replace(/\s*[—–-]\s*/g, " / ") }]} />
+      <PageTitle title={division.name.replace(/\s*[—–-]\s*/g, " / ")} subtitle={division.description ?? (division.categoryNumber === 1 ? "Máximo nivel competitivo de la comunidad." : division.categoryNumber === 4 ? "Nivel principiante de la comunidad." : `Nivel ${division.categoryNumber} de la comunidad.`)} />
       <div className="mb-6 flex gap-3">
         <Card className="!p-3"><p className="font-mono text-[18px] font-semibold text-tx1">{tournaments.length}</p><Label>Torneos</Label></Card>
         <Card className="!p-3"><p className="font-mono text-[18px] font-semibold text-tx1">{gameCount}</p><Label>Partidas</Label></Card>
