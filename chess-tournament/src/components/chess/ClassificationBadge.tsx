@@ -83,12 +83,12 @@ export function ClassificationBadge({
     classification === "brilliant"
       ? {
           background: meta.color,
-          boxShadow: `0 0 0 1px rgba(255,255,255,0.22), 0 0 6px ${meta.color}88`,
+          boxShadow: "0 0 0 1px rgba(255,255,255,0.22)",
         }
       : {
           background: `radial-gradient(circle at 32% 26%, ${mixColor(meta.color, 0.45)} 0%, ${meta.color} 48%, ${mixColor(meta.color, -0.38)} 100%)`,
           boxShadow:
-            "inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.24), 0 1px 2px rgba(0,0,0,0.42)",
+            "inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.24)",
         };
 
   let inner: React.ReactNode = null;
@@ -114,7 +114,7 @@ export function ClassificationBadge({
         strokeWidth={s.stroke}
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={{ filter: "drop-shadow(0 1px 0 rgba(0,0,0,0.25))" }}
+        
       >
         <g transform={`translate(12 12) scale(${BADGE_ICON_SCALE[meta.mark.icon]}) translate(-12 -12)`}><path d={BADGE_ICON_PATHS[meta.mark.icon]} /></g>
       </svg>
