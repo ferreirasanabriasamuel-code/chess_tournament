@@ -77,27 +77,22 @@ export function ClassificationBadge({
   if (!meta) return null;
   const s = SIZES[size];
 
-  // Superficie estilo Chesserly: las clasificaciones normales son botones
-  // glossy con gradiente radial; «Brillante» es plana con un halo suave.
-  const surface =
-    classification === "brilliant"
-      ? {
-          background: meta.color,
-          boxShadow: "0 0 0 1px rgba(255,255,255,0.22)",
-        }
-      : {
-          background: `radial-gradient(circle at 32% 26%, ${mixColor(meta.color, 0.45)} 0%, ${meta.color} 48%, ${mixColor(meta.color, -0.38)} 100%)`,
-          boxShadow:
-            "inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.24)",
-        };
+  // Todas las insignias comparten acabado glossy, incluido Brillante:
+  // reflejo interior recortado por el círculo, sin halo exterior.
+  const surface = {
+    position: "relative" as const,
+    overflow: "hidden" as const,
+    background: `radial-gradient(circle at 32% 26%, ${mixColor(meta.color, 0.45)} 0%, ${meta.color} 48%, ${mixColor(meta.color, -0.38)} 100%)`,
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.24)",
+  };
 
   let inner: React.ReactNode = null;
   if (meta.mark.kind === "text") {
     inner = (
       <span
         aria-hidden="true"
-        className="select-none font-mono leading-none text-white"
-        style={{ fontSize: s.text, fontWeight: 800, letterSpacing: meta.mark.text.length > 1 ? "-0.06em" : 0 }}
+        className="select-none leading-none text-white"
+        style={{ fontSize: s.text, fontWeight: 900, fontFamily: "ui-rounded, system-ui, sans-serif", letterSpacing: meta.mark.text.length > 1 ? "-0.12em" : 0 }}
       >
         {meta.mark.text}
       </span>
@@ -134,7 +129,10 @@ export function ClassificationBadge({
         ...surface,
       }}
     >
-      {inner}
+      <span aria-hidden="true" style={{ position: "absolute", left: "12%", top: "2%", width: "76%", height: "43%", borderRadius: "9999px", background: "rgba(255,255,255,0.22)", pointerEvents: "none" }} />
+      <span style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+        {inner}
+      </span>
     </span>
   );
 }
