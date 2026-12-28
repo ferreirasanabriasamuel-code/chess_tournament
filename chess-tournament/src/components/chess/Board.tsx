@@ -306,7 +306,7 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      style={{ display: "block", width: "100%", height: "100%", filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.55))" }}
+      style={{ display: "block", width: "100%", height: "100%", filter: classification === "brilliant" ? "none" : "drop-shadow(0 1px 2px rgba(0,0,0,0.55))" }}
     >
       {classification === "brilliant" ? (
         <>
