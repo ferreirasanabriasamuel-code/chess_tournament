@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="relative h-[54px] w-full max-w-[260px] overflow-hidden"><img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="absolute left-0 top-0 h-auto w-full max-w-none -translate-y-[28%]" /></span>
+          <span className="flex h-[54px] w-full max-w-[260px] items-center justify-center overflow-hidden"><img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-full w-full object-contain" /></span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sol de Dama — inicio"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="absolute left-0 top-0 h-auto w-full max-w-none -translate-y-[28%]" />
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-full w-full object-contain" />
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
