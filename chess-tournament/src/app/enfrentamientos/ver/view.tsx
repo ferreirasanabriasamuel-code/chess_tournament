@@ -62,7 +62,7 @@ export function EnfrentamientoVerView() {
       <Card className="!mt-4 !p-4">
         {matchupChampion ? (
           <div className="flex items-center justify-center gap-2 text-center">
-            <ChampionCrown tier="silver" size={20} />
+            <ChampionCrown tier="diamond" size={20} />
             <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Clasificado al Gran Torneo</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
           </div>
         ) : (
