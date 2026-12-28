@@ -51,7 +51,7 @@ export function CategoriasView() {
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 text-[15px] font-semibold text-tx1">
                     <span className="rounded-md border border-linest bg-bg3 px-1.5 py-0.5 font-mono text-[12px] text-tx2">{d.shortName}</span>
-                    {d.name}
+                    {d.name.replace(/\s*[—–-]\s*/g, " / ")}
                   </p>
                   {d.description ? <p className="mt-1.5 text-[13px] leading-5 text-tx2">{d.description}</p> : null}
                   <div className="mt-3 flex items-center gap-4">
