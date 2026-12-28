@@ -37,7 +37,7 @@ export function TorneoVerView() {
     { label: "División", value: division ? <Link href={`/categorias/ver?code=${division.code}`} className="hover:text-accenthi">{division.name}</Link> : "—" },
     { label: "Fecha", value: formatDate(tournament.date) },
     { label: "Finalistas", value: tournament.finalist1 && tournament.finalist2 ? `${tournament.finalist1} · ${tournament.finalist2}` : "—" },
-    { label: "Campeón", value: tournament.champion ? (<span className="flex items-center gap-1.5 font-semibold text-tx1">{tournament.champion}<ChampionCrown tier="bronze" size={13} /></span>) : "—" },
+    { label: "Campeón", value: tournament.champion ? (<span className="flex items-center gap-1.5 font-semibold text-tx1">{tournament.champion}<ChampionCrown tier="gold" size={13} /></span>) : "—" },
     { label: "Resultado", value: tournament.result ? resultLabel(tournament.result) : "—" },
   ];
   return (
