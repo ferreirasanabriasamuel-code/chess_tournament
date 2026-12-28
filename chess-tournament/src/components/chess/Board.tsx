@@ -539,7 +539,7 @@ export function Board({
             <div key={p.id} className={cls} style={style}>
               <div className="ct-piece-inner">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${BASE_PATH}/pieces/${p.color}${p.type}.svg?v=20261228-2`} alt="" draggable={false} />
+                <img src={`${BASE_PATH}/pieces/${p.color}${p.type}.svg?v=20261228-3`} alt="" draggable={false} />
               </div>
             </div>
           );
