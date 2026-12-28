@@ -32,7 +32,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BADGE_ICON_PATHS, mixColor } from "./ClassificationBadge";
+import { BADGE_ICON_PATHS, BADGE_ICON_SCALE, mixColor } from "./ClassificationBadge";
 import { CLASSIFICATIONS, type ClassificationKey } from "@/lib/pgn/classifications";
 
 // Efecto de maquetación seguro en SSR: en el servidor es useEffect (no-op)
@@ -341,14 +341,16 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
           {meta.mark.text}
         </text>
       ) : meta.mark.kind === "icon" ? (
-        <path
-          d={BADGE_ICON_PATHS[meta.mark.icon]}
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <g transform={`translate(12 12) scale(${BADGE_ICON_SCALE[meta.mark.icon]}) translate(-12 -12)`}>
+          <path
+            d={BADGE_ICON_PATHS[meta.mark.icon]}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
       ) : null}
     </svg>
   );
