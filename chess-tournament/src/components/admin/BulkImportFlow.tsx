@@ -15,7 +15,9 @@ type ResultRow = { file:string; white:string; black:string; status:"pending"|"im
 const ZIP_LIMIT = 25 * 1024 * 1024;
 const TOTAL_LIMIT = 50 * 1024 * 1024;
 
-async function unzipPgn(file:File):Promise<{name:string;text:string}[]> {
+async function readPgnInput(file:File):Promise<{name:string;text:string}[]> {
+  const isPgn=file.name.toLowerCase().endsWith(".pgn") || file.type==="text/plain";
+  if(isPgn){ if(file.size>MAX_PGN_CHARS) throw new Error("El PGN supera el límite de tamaño permitido."); return [{name:file.name,text:await file.text()}]; }
   if(file.size>ZIP_LIMIT) throw new Error("El ZIP supera el límite de 25 MB.");
   const bytes=new Uint8Array(await file.arrayBuffer());
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
@@ -76,7 +78,7 @@ export function BulkImportFlow(){
     if(!file||!division||!tournament)return;
     setBusy(true);setRows([]);setError("");setNotice("");setProgress({done:0,total:0});
     try{
-      const entries=await unzipPgn(file);
+      const entries=await readPgnInput(file);
       if(!entries.length) throw new Error("No se encontraron archivos .pgn dentro del ZIP.");
       const items:Item[]=[];
       const initial:ResultRow[]=[];
@@ -134,12 +136,12 @@ export function BulkImportFlow(){
       </div>
     </section>
     <section className="rounded-[10px] border border-line bg-bg2 p-5">
-      <h2 className="text-[15px] font-semibold text-tx1">2 · Subir ZIP de partidas</h2>
-      <p className="mt-1 text-[13px] leading-5 text-tx2">Admite ZIP con uno o varios archivos PGN, y PGN con múltiples partidas. Máximo 25 MB comprimido, 50 MB descomprimido y 250 partidas por lote. Cada partida se guarda individualmente y entra a la cola de Stockfish.</p>
-      <input className="mt-4 block w-full text-[13px] text-tx2" type="file" accept=".zip,application/zip" onChange={e=>{setFile(e.target.files?.[0]||null);setRows([]);}}/>
+      <h2 className="text-[15px] font-semibold text-tx1">2 · Subir ZIP o PGN</h2>
+      <p className="mt-1 text-[13px] leading-5 text-tx2">Admite ZIP con uno o varios archivos PGN, o un PGN único con múltiples partidas. Máximo 25 MB comprimido, 50 MB descomprimido y 250 partidas por lote. Cada partida se guarda individualmente y entra a la cola de Stockfish.</p>
+      <input className="mt-4 block w-full text-[13px] text-tx2" type="file" accept=".zip,.pgn,application/zip,text/plain" onChange={e=>{setFile(e.target.files?.[0]||null);setRows([]);}}/>
       {file?<p className="mt-1 text-[12px] text-tx3">{file.name} · {(file.size/1048576).toFixed(2)} MB</p>:null}
       <div className="mt-4 flex flex-wrap gap-3">
-        <button className={buttonClass("primary")} disabled={busy||!file||!division||!tournament} onClick={run}>{busy?"Procesando…":"Analizar e importar ZIP"}</button>
+        <button className={buttonClass("primary")} disabled={busy||!file||!division||!tournament} onClick={run}>{busy?"Procesando…":"Analizar e importar archivo"}</button>
         <Link href="/admin/partidas/importar" className={buttonClass("ghost")}>Importación individual</Link>
       </div>
       {busy?<div className="mt-4"><div className="h-2 overflow-hidden rounded-full bg-bginset"><div className="h-full bg-accent" style={{width:(progress.total?progress.done/progress.total*100:0)+"%"}}/></div><p className="mt-1 text-[12px] text-tx3">Procesadas {progress.done} de {progress.total} partidas…</p></div>:null}
