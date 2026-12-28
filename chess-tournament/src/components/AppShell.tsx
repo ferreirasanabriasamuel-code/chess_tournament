@@ -205,10 +205,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/"
           className="flex h-14 items-center justify-center gap-2.5 border-b border-line px-3"
-          aria-label="Chess Tournament — inicio"
+          aria-label="Sol de Dama — inicio"
         >
           <LogoMark />
-          <span className="whitespace-nowrap text-[15.5px] font-semibold text-tx1">Chess Tournament</span>
+          <span className="whitespace-nowrap text-[15.5px] font-semibold text-tx1">Sol de Dama</span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
@@ -237,10 +237,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/"
           className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2"
-          aria-label="Chess Tournament — inicio"
+          aria-label="Sol de Dama — inicio"
         >
           <LogoMark size={26} />
-          <span className="whitespace-nowrap text-[15px] font-semibold text-tx1">Chess Tournament</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold text-tx1">Sol de Dama</span>
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
