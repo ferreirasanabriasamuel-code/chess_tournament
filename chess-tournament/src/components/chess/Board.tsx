@@ -603,8 +603,9 @@ export function Board({
                 position: "absolute",
                 right: 0,
                 top: 0,
-                width: "46%",
-                height: "46%",
+                width: "50%",
+                height: "50%",
+                transform: "translate(30%, -30%)",
               }}
             >
               <BoardBadge classification={moveClassification} gradientId={badgeGradientId} />
