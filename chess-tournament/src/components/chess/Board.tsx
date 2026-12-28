@@ -332,7 +332,7 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
           fontWeight="900"
           fontFamily="ui-rounded, system-ui, sans-serif"
           fill="#fff"
-          letterSpacing={meta.mark.text.length > 1 ? "-1.1" : "0"}
+          letterSpacing={meta.mark.text.length > 1 ? "0.35" : "0"}
         >
           {meta.mark.text}
         </text>
