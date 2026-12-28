@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "The Youngest Script";
+  src: url("/fonts/The-Youngest-Script.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.ct-brand-title {
+  font-family: "The Youngest Script", cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
 /* ==========================================================================
    Chess Tournament — tokens de diseño (ver DESIGN.md)
    Tema único oscuro, inspirado en Chesserly con identidad propia.
