@@ -1,4 +1,4 @@
-# Chess Tournament
+# Sol de Dama
 
 Aplicación web para organizar y consultar torneos, enfrentamientos y partidas PGN de la comunidad. Incluye reproductor, estadísticas, aperturas, jugadas destacadas y un panel administrativo para gestionar datos e importar PGN.
 
