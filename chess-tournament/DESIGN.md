@@ -176,13 +176,48 @@ Tres variantes, altura 34px, padding 0 14px, radio 8px, fuente Inter 13.5px/600.
 - Contenedor `aspect-ratio: 1/1`, ancho `min(100%, 560px)` en la vista de partida.
 - Coordenadas dentro de las casillas de borde (estilo Chesserly), tamaño 11px,
   color según contraste de casilla, sin barras externas.
-- Piezas cburnett SVG (`/pieces/*.svg`) al 100% de la casilla.
+- Piezas cburnett SVG (`/pieces/*.svg`) al 92% de la casilla, en una capa
+  absoluta independiente de la rejilla (cada pieza ocupa 12.5% y se
+  desplaza con `transform`).
 - Resalte de última jugada: velo verde en casillas origen y destino.
-- Rey en jaque: velo rojo en su casilla.
+- Rey en jaque: círculo rojo de gradiente radial que late (1.2s infinito),
+  medido de Chesserly (`ct-check-pulse`), en lugar del velo plano.
 - Barra de evaluación vertical a la derecha del tablero (28px) cuando la partida
   tiene evaluaciones: blanco abajo, negro arriba, proporción sigmoidea, valor
   numérico en píldora. Si no hay evaluaciones, no se muestra (nada decorativo).
 - El tablero JAMÁS se recorta: en móvil ocupa `calc(100vw - 32px)` como máximo.
+
+### 10.1 Animación de piezas (sistema medido de Chesserly)
+
+El tablero anima reaccionando SOLO al FEN (única fuente de verdad): da igual
+si el cambio llega del autoplay, del teclado, de un clic en el historial o de
+los botones — nunca se duplica una animación. Valores extraídos del bundle de
+[chesserly.blitzo.workers.dev](https://chesserly.blitzo.workers.dev/):
+
+- **Deslizamiento**: `transition: transform` con duración POR DISTANCIA —
+  `180ms × min(1.45, 0.8 + 0.09·√distancia)` → 160ms (1 casilla), 167ms
+  (diagonal), 225ms (salto de caballo), 252ms (7 casillas); curva
+  `cubic-bezier(.22,.7,.25,1)`.
+- **Elevación** (`ct-lift`): durante el deslizamiento la pieza sube
+  (translateY −6%, scale 1.07 al 38% del trayecto) y se asienta al llegar.
+- **Captura**: la víctima se encoge a 55% y se desvanece (200ms, `ct-cap`);
+  la capturadora aterriza con rebote squash & stretch (`ct-land`, misma
+  duración que el deslizamiento).
+- **Enroque**: rey y torre se deslizan a la vez, cada uno con su duración por
+  distancia (así navega Chesserly; el retardo de 54ms de la torre solo existe
+  en su modo de juego interactivo, no en el visor).
+- **Promoción**: el peón se desliza y, 20ms después de aterrizar, cambia de
+  tipo con un salto elástico (`ct-morph`, 360ms, overshoot a 1.16).
+- **Navegación por diff**: al cambiar de posición, las piezas coincidentes
+  por color+tipo se emparejan por distancia mínima y se deslizan; las piezas
+  nuevas aparecen en cascada (`ct-spawn`, 320ms, 14ms de retardo por pieza);
+  las que desaparecen se desvanecen como capturadas. La captura al paso no
+  produce rebote (la víctima no ocupa la casilla destino), igual que el
+  original.
+- **Cascada inicial** (`initialSpawn`): el visor de partida reparte las piezas
+  al cargar; los mini-tableros estáticos (tarjetas de jugadas destacadas) no
+  animan.
+- **Accesibilidad**: `prefers-reduced-motion` deja todo instantáneo.
 
 ## 11. Indicadores de evaluación (doble sistema, estilo Chess.com)
 
@@ -192,23 +227,30 @@ Conviven DOS sistemas independientes en la misma lista, sin confundirse:
 tal como figura en el PGN: pegado al SAN o en su equivalente NAG ($1–$6).
 Va fuera del tramo truncable del SAN para que nunca se recorte. Color `--text-2`.
 
-**B) Insignia de clasificación** — cuadrado redondeado de 14 px (lista y leyenda)
-o 18 px (panel "Jugada actual") con el color de la clasificación y una marca
-blanca dentro; iconografía propia, no una copia de Chess.com:
+**B) Insignia de clasificación** — círculo «gelatina brillante» estilo Chesserly
+(14px en lista/leyenda, 18px en panel): gradiente radial con foco de luz arriba
+a la izquierda, reborde interior claro, sombra inferior interna y sombra
+proyectada; la marca interior es blanca. «Brillante» es la excepción: superficie
+plana con halo de color. Colores medidos del original. Iconografía propia, sin
+emoji:
 
-| Clasificación    | Marca dentro de la insignia      |
-| ---------------- | -------------------------------- |
-| Brillante        | texto `!!`                       |
-| Gran jugada      | texto `!`                        |
-| Mejor            | texto `!`                        |
-| Excelente        | icono ✓ (trazo)                  |
-| Buena            | insignia lisa (sin marca)        |
-| De libro         | icono de libro abierto (trazo)   |
-| Imprecisión      | texto `?!`                       |
-| Error            | texto `?`                        |
-| Fallo            | icono ✕ (trazo)                  |
-| Error garrafal   | texto `??`                       |
+| Clasificación    | Marca dentro de la insignia      | Color Chesserly |
+| ---------------- | -------------------------------- | --------------- |
+| Brillante        | texto `!!`                       | `#03AEA7` (plana con halo) |
+| Muy buena        | texto `!`                        | `#4C8CB5` |
+| Mejor jugada     | icono ★ (trazo)                  | `#6AD13F` |
+| Excelente        | icono 👍 pulgar (trazo)          | `#90BC36` |
+| Buena            | icono ✓ (trazo)                  | `#8EAE83` |
+| De libro         | icono de libro abierto (trazo)   | `#AD8760` |
+| Imprecisión      | texto `?!`                       | `#F2BC43` |
+| Error            | texto `?`                        | `#F38800` |
+| Oportunidad perdida | icono ✕ (trazo)               | `#FF7769` |
+| Error garrafal   | texto `??`                       | `#FF0000` |
 
+- Sobre el tablero, la insignia de la jugada activa se ancla a la esquina
+  superior derecha de la casilla destino: 50% del tamaño de la casilla,
+  `translate(30%, −30%)`, sombra proyectada y pop de entrada de 240ms
+  (`ct-badge-in`) — como en Chesserly.
 - La insignia va ANTES del SAN (mismo ancho fijo: la lista queda alineada);
   la anotación va DESPUÉS del SAN; la evaluación numérica queda alineada a la
   derecha en mono `--text-2`.
@@ -224,6 +266,32 @@ blanca dentro; iconografía propia, no una copia de Chess.com:
 - Si un movimiento no tiene clasificación, no hay insignia y el panel muestra
   "Sin clasificar" en `--text-3`. **Nunca se infiere ni se inventa**: las
   anotaciones del sistema A jamás generan insignias del sistema B.
+
+### 11.1 Sonidos del tablero (síntesis original calibrada con Chesserly)
+
+Seis sonidos sintetizados con Web Audio (`src/lib/chess-sounds.ts`), sin
+archivos externos, calibrados sobre mediciones del original (frecuencias
+fundamentales, parciales y duraciones audibles):
+
+| Sonido         | Diseño                                                        |
+| -------------- | ------------------------------------------------------------- |
+| Movimiento     | golpe seco ~170 Hz (parcial 255 Hz), ~100 ms                  |
+| Captura        | golpe más grave (~141 Hz + parcial 193 Hz + ráfaga de ruido)  |
+| Enroque        | dos golpes (~151 y ~194 Hz) separados 108 ms                  |
+| Promoción      | golpe + arpegio ascendente Do5–Mi5–Sol5                       |
+| Jaque          | golpe + campana en La5 (880 Hz + octava), decaimiento largo  |
+| Jaque mate     | arpegio descendente Sol5–Mi5–Do5, lento                       |
+
+- Prioridad del sonido primario: captura > enroque > promoción > movimiento
+  (misma lógica que Chesserly); el jaque (no mate) superpone su campana
+  120 ms después y el mate su arpegio 250 ms después.
+- Avanzar de una en una suena la jugada concreta; retroceder o saltar
+  (inicio/fin/historial) suena el golpe simple — igual que el original.
+- Ganancia maestra 0.6. El control de sonidos existente (botón +
+  `localStorage`) sigue mandando; la primera posición cargada nunca suena.
+- Todos los osciladores se auto-detienen: la navegación rápida no acumula
+  nodos. El teclado usa el ritmo de Chesserly: mínimo 90 ms entre pasos y
+  auto-repetición propia de 110 ms tras 200 ms de tecla mantenida.
 
 ## 12. Tablas y estadísticas
 
