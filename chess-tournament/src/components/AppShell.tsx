@@ -204,18 +204,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[270px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
           href="/"
-          className="flex h-36 items-center justify-center border-b border-line px-0"
+          className="flex h-20 items-center justify-center border-b border-line px-3"
           aria-label="Sol de Dama — inicio"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="flex h-[132px] w-full max-w-[260px] items-center justify-center"><img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-full w-auto max-w-full object-contain" /></span>
+          <span className="ct-brand-title whitespace-nowrap text-[36px] text-accenthi">Sol de Dama</span>
         </Link>
         <NavLinks pathname={pathname} />
         <SidebarFooter />
       </aside>
 
       {/* Barra superior móvil */}
-      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-36 items-center border-b border-line bg-bg1/95 px-3 backdrop-blur lg:hidden">
+      <div className="ct-glass-nav fixed inset-x-0 top-0 z-40 flex h-16 items-center border-b border-line bg-bg1/95 px-3 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
@@ -233,14 +232,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </svg>
           )}
         </button>
-        {/* Marca PNG centrada en la barra superior móvil */}
+        {/* Nombre de la marca centrado en la barra superior móvil */}
         <Link
           href="/"
-          className="absolute left-1/2 flex h-[132px] w-auto max-w-[calc(100vw-76px)] -translate-x-1/2 items-center justify-center"
+          className="absolute left-1/2 flex h-14 max-w-[calc(100vw-76px)] -translate-x-1/2 items-center justify-center"
           aria-label="Sol de Dama — inicio"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fonts/1001150183.png`} alt="Sol de Dama" className="h-full w-auto max-w-full object-contain" />
+          <span className="ct-brand-title whitespace-nowrap text-[30px] text-accenthi">Sol de Dama</span>
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
@@ -253,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Menú deslizante móvil */}
       {menuOpen ? (
-        <div className="fixed inset-x-0 bottom-0 top-36 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">
+        <div className="fixed inset-x-0 bottom-0 top-16 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">
           <button
             type="button"
             aria-label="Cerrar menú"
@@ -268,7 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {/* Contenido */}
-      <main className="min-w-0 flex-1 pt-36 lg:pt-0">{children}</main>
+      <main className="min-w-0 flex-1 pt-16 lg:pt-0">{children}</main>
 
       {/* Acceso flotante a Chesserly (oculto en el panel administrativo) */}
       {isAdmin ? null : <ChesserlyFab />}
