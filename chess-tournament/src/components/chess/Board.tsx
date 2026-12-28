@@ -601,10 +601,10 @@ export function Board({
             <div
               style={{
                 position: "absolute",
-                right: "5%",
-                top: "5%",
-                width: "42%",
-                height: "42%",
+                right: 0,
+                top: 0,
+                width: "46%",
+                height: "46%",
               }}
             >
               <BoardBadge classification={moveClassification} gradientId={badgeGradientId} />
