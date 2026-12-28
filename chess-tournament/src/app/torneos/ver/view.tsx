@@ -34,7 +34,7 @@ export function TorneoVerView() {
   }
   const { tournament, division, finalGame, games } = data;
   const info: { label: string; value: React.ReactNode }[] = [
-    { label: "División", value: division ? <Link href={`/categorias/ver?code=${division.code}`} className="hover:text-accenthi">{division.name}</Link> : "—" },
+    { label: "División", value: division ? <Link href={`/categorias/ver?code=${division.code}`} className="hover:text-accenthi">{division.name.replace(/\s*[—–-]\s*/g, " / ")}</Link> : "—" },
     { label: "Fecha", value: formatDate(tournament.date) },
     { label: "Finalistas", value: tournament.finalist1 && tournament.finalist2 ? `${tournament.finalist1} · ${tournament.finalist2}` : "—" },
     { label: "Campeón", value: tournament.champion ? (<span className="flex items-center gap-1.5 font-semibold text-tx1">{tournament.champion}<ChampionCrown tier="gold" size={13} /></span>) : "—" },
@@ -42,7 +42,7 @@ export function TorneoVerView() {
   ];
   return (
     <PageContainer>
-      <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, ...(division ? [{ label: division.name, href: `/categorias/ver?code=${division.code}` }] : []), { label: tournament.name }]} />
+      <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Categorías", href: "/categorias" }, ...(division ? [{ label: division.name.replace(/\s*[—–-]\s*/g, " / "), href: `/categorias/ver?code=${division.code}` }] : []), { label: tournament.name }]} />
       <PageTitle title={<span className="flex flex-wrap items-center gap-3">{tournament.name}</span>} />
       <Card>
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
