@@ -92,7 +92,7 @@ export function ClassificationBadge({
       <span
         aria-hidden="true"
         className="select-none leading-none text-white"
-        style={{ fontSize: s.text, fontWeight: 900, fontFamily: "ui-rounded, system-ui, sans-serif", letterSpacing: meta.mark.text.length > 1 ? "-0.12em" : 0 }}
+        style={{ fontSize: s.text, fontWeight: 900, fontFamily: "ui-rounded, system-ui, sans-serif", letterSpacing: meta.mark.text.length > 1 ? "0.04em" : 0 }}
       >
         {meta.mark.text}
       </span>
