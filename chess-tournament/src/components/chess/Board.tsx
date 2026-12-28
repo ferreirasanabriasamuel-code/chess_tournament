@@ -321,9 +321,14 @@ function BoardBadge({ classification, gradientId }: { classification: Classifica
               <stop offset="48%" stopColor={meta.color} />
               <stop offset="100%" stopColor={mixColor(meta.color, -0.38)} />
             </radialGradient>
+            <clipPath id={`${gradientId}-clip`}>
+              <circle cx="12" cy="12" r="11.2" />
+            </clipPath>
           </defs>
-          <circle cx="12" cy="12" r="11.4" fill={`url(#${gradientId})`} />
-          <circle cx="12" cy="5" r="7.5" fill="rgba(255,255,255,0.14)" />
+          <g clipPath={`url(#${gradientId}-clip)`}>
+            <circle cx="12" cy="12" r="11.4" fill={`url(#${gradientId})`} />
+            <circle cx="12" cy="5" r="7.5" fill="rgba(255,255,255,0.14)" />
+          </g>
         </>
       )}
       {meta.mark.kind === "text" ? (
