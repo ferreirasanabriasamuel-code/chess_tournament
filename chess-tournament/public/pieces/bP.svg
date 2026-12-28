@@ -1,5 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" width="45" height="45" viewBox="0 0 45 45">
-<defs><linearGradient id="blackPiece" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#858991"/><stop offset=".24" stop-color="#45484f"/><stop offset=".58" stop-color="#17191e"/><stop offset=".82" stop-color="#30333a"/><stop offset="1" stop-color="#090a0d"/></linearGradient><linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f4f6" stop-opacity=".9"/><stop offset="1" stop-color="#aeb3bd" stop-opacity=".12"/></linearGradient></defs>
-<path fill="url(#blackPiece)" stroke="#090a0d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/>
-<path d="M21 10.2c-1.2 1.5-1 3.2.1 4.7M17.8 18.1c-1.6 2.5-.9 5.2 1 6.9M13 36.5c4.5-1.5 14.5-1.5 19 0" fill="none" stroke="url(#shine)" stroke-width="1.5" stroke-linecap="round"/>
+<defs>
+  <linearGradient id="ct-piece-fill" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#aeb2ba"/>
+    <stop offset="18%" stop-color="#666a73"/>
+    <stop offset="42%" stop-color="#292c33"/>
+    <stop offset="66%" stop-color="#111318"/>
+    <stop offset="84%" stop-color="#353840"/>
+    <stop offset="100%" stop-color="#08090d"/>
+  </linearGradient>
+  <linearGradient id="ct-piece-gloss" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#fff" stop-opacity=".95"/>
+    <stop offset="48%" stop-color="#e7eaf0" stop-opacity=".42"/>
+    <stop offset="100%" stop-color="#c4cad4" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<path fill="url(#ct-piece-fill)" stroke="#08090c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/>
+<path d="M20.7 10.1c-1.1 1.5-.8 3.4.3 4.8M17.6 18.1c-1.7 2.8-.8 5.5 1.1 7.1M13.2 35.8c4.6-1.8 14.2-1.8 18.6 0" fill="none" stroke="url(#ct-piece-gloss)" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M18.3 16.7c-1.1 1.7-1.3 3.5-.5 5.1M12.7 32.8c.5-1.1 1.1-2 1.8-2.7" fill="none" stroke="#f5f6f8" stroke-opacity=".82" stroke-width="1.2" stroke-linecap="round"/>
+<ellipse cx="21.2" cy="10.5" rx="1.25" ry=".65" fill="#fff" opacity=".78"/>
 </svg>
