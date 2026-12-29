@@ -33,10 +33,17 @@ export async function getTeamChampionshipData(): Promise<ChampionshipData> {
     sb.from("TeamChampionshipStandings").select("*").order("category").order("side"),
   ]);
   for (const q of [teams, players, games, standings]) if (q.error) throw q.error;
+  const gameRows = (games.data ?? []) as unknown as Array<
+    Omit<TeamGameRow, "game"> & { game: TeamGameRow["game"] | TeamGameRow["game"][] | null }
+  >;
+  const normalizedGames = gameRows.flatMap(({ game, ...row }) => {
+    const linkedGame = Array.isArray(game) ? game[0] : game;
+    return linkedGame ? [{ ...row, game: linkedGame }] : [];
+  });
   return {
     teams: (teams.data ?? []) as TeamRow[],
     players: (players.data ?? []) as PlayerRow[],
-    games: (games.data ?? []).filter((g: any) => g.game) as TeamGameRow[],
+    games: normalizedGames,
     standings: (standings.data ?? []) as StandingRow[],
   };
 }
