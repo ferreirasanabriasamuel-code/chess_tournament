@@ -465,11 +465,12 @@ export function Board({
 
   return (
     <div
-      className={`relative w-full select-none overflow-hidden rounded-xl border border-line ${className}`}
+      className={`relative w-full select-none overflow-visible rounded-xl border border-line ${className}`}
       style={{ aspectRatio: "1 / 1" }}
       role="img"
       aria-label="Tablero de ajedrez"
     >
+      <div className="absolute inset-0 overflow-hidden rounded-xl">
       {/* Capa de casillas: colores, coordenadas, resaltes */}
       <div className="grid h-full w-full grid-cols-8 grid-rows-8">
         {squares.map(({ square, light }) => {
@@ -570,6 +571,8 @@ export function Board({
           </svg>
         );
       })() : null}
+
+      </div>
 
       {/* Insignia de clasificación sobre la casilla destino (esquina sup. der.,
           50% de la casilla, con pop de entrada — como Chesserly) */}
