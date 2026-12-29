@@ -135,6 +135,7 @@ model Game {
   encounter   Encounter?
   notableMoves NotableMove[]
   analysisJobs AnalysisJob[]
+  teamChampionshipGame TeamChampionshipGame?
   isDemo      Boolean     @default(false)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -221,4 +222,56 @@ model AnalysisJob {
   updatedAt      DateTime @default(now()) @updatedAt
 
   @@index([status, createdAt])
+}
+
+
+// ---------------------------------------------------------------------------
+// Campeonato por Equipos — módulo independiente de los torneos habituales
+// ---------------------------------------------------------------------------
+model TeamChampionshipTeam {
+  id        String                    @id @default(uuid()) @db.Uuid
+  category  Int
+  side      String
+  name      String
+  logoUrl   String?
+  players   TeamChampionshipPlayer[]
+  createdAt DateTime                  @default(now()) @db.Timestamptz
+  updatedAt DateTime                  @updatedAt @db.Timestamptz
+
+  @@unique([category, side])
+}
+
+model TeamChampionshipPlayer {
+  id        String                    @id @default(uuid()) @db.Uuid
+  teamId    String                    @db.Uuid
+  team      TeamChampionshipTeam      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int
+  gamesAsA  TeamChampionshipGame[]    @relation("TeamChampionshipPlayerA")
+  gamesAsB  TeamChampionshipGame[]    @relation("TeamChampionshipPlayerB")
+  createdAt DateTime                  @default(now()) @db.Timestamptz
+  updatedAt DateTime                  @updatedAt @db.Timestamptz
+
+  @@unique([teamId, sortOrder])
+  @@unique([teamId, name])
+  @@index([teamId, sortOrder])
+}
+
+model TeamChampionshipGame {
+  id         String                 @id @default(uuid()) @db.Uuid
+  roundNo    Int
+  category   Int
+  playerAId  String                 @db.Uuid
+  playerA    TeamChampionshipPlayer @relation("TeamChampionshipPlayerA", fields: [playerAId], references: [id], onDelete: Restrict)
+  playerBId  String                 @db.Uuid
+  playerB    TeamChampionshipPlayer @relation("TeamChampionshipPlayerB", fields: [playerBId], references: [id], onDelete: Restrict)
+  gameId     Int                    @unique
+  game       Game                   @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  teamAColor String
+  createdAt  DateTime               @default(now()) @db.Timestamptz
+
+  @@unique([roundNo, category, playerAId, playerBId])
+  @@index([roundNo, category])
+  @@index([playerAId])
+  @@index([playerBId])
 }
