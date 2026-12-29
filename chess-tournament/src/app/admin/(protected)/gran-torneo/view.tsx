@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import React from "react";
 import {
   getTeamChampionshipData, saveTeam, saveTeamPlayers, uploadTeamLogo,
-  registerTeamChampionshipPgn, type ChampionshipData, type TeamRow, type PlayerRow,
+  registerTeamChampionshipPgn, type ChampionshipData, type TeamRow,
 } from "@/lib/team-championship";
 
 const rounds = [{id:1,label:"Jornada 1",clock:"3 + 0"},{id:2,label:"Jornada 2",clock:"5 + 0"},{id:3,label:"Jornada 3",clock:"10 + 0"}];
@@ -44,7 +45,6 @@ export function GranTournamentAdminView() {
   const playersA=teamA?roster(teamA.id):[];
   const playersB=teamB?roster(teamB.id):[];
   const registered=data?.games.filter(g=>g.roundNo===round&&g.category===category)??[];
-  const pairs=useMemo(()=>playersA.flatMap(a=>playersB.map(b=>({a,b,match:registered.find(g=>g.playerAId===a.id&&g.playerBId===b.id)}))),[data,round,category]);
   const selectedA=playersA.find(p=>p.id===playerAId);
   const selectedB=playersB.find(p=>p.id===playerBId);
 
@@ -134,15 +134,17 @@ export function GranTournamentAdminView() {
         <div className="rounded-2xl border border-line bg-bg2 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-tx1">{category}A vs {category}B</h3><span className="rounded-lg bg-red-950/30 px-3 py-1.5 text-xs font-bold text-red-300">{registered.length}/25 partidas</span></div>
           {playersA.length!==5||playersB.length!==5?<p className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-3 text-xs text-amber-200">Primero completa y guarda los cinco titulares de ambos equipos.</p>:<>
-            <div className="mb-4 grid grid-cols-5 gap-1.5">
+            <div className="mb-4 grid grid-cols-[minmax(72px,1fr)_repeat(5,minmax(0,1fr))] gap-1.5">
+              <div className="rounded-md bg-bg3 px-1 py-2 text-center text-[8px] font-bold text-tx3">A ↓ / B →</div>
               {playersB.map(p=><div key={p.id} className="truncate rounded-md bg-red-950/25 px-1 py-2 text-center text-[9px] font-bold text-red-200" title={p.name}>{p.name}</div>)}
-              {playersA.map(a=><>
+              {playersA.map(a=><React.Fragment key={a.id}>
+                <div className="flex items-center truncate rounded-md bg-red-950/25 px-2 py-2 text-[9px] font-bold text-red-200" title={a.name}>{a.name}</div>
                 {playersB.map(b=>{
                   const match=registered.find(g=>g.playerAId===a.id&&g.playerBId===b.id);
                   const selected=playerAId===a.id&&playerBId===b.id;
                   return <button key={a.id+"-"+b.id} disabled={!!match} onClick={()=>{setPlayerAId(a.id);setPlayerBId(b.id);setPgn("");}} className={`min-h-[46px] rounded-md border px-1 py-2 text-center text-[9px] font-semibold transition ${match?"border-emerald-500/25 bg-emerald-950/20 text-emerald-300":selected?"border-red-400 bg-red-950/50 text-white":"border-line bg-bg3 text-tx2 hover:border-red-500/45"}`} title={`${a.name} vs ${b.name}`}>{match?"✓":selected?"Seleccionado":"＋"}</button>;
                 })}
-              </>)}
+              </React.Fragment>)}
             </div>
             <div className="mb-4 flex flex-wrap gap-3 text-[10px] text-tx3"><span>＋ Pendiente</span><span className="text-emerald-300">✓ Registrada</span><span className="text-red-300">Seleccionada</span></div>
             {selectedA&&selectedB?<div className="rounded-xl border border-red-500/30 bg-red-950/15 p-4">
