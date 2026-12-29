@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Breadcrumbs, PageContainer, PageTitle } from "@/components/ui";
+import { ChampionCrown } from "@/components/ChampionCrown";
 
 type StageId = "j1" | "j2" | "j3" | "final";
 const stages: { id: StageId; eyebrow: string; title: string; detail: string; time: string }[] = [
@@ -88,8 +89,8 @@ function FinalPanel() {
       <div className="mt-4 grid gap-2 sm:grid-cols-2">{Array.from({length:7},(_,i)=><div key={i} className="flex items-center justify-between rounded-lg border border-line bg-bg3 px-3 py-3"><div><p className="text-[11px] font-semibold text-tx1">Partida {i+1}</p><p className="text-[10px] text-tx3">{i<5?"Titular":"Jale · jugador adicional"}</p></div><span className="font-mono text-xs text-tx3">— : —</span></div>)}</div>
       <div className="mt-5 rounded-xl border border-[#a43e55]/35 bg-[#7e293d]/10 p-4 text-center">
         <p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#d47b8d]">Distinción exclusiva</p>
-        <h3 className="mt-1 text-lg font-bold text-tx1">Corona Rubí Premium</h3>
-        <p className="mt-1 text-[11px] text-tx2">Los siete integrantes del equipo ganador recibirán esta corona especial.</p>
+        <h3 className="mt-1 flex items-center justify-center gap-2 text-lg font-bold text-tx1"><ChampionCrown tier="ruby" size={22}/>Corona Rubí Premium</h3>
+        <p className="mt-1 text-[11px] text-tx2">Los siete integrantes del equipo ganador recibirán esta corona especial.</p><div className="mt-3 flex items-center justify-center gap-2">{Array.from({length:7},(_,i)=><ChampionCrown key={i} tier="ruby" size={19}/>)}</div>
       </div>
     </section>
   </div>;
