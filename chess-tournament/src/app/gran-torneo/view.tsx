@@ -6,12 +6,12 @@ import { Breadcrumbs, PageContainer, PageTitle } from "@/components/ui";
 import { ChampionCrown } from "@/components/ChampionCrown";
 
 type StageId = "j1" | "j2" | "j3" | "final";
-const stages: { id: StageId; eyebrow: string; title: string; detail: string; time: string }[] = [
+const stages = [
   { id: "j1", eyebrow: "Primera jornada", title: "Ritmo relámpago", detail: "Partidas rápidas para abrir el campeonato.", time: "3 + 0" },
   { id: "j2", eyebrow: "Segunda jornada", title: "Ritmo rápido", detail: "Una prueba de precisión y consistencia.", time: "5 + 0" },
   { id: "j3", eyebrow: "Tercera jornada", title: "Ritmo clásico rápido", detail: "Última jornada clasificatoria: se definen los campeones de A y B.", time: "10 + 0" },
   { id: "final", eyebrow: "Cuarta etapa", title: "Gran Final Absoluta", detail: "El campeón de la categoría A se enfrenta al campeón de la categoría B.", time: "7 vs 7" },
-];
+] satisfies { id: StageId; eyebrow: string; title: string; detail: string; time: string }[];
 const fixtures = {
   j1: [["A1","A4"],["A2","A3"],["B1","B4"],["B2","B3"]],
   j2: [["A1","A3"],["A4","A2"],["B1","B3"],["B4","B2"]],
