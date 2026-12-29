@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
-    "build:pages": "GITHUB_PAGES=true next build && node scripts/make-404-fallback.mjs out /chess_tournament",
+    "build:pages": "GITHUB_PAGES=true next build && node scripts/make-404-fallback.mjs out /soldedama_community",
     "start": "echo 'La aplicación es estática: no hay servidor Node.js. Publica con npm run build:pages (GitHub Pages) o sirve out/ con cualquier servidor de archivos.'",
     "lint": "eslint",
     "prisma:generate": "prisma generate",
