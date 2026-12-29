@@ -113,6 +113,8 @@ export async function registerTeamChampionshipPgn(input: {
     const trigger = await triggerAnalysisWorkflow();
     if (!trigger.ok && trigger.note) console.warn(trigger.note);
   }
+  const { error: flagError } = await sb.from("Game").update({ isTeamChampionship: true }).eq("id", gameId);
+  if (flagError) throw flagError;
   const { error: linkError } = await sb.from("TeamChampionshipGame").insert({
     roundNo: input.roundNo, category: input.category, playerAId: input.playerA.id,
     playerBId: input.playerB.id, gameId, teamAColor: "white",
