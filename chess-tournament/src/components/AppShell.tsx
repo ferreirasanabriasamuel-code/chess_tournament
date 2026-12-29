@@ -118,7 +118,7 @@ function isActive(pathname: string, item: NavItem) {
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
 
-function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function NavLinks({ pathname, onNavigate, teamChampionship = false }: { pathname: string; onNavigate?: () => void; teamChampionship?: boolean }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
       {NAV_GROUPS.map((group, gi) => (
@@ -139,14 +139,14 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
                     aria-current={active ? "page" : undefined}
                     className={`relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-[background-color,color,box-shadow,transform] duration-200 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:duration-150 ${
                       active
-                        ? "bg-gradient-to-r from-accent/15 to-accent/[0.045] text-tx1 shadow-[inset_0_1px_0_rgba(255,255,255,0.045),inset_0_0_0_1px_rgba(134,182,86,0.16),0_3px_9px_rgba(0,0,0,0.12)] [&>svg]:text-accenthi"
+                        ? (teamChampionship ? "bg-gradient-to-r from-red-500/15 to-red-500/[0.045] text-tx1 shadow-[inset_0_1px_0_rgba(255,255,255,0.045),inset_0_0_0_1px_rgba(239,68,68,0.2),0_3px_9px_rgba(0,0,0,0.12)] [&>svg]:text-red-400" : "bg-gradient-to-r from-accent/15 to-accent/[0.045] text-tx1 shadow-[inset_0_1px_0_rgba(255,255,255,0.045),inset_0_0_0_1px_rgba(134,182,86,0.16),0_3px_9px_rgba(0,0,0,0.12)] [&>svg]:text-accenthi")
                         : "text-tx2 hover:translate-x-[1px] hover:bg-white/[0.045] hover:text-tx1 hover:[&>svg]:text-accenthi"
                     }`}
                   >
                     {active ? (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-1/2 h-[18px] w-[2px] -translate-y-1/2 rounded-full bg-accent"
+                        className={`absolute left-0 top-1/2 h-[18px] w-[2px] -translate-y-1/2 rounded-full ${teamChampionship ? "bg-red-500" : "bg-accent"}`}
                       />
                     ) : null}
                     {item.icon()}
@@ -197,9 +197,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [menuOpen]);
 
   const isAdmin = pathname.startsWith("/admin");
+  const isTeamChampionship = pathname === "/gran-torneo" || pathname.startsWith("/gran-torneo/");
 
   return (
-    <div className="flex min-h-screen">
+    <div className={`flex min-h-screen ${isTeamChampionship ? "team-championship-shell" : ""}`}>
       {/* Barra lateral de escritorio */}
       <aside className="ct-glass-nav sticky top-0 hidden h-screen w-[270px] shrink-0 flex-col border-r border-line bg-bg1 lg:flex">
         <Link
@@ -207,9 +208,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="flex h-20 items-center justify-center border-b border-line px-3"
           aria-label="Sol de Dama — inicio"
         >
-          <span className="ct-brand-title whitespace-nowrap text-[36px] text-accenthi">Sol de Dama</span>
+          <span className={`ct-brand-title whitespace-nowrap text-[36px] ${isTeamChampionship ? "text-red-400" : "text-accenthi"}`}>Sol de Dama</span>
         </Link>
-        <NavLinks pathname={pathname} />
+        <NavLinks pathname={pathname} teamChampionship={isTeamChampionship} />
         <SidebarFooter />
       </aside>
 
@@ -238,7 +239,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="absolute left-1/2 flex h-14 max-w-[calc(100vw-76px)] -translate-x-1/2 items-center justify-center"
           aria-label="Sol de Dama — inicio"
         >
-          <span className="ct-brand-title whitespace-nowrap text-[30px] text-accenthi">Sol de Dama</span>
+          <span className={`ct-brand-title whitespace-nowrap text-[30px] ${isTeamChampionship ? "text-red-400" : "text-accenthi"}`}>Sol de Dama</span>
         </Link>
         <div className="ml-auto shrink-0">
           {isAdmin ? null : (
@@ -259,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMenuOpen(false)}
           />
           <div className="ct-fade ct-glass-nav absolute inset-y-0 left-0 flex w-[268px] flex-col border-r border-line bg-bg1 pt-4 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-            <NavLinks pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+            <NavLinks pathname={pathname} teamChampionship={isTeamChampionship} onNavigate={() => setMenuOpen(false)} />
             <SidebarFooter />
           </div>
         </div>
