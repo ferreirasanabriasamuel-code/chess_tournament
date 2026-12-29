@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [menuOpen]);
 
   const isAdmin = pathname.startsWith("/admin");
-  const isTeamChampionship = pathname === "/gran-torneo" || pathname.startsWith("/gran-torneo/");
+  const isTeamChampionship = pathname === "/gran-torneo" || pathname.startsWith("/gran-torneo/") || pathname === "/admin/gran-torneo" || pathname.startsWith("/admin/gran-torneo/");
 
   return (
     <div className={`flex min-h-screen ${isTeamChampionship ? "team-championship-shell" : ""}`}>
