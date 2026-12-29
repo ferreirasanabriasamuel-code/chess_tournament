@@ -4,6 +4,7 @@ import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
 const alexBrush = Alex_Brush({
+  weight: "400",
   variable: "--font-alex-brush",
   subsets: ["latin"],
   display: "swap",
