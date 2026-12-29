@@ -6,8 +6,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const WORKFLOW_FILE = "stockfish-analysis.yml";
+const GITHUB_REPOSITORY = "samukstudio-code/soldedama_community";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://ferreirasanabriasamuel-code.github.io",
+  "Access-Control-Allow-Origin": "https://samukstudio-code.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -50,28 +51,26 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Se requiere rol de administrador." }, 403);
   }
 
-  const repo = Deno.env.get("GH_REPO");
+  // El repositorio es configuración pública; el token permanece como secret.
   const pat = Deno.env.get("GH_PAT");
-  // El worker ya está integrado en main; ignoramos GH_REF para evitar
-  // que un secreto antiguo apunte a la rama de migración.
   const ref = "main";
 
-  if (!repo || !pat) {
+  if (!pat) {
     return json(
-      { error: "Edge Function sin configurar: faltan los secrets GH_REPO y GH_PAT." },
+      { error: "Edge Function sin configurar: falta el secret GH_PAT." },
       500
     );
   }
 
   const ghRes = await fetch(
-    `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+    `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
     {
       method: "POST",
       headers: {
         Authorization: `Bearer ${pat}`,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "chess-tournament-edge",
+        "User-Agent": "sol-de-dama-edge",
       },
       body: JSON.stringify({ ref }),
     }
