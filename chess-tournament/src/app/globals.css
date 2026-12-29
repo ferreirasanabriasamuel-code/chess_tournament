@@ -662,46 +662,48 @@ input, select, textarea {
 
 
 /* Tarjeta premium del Campeonato por Equipos en la portada.
-   Se limita a esta tarjeta: el resto de accesos conserva su identidad original. */
+   Reflejos satinados y luz ambiental, sin anillos decorativos ni destellos fuertes. */
 .ct-feature-card-team-premium {
   isolation: isolate;
   border-color: rgba(185, 28, 28, .34);
   background:
-    radial-gradient(ellipse at 92% 8%, rgba(239, 68, 68, .22), transparent 44%),
-    radial-gradient(ellipse at 8% 100%, rgba(127, 29, 29, .20), transparent 48%),
+    radial-gradient(ellipse at 78% 0%, rgba(248, 113, 113, .16), transparent 38%),
+    radial-gradient(ellipse at 0% 100%, rgba(127, 29, 29, .22), transparent 48%),
     linear-gradient(142deg, rgba(55, 24, 29, .98) 0%, rgba(31, 22, 24, .98) 58%, rgba(39, 20, 23, .99) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.09),
-    inset 0 0 34px rgba(185,28,28,.055),
+    inset 0 0 34px rgba(185,28,28,.045),
     0 9px 24px rgba(0,0,0,.22),
-    0 0 22px rgba(127,29,29,.08);
+    0 0 22px rgba(127,29,29,.07);
 }
 .ct-feature-card-team-premium::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 1px;
+  border-radius: inherit;
   pointer-events: none;
-  opacity: .58;
-  background: linear-gradient(112deg, transparent 28%, rgba(255,255,255,.035) 48%, transparent 68%);
+  opacity: .72;
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.075) 0%, transparent 22%, transparent 72%, rgba(248,113,113,.035) 100%),
+    linear-gradient(90deg, transparent 0%, rgba(255,255,255,.025) 48%, transparent 100%);
 }
 .ct-feature-card-team-premium::after {
   content: "";
   position: absolute;
-  width: 132px;
-  height: 132px;
-  right: -54px;
-  top: -58px;
-  border: 1px solid rgba(248,113,113,.16);
-  border-radius: 50%;
-  box-shadow: 0 0 0 14px rgba(248,113,113,.025), 0 0 0 30px rgba(248,113,113,.018);
+  top: 0;
+  left: 9%;
+  right: 9%;
+  height: 1px;
   pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,190,190,.28), transparent);
+  box-shadow: 0 1px 12px rgba(248,113,113,.12);
 }
 .ct-feature-card-team-premium:hover {
-  border-color: rgba(248,113,113,.52);
+  border-color: rgba(248,113,113,.48);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.11),
     0 13px 30px rgba(0,0,0,.25),
-    0 0 28px rgba(185,28,28,.16);
+    0 0 24px rgba(185,28,28,.13);
 }
 @media (max-width: 640px) {
   .ct-feature-card-team-premium {
