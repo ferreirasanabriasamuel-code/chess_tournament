@@ -256,6 +256,5 @@ export function GranTournamentView() {
       <CategoryBlock category="A" stage={active}/><CategoryBlock category="B" stage={active}/>
       <div className="mt-5 rounded-xl border border-line bg-bg2 p-4"><h3 className="text-[13px] font-bold text-tx1">Equipos participantes</h3><p className="mt-1 text-[11px] text-tx3">Cada tarjeta reserva un espacio cuadrado para el escudo y cinco lugares para los integrantes.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{teamNames.map(code=><TeamCard key={code} code={code}/>)}</div></div>
     </>}
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg2 px-4 py-3"><div><p className="text-[12px] font-semibold text-tx1">Panel de administración</p><p className="text-[10px] text-tx3">Gestión de equipos, escudos y registro de partidas.</p></div><Link href="/admin/gran-torneo" className="rounded-lg border border-line bg-bg3 px-3 py-2 text-[11px] font-semibold text-tx1 hover:border-accent/40">Administrar campeonato →</Link></div>
   </PageContainer>;
 }
