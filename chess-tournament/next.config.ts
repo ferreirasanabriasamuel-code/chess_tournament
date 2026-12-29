@@ -4,18 +4,18 @@ import type { NextConfig } from "next";
 // Chess Tournament — configuración de Next.js
 //
 // La aplicación es un SITIO ESTÁTICO desplegado en GitHub Pages bajo
-// /chess_tournament/ (no hay servidor Node.js en producción: los datos viven
+// /soldedama_community/ (no hay servidor Node.js en producción: los datos viven
 // en Supabase y se leen/escriben desde el navegador con supabase-js + RLS).
 //
 // GITHUB_PAGES=true (workflow de publicación) → export estático con basePath
-// /chess_tournament. En desarrollo (npm run dev) la app se sirve en la raíz.
+// /soldedama_community. En desarrollo (npm run dev) la app se sirve en la raíz.
 // La ruta base se define EN COMPILACIÓN: el router cliente necesita conocerla
 // para hidratar y navegar bajo ese prefijo (los enlaces de next/link la
 // aplican solos; el tablero lee NEXT_PUBLIC_BASE_PATH).
 // ---------------------------------------------------------------------------
 
 const isPages = process.env.GITHUB_PAGES === "true";
-const basePath = isPages ? "/chess_tournament" : undefined;
+const basePath = isPages ? "/soldedama_community" : undefined;
 
 const nextConfig: NextConfig = {
   basePath,
