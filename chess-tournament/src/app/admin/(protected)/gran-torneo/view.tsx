@@ -1,108 +1,171 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  getTeamChampionshipData, saveTeam, saveTeamPlayers, uploadTeamLogo,
+  registerTeamChampionshipPgn, type ChampionshipData, type TeamRow, type PlayerRow,
+} from "@/lib/team-championship";
 
-const stages = [
-  { id: "j1", title: "Jornada 1", time: "3+0" },
-  { id: "j2", title: "Jornada 2", time: "5+0" },
-  { id: "j3", title: "Jornada 3", time: "10+0" },
-] as const;
-
-const categories = [1, 2, 3, 4] as const;
-
-function TeamLogoSlot({ code }: { code: string }) {
-  return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-[#9f252d]/55 bg-[#8f1d24]/10 text-[9px] font-semibold text-[#c94a50]" aria-label={`Espacio para el escudo cuadrado de ${code}`}>
-      LOGO
-    </div>
-  );
-}
+const rounds = [{id:1,label:"Jornada 1",clock:"3 + 0"},{id:2,label:"Jornada 2",clock:"5 + 0"},{id:3,label:"Jornada 3",clock:"10 + 0"}];
+const inputClass = "h-10 w-full rounded-lg border border-line bg-bg3 px-3 text-sm text-tx1 outline-none focus:border-red-500/60";
+const buttonClass = "rounded-lg border border-red-500/35 bg-red-950/30 px-3 py-2 text-xs font-bold text-red-200 transition hover:border-red-400/70 hover:bg-red-950/50 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function GranTournamentAdminView() {
-  const [active, setActive] = useState<(typeof stages)[number]["id"]>("j1");
-  const stage = stages.find((item) => item.id === active)!;
+  const [data,setData] = useState<ChampionshipData|null>(null);
+  const [loading,setLoading] = useState(true);
+  const [busy,setBusy] = useState<string|null>(null);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [round,setRound] = useState(1);
+  const [category,setCategory] = useState(1);
+  const [names,setNames] = useState<Record<string,string[]>>({});
+  const [teamNames,setTeamNames] = useState<Record<string,string>>({});
+  const [playerAId,setPlayerAId] = useState("");
+  const [playerBId,setPlayerBId] = useState("");
+  const [pgn,setPgn] = useState("");
+
+  async function reload() {
+    setLoading(true); setError("");
+    try {
+      const next = await getTeamChampionshipData();
+      setData(next);
+      setTeamNames(Object.fromEntries(next.teams.map(t=>[t.id,t.name])));
+      setNames(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.name??"")])));
+    } catch(e) { setError(e instanceof Error?e.message:"No se pudieron cargar los datos."); }
+    finally { setLoading(false); }
+  }
+  useEffect(()=>{ void reload(); },[]);
+
+  const team=(cat:number,side:"A"|"B")=>data?.teams.find(t=>t.category===cat&&t.side===side);
+  const roster=(teamId:string)=>data?.players.filter(p=>p.teamId===teamId).sort((a,b)=>a.sortOrder-b.sortOrder)??[];
+  const teamA=team(category,"A");
+  const teamB=team(category,"B");
+  const playersA=teamA?roster(teamA.id):[];
+  const playersB=teamB?roster(teamB.id):[];
+  const registered=data?.games.filter(g=>g.roundNo===round&&g.category===category)??[];
+  const pairs=useMemo(()=>playersA.flatMap(a=>playersB.map(b=>({a,b,match:registered.find(g=>g.playerAId===a.id&&g.playerBId===b.id)}))),[data,round,category]);
+  const selectedA=playersA.find(p=>p.id===playerAId);
+  const selectedB=playersB.find(p=>p.id===playerBId);
+
+  async function run(key:string,fn:()=>Promise<void>) {
+    setBusy(key); setError(""); setNotice("");
+    try { await fn(); setNotice("Guardado correctamente."); await reload(); }
+    catch(e) { setError(e instanceof Error?e.message:"No se pudo completar la operación."); }
+    finally { setBusy(null); }
+  }
+
+  async function onLogo(teamRow:TeamRow,file?:File) {
+    if(!file)return;
+    await run("logo-"+teamRow.id,async()=>{await uploadTeamLogo(teamRow.id,file);});
+  }
+  async function onSaveTeam(t:TeamRow) {
+    await run("team-"+t.id,async()=>{
+      await saveTeam(t.id,teamNames[t.id]??t.name);
+      await saveTeamPlayers(t.id,names[t.id]??[]);
+    });
+  }
+  async function onRegister() {
+    if(!selectedA||!selectedB) {setError("Selecciona el cruce de jugadores en la matriz.");return;}
+    if(!pgn.trim()) {setError("Selecciona o pega el PGN de esta partida.");return;}
+    await run("match",async()=>{
+      await registerTeamChampionshipPgn({roundNo:round,category,playerA:selectedA,playerB:selectedB,rawPgn:pgn});
+      setPgn(""); setPlayerAId(""); setPlayerBId("");
+    });
+  }
+
+  if(loading&&!data)return <main className="mx-auto max-w-[1180px] px-4 py-10"><p className="text-sm text-tx3">Cargando campeonato…</p></main>;
+  if(!data)return <main className="mx-auto max-w-[1180px] px-4 py-10"><p className="rounded-xl border border-red-500/30 bg-red-950/20 p-4 text-sm text-red-300">{error||"No se pudo conectar con el campeonato."}</p><button className={buttonClass+" mt-3"} onClick={()=>void reload()}>Reintentar</button></main>;
 
   return (
-    <main className="mx-auto w-full max-w-[1100px] px-4 py-8 lg:px-6">
-      <header className="mb-6">
-        <Link href="/gran-torneo" className="text-[11px] font-semibold text-[#d34a4f] hover:underline">← Ver página pública</Link>
-        <p className="mt-3 text-[10px] font-bold uppercase tracking-[.16em] text-[#c94449]">Administración · Competencia especial</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-tx1">Campeonato por Equipos</h1>
-        <p className="mt-2 max-w-2xl text-[13px] leading-6 text-tx2">Equipos, partidas y puntuaciones de las tres jornadas clasificatorias.</p>
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-7 lg:px-6">
+      <header className="mb-6 rounded-3xl border border-red-500/25 bg-[radial-gradient(ellipse_at_top_right,rgba(220,38,38,.2),transparent_55%),linear-gradient(135deg,#271417,#171416_65%,#241316)] p-5 sm:p-7">
+        <Link href="/gran-torneo" className="text-[11px] font-bold text-red-300 hover:underline">← Página pública</Link>
+        <p className="mt-4 text-[10px] font-bold uppercase tracking-[.2em] text-red-300">Administración · Módulo independiente</p>
+        <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Campeonato por Equipos</h1>
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:max-w-[540px]">
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3"><b className="block text-xl text-white">8</b><span className="text-[10px] text-red-100/70">Equipos</span></div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3"><b className="block text-xl text-white">{data.games.length}/300</b><span className="text-[10px] text-red-100/70">Partidas</span></div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3"><b className="block text-xl text-white">{data.players.length}/40</b><span className="text-[10px] text-red-100/70">Titulares</span></div>
+        </div>
       </header>
 
-      <section className="mb-7 rounded-2xl border border-[#8f1d24]/45 bg-[linear-gradient(120deg,rgba(143,29,36,.19),rgba(75,18,23,.06))] p-4">
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div><p className="text-2xl font-black text-tx1">8</p><p className="text-[10px] text-tx3">Equipos</p></div>
-          <div><p className="text-2xl font-black text-tx1">4</p><p className="text-[10px] text-tx3">Categorías</p></div>
-          <div><p className="text-2xl font-black text-[#d34a4f]">3</p><p className="text-[10px] text-tx3">Jornadas</p></div>
-        </div>
-      </section>
+      {error?<div role="alert" className="mb-4 rounded-xl border border-red-500/35 bg-red-950/25 px-4 py-3 text-sm text-red-200">{error}</div>:null}
+      {notice?<div role="status" className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3 text-sm text-emerald-200">{notice}</div>:null}
 
-      <section className="mb-8">
-        <div className="mb-3"><h2 className="text-lg font-bold text-tx1">Equipos participantes</h2><p className="mt-1 text-[11px] text-tx3">Cada equipo tendrá un escudo cuadrado (1:1) y cinco titulares.</p></div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {categories.map((category) => (
-            <article key={category} className="rounded-xl border border-line bg-bg2 p-3">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#c94449]">Categoría {category}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {[`${category}A`, `${category}B`].map((team) => (
-                  <div key={team} className="flex min-w-0 items-center gap-2 rounded-lg bg-bg3 p-2">
-                    <TeamLogoSlot code={team} />
-                    <div className="min-w-0"><p className="text-sm font-bold text-tx1">Equipo {team}</p><p className="mt-1 text-[10px] text-tx3">5 titulares</p></div>
-                  </div>
-                ))}
+      <nav className="mb-7 flex flex-wrap gap-2">
+        <a href="#equipos" className={buttonClass}>1 · Equipos</a>
+        <a href="#partidas" className={buttonClass}>2 · Registrar partidas</a>
+        <a href="#tabla" className={buttonClass}>3 · Tabla</a>
+      </nav>
+
+      <section id="equipos" className="mb-9 scroll-mt-5">
+        <div className="mb-3"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Configuración</p><h2 className="text-xl font-extrabold text-tx1">Equipos y titulares</h2></div>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {data.teams.map(t=>{
+            const rosterNames=names[t.id]??["","","","",""];
+            return <article key={t.id} className="rounded-2xl border border-line bg-bg2 p-4">
+              <div className="flex items-start gap-3">
+                <label className="group relative flex h-[76px] w-[76px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-red-500/40 bg-red-950/20 text-[10px] font-bold text-red-300">
+                  {t.logoUrl?<img src={t.logoUrl} alt={`Escudo ${t.name}`} className="h-full w-full object-cover"/>:<span>SUBIR<br/>ESCUDO</span>}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="absolute inset-0 cursor-pointer opacity-0" onChange={e=>void onLogo(t,e.target.files?.[0])}/>
+                </label>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9px] font-bold uppercase tracking-[.16em] text-red-400">Categoría {t.category} · Equipo {t.side}</p>
+                  <input className={inputClass+" mt-1"} value={teamNames[t.id]??t.name} onChange={e=>setTeamNames(v=>({...v,[t.id]:e.target.value}))} aria-label={`Nombre del equipo ${t.category}${t.side}`}/>
+                  <p className="mt-1 text-[10px] text-tx3">PNG, JPG o WebP · máximo 2 MB</p>
+                </div>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mb-8">
-        <div className="mb-3"><h2 className="text-lg font-bold text-tx1">Jornadas y partidas</h2><p className="mt-1 text-[11px] text-tx3">Selecciona una jornada para consultar sus cuatro enfrentamientos y las cinco partidas de cada uno.</p></div>
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          {stages.map((item, index) => {
-            const selected = active === item.id;
-            return <button key={item.id} type="button" onClick={() => setActive(item.id)} aria-pressed={selected} className={`rounded-xl border px-3 py-3 text-left transition-colors ${selected ? "border-[#a52a32] bg-[#8f1d24]/20" : "border-line bg-bg2 hover:border-[#a52a32]/50"}`}>
-              <span className={`block text-[9px] font-bold uppercase tracking-wider ${selected ? "text-[#e05a5e]" : "text-tx3"}`}>0{index + 1}</span>
-              <span className="mt-1 block text-sm font-bold text-tx1">{item.title}</span>
-              <span className="mt-1 block text-[11px] font-semibold text-[#d34a4f]">{item.time}</span>
-            </button>;
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {rosterNames.map((name,i)=><label key={i} className="flex items-center gap-2"><span className="w-5 text-[10px] font-bold text-red-400">{i+1}.</span><input className={inputClass} value={name} placeholder={`Titular ${i+1}`} onChange={e=>setNames(v=>({...v,[t.id]:rosterNames.map((n,j)=>j===i?e.target.value:n)}))}/></label>)}
+              </div>
+              <div className="mt-3 flex justify-end"><button className={buttonClass} disabled={busy!==null} onClick={()=>void onSaveTeam(t)}>{busy==="team-"+t.id?"Guardando…":"Guardar equipo"}</button></div>
+            </article>;
           })}
         </div>
-        <div className="mb-3 flex items-center justify-between rounded-xl border border-[#8f1d24]/35 bg-[#8f1d24]/10 px-3 py-3">
-          <div><p className="text-sm font-bold text-tx1">{stage.title}</p><p className="text-[10px] text-tx3">Cuatro enfrentamientos · cinco tableros por enfrentamiento</p></div>
-          <span className="rounded-md bg-[#8f1d24]/20 px-3 py-1.5 text-sm font-black text-[#e05a5e]">{stage.time}</span>
+      </section>
+
+      <section id="partidas" className="mb-9 scroll-mt-5">
+        <div className="mb-3"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Carga guiada</p><h2 className="text-xl font-extrabold text-tx1">Registrar partidas</h2><p className="mt-1 text-[11px] text-tx3">Elige la jornada, la categoría y el cruce. Cada matriz contiene los 25 enfrentamientos posibles.</p></div>
+        <div className="mb-3 grid grid-cols-3 gap-2">
+          {rounds.map(r=><button key={r.id} onClick={()=>{setRound(r.id);setPlayerAId("");setPlayerBId("");}} className={`rounded-xl border p-3 text-left ${round===r.id?"border-red-500/60 bg-red-950/30":"border-line bg-bg2"}`}><span className="block text-[9px] font-bold uppercase text-red-400">0{r.id}</span><b className="mt-1 block text-sm text-tx1">{r.label}</b><small className="text-[10px] text-tx3">{r.clock}</small></button>)}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {categories.map((category) => (
-            <article key={category} className="overflow-hidden rounded-xl border border-line bg-bg2">
-              <div className="flex items-center justify-between border-b border-line px-3 py-3"><div><p className="text-[9px] font-bold uppercase tracking-wider text-[#c94449]">Categoría {category}</p><h3 className="text-sm font-bold text-tx1">{category}A vs {category}B</h3></div><span className="rounded-full bg-bg3 px-2 py-1 text-[9px] text-tx3">5 partidas</span></div>
-              <div className="divide-y divide-line">
-                {[1, 2, 3, 4, 5].map((board) => <div key={board} className="grid grid-cols-[42px_1fr_54px_1fr] items-center gap-1 px-3 py-2 text-[10px]"><span className="text-tx3">Mesa {board}</span><span className="truncate text-tx2">Jugador {board} · {category}A</span><span className="rounded bg-bg3 px-1.5 py-1 text-center font-bold text-tx3">—</span><span className="truncate text-right text-tx2">Jugador {board} · {category}B</span></div>)}
-              </div>
-              <p className="border-t border-line px-3 py-2 text-[10px] text-tx3">Partidas y resultados aparecerán aquí al registrarlos.</p>
-            </article>
-          ))}
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">{[1,2,3,4].map(c=><button key={c} onClick={()=>{setCategory(c);setPlayerAId("");setPlayerBId("");}} className={`shrink-0 rounded-lg border px-4 py-2 text-xs font-bold ${category===c?"border-red-500/60 bg-red-950/30 text-red-200":"border-line bg-bg2 text-tx2"}`}>Categoría {c}</button>)}</div>
+        <div className="rounded-2xl border border-line bg-bg2 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-tx1">{category}A vs {category}B</h3><span className="rounded-lg bg-red-950/30 px-3 py-1.5 text-xs font-bold text-red-300">{registered.length}/25 partidas</span></div>
+          {playersA.length!==5||playersB.length!==5?<p className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-3 text-xs text-amber-200">Primero completa y guarda los cinco titulares de ambos equipos.</p>:<>
+            <div className="mb-4 grid grid-cols-5 gap-1.5">
+              {playersB.map(p=><div key={p.id} className="truncate rounded-md bg-red-950/25 px-1 py-2 text-center text-[9px] font-bold text-red-200" title={p.name}>{p.name}</div>)}
+              {playersA.map(a=><>
+                {playersB.map(b=>{
+                  const match=registered.find(g=>g.playerAId===a.id&&g.playerBId===b.id);
+                  const selected=playerAId===a.id&&playerBId===b.id;
+                  return <button key={a.id+"-"+b.id} disabled={!!match} onClick={()=>{setPlayerAId(a.id);setPlayerBId(b.id);setPgn("");}} className={`min-h-[46px] rounded-md border px-1 py-2 text-center text-[9px] font-semibold transition ${match?"border-emerald-500/25 bg-emerald-950/20 text-emerald-300":selected?"border-red-400 bg-red-950/50 text-white":"border-line bg-bg3 text-tx2 hover:border-red-500/45"}`} title={`${a.name} vs ${b.name}`}>{match?"✓":selected?"Seleccionado":"＋"}</button>;
+                })}
+              </>)}
+            </div>
+            <div className="mb-4 flex flex-wrap gap-3 text-[10px] text-tx3"><span>＋ Pendiente</span><span className="text-emerald-300">✓ Registrada</span><span className="text-red-300">Seleccionada</span></div>
+            {selectedA&&selectedB?<div className="rounded-xl border border-red-500/30 bg-red-950/15 p-4">
+              <div className="mb-3"><p className="text-[9px] font-bold uppercase tracking-wider text-red-400">Partida seleccionada</p><p className="text-sm font-bold text-tx1">{selectedA.name} <span className="px-1 text-red-400">vs</span> {selectedB.name}</p></div>
+              <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-tx3">Archivo PGN (una partida)</label>
+              <input type="file" accept=".pgn,text/plain" className="mb-3 block w-full text-xs text-tx2 file:mr-3 file:rounded-lg file:border-0 file:bg-red-950/50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-red-200" onChange={async e=>{const f=e.target.files?.[0];if(f)setPgn(await f.text());}}/>
+              <textarea className="min-h-28 w-full rounded-lg border border-line bg-bg3 p-3 font-mono text-[11px] text-tx1 outline-none focus:border-red-500/60" placeholder="También puedes pegar aquí el contenido PGN…" value={pgn} onChange={e=>setPgn(e.target.value)}/>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-tx3">Se verifican los nombres del PGN y el resultado.</span><button className={buttonClass} disabled={busy!==null||!pgn.trim()} onClick={()=>void onRegister()}>{busy==="match"?"Guardando partida…":"Importar y registrar"}</button></div>
+            </div>:<p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-tx3">Selecciona una casilla libre de la matriz para cargar su PGN.</p>}
+          </>}
         </div>
       </section>
 
-      <section className="mb-7">
-        <div className="mb-3"><h2 className="text-lg font-bold text-tx1">Tabla de puntos</h2><p className="mt-1 text-[11px] text-tx3">Puntuación acumulada de cada equipo en las tres jornadas.</p></div>
-        <div className="overflow-x-auto rounded-xl border border-line bg-bg2">
-          <table className="w-full min-w-[520px] text-left text-[11px]">
-            <thead className="bg-bg3 text-tx3"><tr><th className="px-3 py-3 font-semibold">Categoría / equipo</th><th className="px-2 py-3 text-center font-semibold">J1</th><th className="px-2 py-3 text-center font-semibold">J2</th><th className="px-2 py-3 text-center font-semibold">J3</th><th className="px-3 py-3 text-right font-semibold">Total</th></tr></thead>
-            <tbody className="divide-y divide-line">{categories.flatMap((category) => [`${category}A`, `${category}B`].map((team) => <tr key={team}><td className="px-3 py-3 font-semibold text-tx1">Cat. {category} · {team}</td><td className="px-2 py-3 text-center text-tx3">—</td><td className="px-2 py-3 text-center text-tx3">—</td><td className="px-2 py-3 text-center text-tx3">—</td><td className="px-3 py-3 text-right font-bold text-[#d34a4f]">—</td></tr>))}</tbody>
+      <section id="tabla" className="scroll-mt-5">
+        <div className="mb-3"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Puntuación automática</p><h2 className="text-xl font-extrabold text-tx1">Tabla general</h2></div>
+        <div className="overflow-x-auto rounded-2xl border border-line bg-bg2">
+          <table className="w-full min-w-[560px] text-left text-xs">
+            <thead className="bg-red-950/25 text-red-200/80"><tr><th className="px-3 py-3">Equipo</th><th className="px-2 py-3 text-center">J1</th><th className="px-2 py-3 text-center">J2</th><th className="px-2 py-3 text-center">J3</th><th className="px-3 py-3 text-right">Total</th><th className="px-3 py-3 text-right">Jugadas</th></tr></thead>
+            <tbody className="divide-y divide-line">{data.standings.map(s=><tr key={s.teamId}><td className="px-3 py-3"><b className="text-tx1">{s.name}</b><small className="ml-2 text-tx3">Cat. {s.category} · {s.side}</small></td><td className="px-2 py-3 text-center font-mono text-tx2">{Number(s.j1).toFixed(1).replace(".0","")}</td><td className="px-2 py-3 text-center font-mono text-tx2">{Number(s.j2).toFixed(1).replace(".0","")}</td><td className="px-2 py-3 text-center font-mono text-tx2">{Number(s.j3).toFixed(1).replace(".0","")}</td><td className="px-3 py-3 text-right font-mono font-black text-red-400">{Number(s.total).toFixed(1).replace(".0","")}</td><td className="px-3 py-3 text-right text-tx3">{s.gamesPlayed}/75</td></tr>)}</tbody>
           </table>
         </div>
-        <p className="mt-2 text-[10px] text-tx3">Los valores se completarán automáticamente cuando el registro de partidas esté conectado.</p>
+        <p className="mt-2 text-[10px] text-tx3">Victoria: 1 punto · Empate: ½ punto · Derrota: 0 puntos.</p>
       </section>
-
-      <div className="rounded-xl border border-[#8f1d24]/30 bg-[#8f1d24]/[.07] px-4 py-3">
-        <p className="text-[11px] font-semibold text-tx1">Estado de la gestión</p>
-        <p className="mt-1 text-[11px] leading-5 text-tx3">Esta vista reserva el espacio para partidas, resultados y tablas de puntuación. La persistencia y el cálculo automático aún deben conectarse a Supabase; los guiones indican datos todavía no registrados.</p>
-      </div>
     </main>
   );
 }
