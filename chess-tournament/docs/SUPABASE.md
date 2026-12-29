@@ -1,6 +1,6 @@
 # Configuración de Supabase
 
-Esta guía describe el proyecto Supabase utilizado por Chess Tournament. La base está preparada para comenzar limpia; no se importan los datos antiguos.
+Esta guía describe el proyecto Supabase utilizado por Sol de Dama. La base de datos, Auth, Storage y RLS viven en Supabase y no cambian al renombrar el repositorio o la URL de GitHub Pages.
 
 ## Componentes
 
@@ -48,43 +48,40 @@ No insertes una contraseña en AdminProfile. No crees un usuario distinto si la 
 
 ### Crear o restablecer la contraseña (enlace por correo)
 
-El enlace «Crear o restablecer contraseña» del inicio de sesión usa resetPasswordForEmail con redirección a /admin/set-password. Para que funcione, la URL pública de esa página debe estar permitida en Supabase Dashboard → Authentication → URL Configuration → Redirect URLs:
+El enlace «Crear o restablecer contraseña» del inicio de sesión usa resetPasswordForEmail con redirección a /admin/set-password. En Supabase Dashboard → Authentication → URL Configuration → Redirect URLs debe estar permitida esta URL pública exacta (sin barra final):
 
-- https://ferreirasanabriasamuel-code.github.io/chess_tournament/admin/set-password
+- https://samukstudio-code.github.io/soldedama_community/admin/set-password
 
-Sin esa entrada, Supabase rechaza el envío del correo. La URL va SIN barra final: en GitHub Pages el export estático sirve /admin/set-password.html en la ruta sin extensión, pero /admin/set-password/ (con barra) buscaría un index.html inexistente y caería en el redirector 404.
+La URL anterior puede permanecer temporalmente si todavía se utiliza algún enlace antiguo. En GitHub Pages el export estático sirve /admin/set-password.html en la ruta sin extensión; no añadas una barra final a esta Redirect URL.
 
 ## Edge Function trigger-analysis
 
-La función se encuentra en ../supabase/functions/trigger-analysis/index.ts. Responde al preflight OPTIONS con 204 sin autenticación (CORS para el sitio público), valida el JWT con Supabase Auth, comprueba AdminProfile.role = admin y sólo entonces dispara el workflow stockfish-analysis.yml contra la rama main.
+La función está en ../supabase/functions/trigger-analysis/index.ts. Responde al preflight OPTIONS con 204, valida el JWT con Supabase Auth, comprueba AdminProfile.role = admin y sólo entonces dispara stockfish-analysis.yml contra la rama main del repositorio samukstudio-code/soldedama_community.
 
-En Supabase → Edge Functions → Secrets deben existir:
-- GH_REPO = ferreirasanabriasamuel-code/chess_tournament
-- GH_PAT = token de GitHub con Actions: write y acceso al repositorio.
+En Supabase → Edge Functions → Secrets debe existir:
+- GH_PAT = token de GitHub con permiso Actions: write y acceso al repositorio nuevo.
 
-SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. No las copies al frontend. (El antiguo secret opcional GH_REF ya no se usa: la función dispara siempre la rama main, donde vive el workflow.)
+El nombre del repositorio está definido en el código de la función, así que ya no hace falta GH_REPO. Si GH_REPO existe como secreto antiguo, puede dejarse sin uso y eliminarse manualmente más adelante. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son variables automáticas disponibles en el entorno Edge Function. Nunca copies la service_role al frontend.
 
-Despliegue desde la raíz del repositorio, con la CLI de Supabase (`supabase login` previo):
+La función debe desplegarse con verificación JWT de plataforma desactivada porque gestiona la autenticación y el rol de administrador internamente; el preflight OPTIONS debe poder llegar sin Authorization:
 
     supabase functions deploy trigger-analysis --project-ref yolxxrqqnhzaxeoiqpax --no-verify-jwt
 
-El flag --no-verify-jwt es necesario para que el preflight OPTIONS del navegador (que no viaja con Authorization) llegue a la función. No expone nada: la propia función valida sesión y rol (sin sesión responde 401 «No autenticado.», con sesión no válida 401 «Sesión no válida.» y sin rol admin 403).
-
-Verificación rápida tras desplegar, sin credenciales:
-- OPTIONS debe devolver 204 con Access-Control-Allow-Origin del sitio.
-- POST sin Authorization debe devolver 401 con {"error":"No autenticado."}.
+Verificación sin credenciales:
+- OPTIONS debe devolver 204 con Access-Control-Allow-Origin: https://samukstudio-code.github.io.
+- POST sin Authorization debe devolver 401 «No autenticado.».
 - GET debe devolver 405.
 
-El disparo real del workflow se prueba con una sesión de administrador desde el panel: al confirmar una importación (o pulsar «Iniciar worker ahora») debe aparecer un run «workflow_dispatch» de «Análisis Stockfish (worker)» en Actions. Un 500 con «faltan los secrets» o un 502 «GitHub rechazó el disparo» indican que GH_REPO/GH_PAT no están configurados.
+El disparo real se prueba con una sesión de administrador desde el panel: al confirmar una importación (o pulsar «Iniciar worker ahora») debe aparecer un run «workflow_dispatch» de «Análisis Stockfish (worker)» en Actions.
 
 ## Cola de análisis
 
 La RPC import_game crea la partida y un registro pendiente en AnalysisJob (idempotente: reintentar el disparo no duplica trabajos). El worker de GitHub Actions usa DATABASE_URL para reclamar trabajos con claim_analysis_job, recuperar trabajos obsoletos mediante requeue_stale_analysis_jobs y guardar el progreso/resultado.
 
-El workflow stockfish-analysis.yml se dispara por tres vías, de modo que ningún trabajo quede indefinidamente en cola:
+El workflow stockfish-analysis.yml se dispara por tres vías:
 1. Edge Function trigger-analysis: al confirmar una importación (o al pulsar «Iniciar worker ahora» en el panel), disparo inmediato.
-2. Cron cada 30 minutos en los minutos 13 y 43, fuera de los picos de carga documentados de GitHub Actions (:00/:30), donde los runs programados sufren retrasos u omisiones.
-3. Cada push a main: barrido de seguridad; si la cola está vacía termina en ~1 minuto.
+2. Cron cada 30 minutos en los minutos 13 y 43.
+3. Cada push a main: barrido de seguridad; si la cola está vacía termina rápidamente.
 
 Otras funciones RPC usadas por el panel:
 - replace_game_pgn
