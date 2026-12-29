@@ -205,7 +205,7 @@ export async function getHomeStats() {
   if (!isSupabaseConfigured) return zero;
   const sb = getSupabase();
   const [games, tournaments, brilliants, encounters, divisions] = await Promise.all([
-    sb.from("Game").select("id", { count: "exact", head: true }),
+    sb.from("Game").select("id", { count: "exact", head: true }).eq("isGranTournament", false).eq("isTeamChampionship", false),
     sb.from("Tournament").select("id", { count: "exact", head: true }),
     sb.from("NotableMove").select("id", { count: "exact", head: true }).eq("classification", "brilliant"),
     sb.from("Encounter").select("id", { count: "exact", head: true }),
@@ -226,6 +226,8 @@ export async function getRecentGames(limit = 8): Promise<GameRow[]> {
   const { data, error } = await getSupabase()
     .from("Game")
     .select(GAME_LIST_FIELDS)
+    .eq("isGranTournament", false)
+    .eq("isTeamChampionship", false)
     .order("createdAt", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -402,6 +404,7 @@ export async function getGamesList(filter?: {
     .from("Game")
     .select(GAME_LIST_FIELDS)
     .eq("isGranTournament", false)
+    .eq("isTeamChampionship", false)
     .order("sortDate", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
   if (filter?.divisionCode) {
