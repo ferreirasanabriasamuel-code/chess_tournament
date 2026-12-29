@@ -97,13 +97,10 @@ export function HomeView() {
         </Link>
         <Link href="/gran-torneo" className="ct-feature-card ct-feature-card-team-premium group relative overflow-hidden rounded-2xl border p-5">
           <div className="relative z-10 flex h-full min-h-[142px] flex-col">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-400/25 bg-red-500/10 text-red-300 shadow-[0_0_22px_rgba(239,68,68,0.12)]"><svg width={icon.size} height={icon.size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.21 15L2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12L5.12 2.2M13 12l5.88-9.8M8 7h8" /><circle cx="12" cy="17" r="5" /><path d="M12 18v-2h-.5" /></svg></div>
-              <span className="rounded-full border border-red-400/20 bg-red-500/[0.09] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-red-200">Torneo especial</span>
-            </div>
+            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-red-400/25 bg-red-500/10 text-red-300 shadow-[0_0_22px_rgba(239,68,68,0.12)]"><svg width={icon.size} height={icon.size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.21 15L2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12L5.12 2.2M13 12l5.88-9.8M8 7h8" /><circle cx="12" cy="17" r="5" /><path d="M12 18v-2h-.5" /></svg></div>
             <h2 className="text-lg font-bold text-tx1">Campeonato por Equipos</h2>
             <p className="mt-1.5 max-w-xs text-[12px] leading-5 text-tx2">Ocho equipos, cuatro categorías y tres jornadas clasificatorias.</p>
-            <span className="mt-auto flex items-center gap-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-red-300">Ver campeonato <span aria-hidden="true">↗</span></span>
+            <span className="mt-auto pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-red-300">Explorar campeonato</span>
           </div>
         </Link>
         <Link href="/partidas" className="ct-feature-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-5">
