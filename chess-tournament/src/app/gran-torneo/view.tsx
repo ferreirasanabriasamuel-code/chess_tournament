@@ -26,9 +26,7 @@ export function GranTournamentView() {
   if (state.phase === "no-config") return <PageContainer><p className="rounded-xl border border-line bg-bg2 p-4 text-sm text-tx2">El campeonato estará disponible cuando se configure la base de datos.</p></PageContainer>;
 
   const { teams, players, standings } = state.data;
-  const team = (cat: number, side: "A" | "B") => teams.find((item) => item.category === cat && item.side === side);
   const player = (id: string) => players.find((item) => item.id === id)?.name ?? "Jugador";
-  const categoryStandings = standings.filter((item) => item.category === category);
   const roundCount = state.data.games.filter((item) => item.roundNo === round).length;
   const totalCount = state.data.games.length;
 
