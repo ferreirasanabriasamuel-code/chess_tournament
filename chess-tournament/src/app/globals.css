@@ -1,15 +1,7 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "The Youngest Script";
-  src: url("/fonts/The-Youngest-Script.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
 .ct-brand-title {
-  font-family: "The Youngest Script", cursive;
+  font-family: var(--font-alex-brush), cursive;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1;
