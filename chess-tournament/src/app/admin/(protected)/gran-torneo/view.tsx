@@ -32,7 +32,7 @@ export function GranTournamentAdminView() {
       const next = await getTeamChampionshipData();
       setData(next);
       setTeamNames(Object.fromEntries(next.teams.map(t=>[t.id,t.name])));
-      setLichessUsers(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.lichessUsername??"")])));
+      setLichessUsers(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.lichessUsername||next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.name||"")])));
     } catch(e) { setError(e instanceof Error?e.message:"No se pudieron cargar los datos."); }
     finally { setLoading(false); }
   }
