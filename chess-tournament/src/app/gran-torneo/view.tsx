@@ -111,7 +111,7 @@ export function GranTournamentView() {
             return <article key={item.id} className="flex gap-3 rounded-2xl border border-line bg-bg2 p-3">
               {item.logoUrl ? <img src={item.logoUrl} alt={`Escudo ${item.name}`} className="h-14 w-14 rounded-xl border border-line object-cover" /> : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-red-500/35 bg-red-950/20 text-sm font-black text-red-300">{item.category}{item.side}</div>}
               <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-wider text-red-400">Categoría {item.category} · Equipo {item.side}</p><h3 className="truncate text-sm font-bold text-tx1">{item.name}</h3>
-                <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] text-tx3">{roster.length ? roster.map((p) => <span key={p.id}>{p.sortOrder}. {p.name}</span>) : <span>Plantilla pendiente</span>}</div>
+                <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] text-tx3">{roster.length ? roster.map((p) => <span key={p.id}>{p.sortOrder}. {p.lichessUsername || "Usuario pendiente"}</span>) : <span>Plantilla pendiente</span>}</div>
               </div>
             </article>;
           })}
