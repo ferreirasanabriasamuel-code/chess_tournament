@@ -773,3 +773,47 @@ input, select, textarea {
     animation: none !important;
   }
 }
+
+
+/* Ajuste de visibilidad: el barrido necesita un fondo más ancho que el botón.
+   El realce por filter/drop-shadow también funciona aunque el botón ya use
+   ::after para otros adornos o el dispositivo sea táctil. */
+:where(button, a[role="button"], [role="button"].ct-specular) {
+  transition:
+    filter 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+
+:where(button, a[role="button"], [role="button"].ct-specular)::after {
+  background-size: 240% 100%, 240% 100%;
+  background-position: 120% 0, 120% 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(button:not(:disabled), a[role="button"], [role="button"].ct-specular):hover {
+    filter: brightness(1.09) saturate(1.06);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 0 18px rgba(255,255,255,.10);
+  }
+  :where(button:not(:disabled), a[role="button"], [role="button"].ct-specular):hover::after {
+    opacity: 1;
+    background-position: -120% 0, -120% 0;
+    animation: ct-specular-sweep 900ms ease-out both;
+  }
+}
+
+:where(button:not(:disabled), a[role="button"], [role="button"].ct-specular):active {
+  filter: brightness(1.13) saturate(1.08);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.24), 0 0 16px rgba(255,255,255,.12);
+}
+
+:where(button:not(:disabled), a[role="button"], [role="button"].ct-specular):active::after {
+  opacity: .9;
+  background-position: 0 0, 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a[role="button"], [role="button"].ct-specular) {
+    transition: none;
+  }
+}
