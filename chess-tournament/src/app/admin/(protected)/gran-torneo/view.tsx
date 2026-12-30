@@ -21,6 +21,7 @@ export function GranTournamentAdminView() {
   const [round,setRound] = useState(1);
   const [category,setCategory] = useState(1);
   const [names,setNames] = useState<Record<string,string[]>>({});
+  const [lichessUsers,setLichessUsers] = useState<Record<string,string[]>>({});
   const [teamNames,setTeamNames] = useState<Record<string,string>>({});
   const [playerAId,setPlayerAId] = useState("");
   const [playerBId,setPlayerBId] = useState("");
@@ -33,6 +34,7 @@ export function GranTournamentAdminView() {
       setData(next);
       setTeamNames(Object.fromEntries(next.teams.map(t=>[t.id,t.name])));
       setNames(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.name??"")])));
+      setLichessUsers(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.lichessUsername??"")])));
     } catch(e) { setError(e instanceof Error?e.message:"No se pudieron cargar los datos."); }
     finally { setLoading(false); }
   }
@@ -62,7 +64,7 @@ export function GranTournamentAdminView() {
   async function onSaveTeam(t:TeamRow) {
     await run("team-"+t.id,async()=>{
       await saveTeam(t.id,teamNames[t.id]??t.name);
-      await saveTeamPlayers(t.id,names[t.id]??[]);
+      await saveTeamPlayers(t.id,names[t.id]??[],lichessUsers[t.id]??[]);
     });
   }
   async function onRegister() {
@@ -104,6 +106,7 @@ export function GranTournamentAdminView() {
         <div className="grid gap-3 xl:grid-cols-2">
           {data.teams.map(t=>{
             const rosterNames=names[t.id]??["","","","",""];
+            const rosterUsers=lichessUsers[t.id]??["","","","",""];
             return <article key={t.id} className="rounded-2xl border border-line bg-bg2 p-4">
               <div className="flex items-start gap-3">
                 <label className="group relative flex h-[76px] w-[76px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-red-500/40 bg-red-950/20 text-[10px] font-bold text-red-300">
@@ -117,7 +120,7 @@ export function GranTournamentAdminView() {
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {rosterNames.map((name,i)=><label key={i} className="flex items-center gap-2"><span className="w-5 text-[10px] font-bold text-red-400">{i+1}.</span><input className={inputClass} value={name} placeholder={`Titular ${i+1}`} onChange={e=>setNames(v=>({...v,[t.id]:rosterNames.map((n,j)=>j===i?e.target.value:n)}))}/></label>)}
+                {rosterNames.map((name,i)=><div key={i} className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2"><span className="pt-3 text-[10px] font-bold text-red-400">{i+1}.</span><div className="grid gap-1.5 sm:grid-cols-2"><input className={inputClass} value={name} placeholder={`Nombre del titular ${i+1}`} aria-label={`Nombre del titular ${i+1}`} onChange={e=>setNames(v=>({...v,[t.id]:rosterNames.map((n,j)=>j===i?e.target.value:n)}))}/><input className={inputClass} value={rosterUsers[i]??""} placeholder="Usuario de Lichess" aria-label={`Usuario de Lichess del titular ${i+1}`} onChange={e=>setLichessUsers(v=>({...v,[t.id]:rosterUsers.map((n,j)=>j===i?e.target.value:n)}))}/></div></div>)}
               </div>
               <div className="mt-3 flex justify-end"><button className={buttonClass} disabled={busy!==null} onClick={()=>void onSaveTeam(t)}>{busy==="team-"+t.id?"Guardando…":"Guardar equipo"}</button></div>
             </article>;
