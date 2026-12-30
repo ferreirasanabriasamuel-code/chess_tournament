@@ -35,7 +35,7 @@ export function CategoriasView() {
                 <div key={champion.id} style={{ background: "linear-gradient(270deg, rgba(73,194,231,0.34) 0%, rgba(73,194,231,0.17) 48%, rgba(73,194,231,0.035) 100%)" }} className="flex items-center justify-between gap-3 rounded-xl border border-[#55CBEA]/35 px-4 py-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-tx1">{champion.champion}<ChampionCrown tier="diamond" size={20}/></p>
-                    <p className="mt-0.5 truncate text-[11.5px] text-tx3">{champion.matchup} · Clasificado al Gran Torneo</p>
+                    <p className="mt-0.5 truncate text-[11.5px] text-tx3">{champion.matchup} · Ganador del enfrentamiento entre divisiones</p>
                   </div>
                   <span className="shrink-0 text-[11px] font-semibold text-[#A7EDFF]">Diamante</span>
                 </div>
