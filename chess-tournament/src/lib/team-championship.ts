@@ -55,12 +55,12 @@ export async function saveTeam(teamId: string, name: string) {
   if (error) throw error;
 }
 
-export async function saveTeamPlayers(teamId: string, names: string[], lichessUsernames: string[] = []) {
-  const clean = names.map((name) => name.trim());
-  if (clean.length !== 5 || clean.some((name) => !name)) {
-    throw new Error("Completa los cinco titulares antes de guardar.");
+export async function saveTeamPlayers(teamId: string, lichessUsernames: string[]) {
+  const clean = lichessUsernames.map((username) => username.trim().replace(/^@/, ""));
+  if (clean.length !== 5 || clean.some((username) => !username)) {
+    throw new Error("Completa los cinco usuarios de Lichess antes de guardar.");
   }
-  const rows = clean.map((name, index) => ({ teamId, name, lichessUsername: (lichessUsernames[index] ?? "").trim().replace(/^@/, "") || null, sortOrder: index + 1 }));
+  const rows = clean.map((username, index) => ({ teamId, name: username, lichessUsername: username, sortOrder: index + 1 }));
   const { error } = await getSupabase().from("TeamChampionshipPlayer")
     .upsert(rows, { onConflict: "teamId,sortOrder" });
   if (error) throw error;
@@ -94,9 +94,9 @@ export async function registerTeamChampionshipPgn(input: {
     throw new Error("La partida debe tener resultado final: 1-0, 0-1 o tablas.");
   }
   const actual = [parsed.headers.White, parsed.headers.Black].map((name) => (name ?? "").trim().toLocaleLowerCase());
-  const expected = [input.playerA.name, input.playerB.name].map((name) => name.trim().toLocaleLowerCase());
-  if (actual.length !== 2 || !expected.every((name) => actual.includes(name))) {
-    throw new Error(`Los nombres del PGN deben coincidir con ${input.playerA.name} y ${input.playerB.name}.`);
+  const expected = [input.playerA.lichessUsername, input.playerB.lichessUsername].map((name) => (name ?? "").trim().toLocaleLowerCase());
+  if (actual.length !== 2 || expected.some((name) => !name) || !expected.every((name) => actual.includes(name))) {
+    throw new Error(`Los usuarios de Lichess del PGN deben coincidir con ${input.playerA.lichessUsername} y ${input.playerB.lichessUsername}.`);
   }
 
   const sb = getSupabase();
