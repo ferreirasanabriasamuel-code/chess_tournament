@@ -9,7 +9,7 @@ export type TeamRow = {
   id: string; category: number; side: "A" | "B"; name: string; logoUrl: string | null;
 };
 export type PlayerRow = {
-  id: string; teamId: string; name: string; sortOrder: number;
+  id: string; teamId: string; name: string; lichessUsername: string | null; sortOrder: number;
 };
 export type TeamGameRow = {
   id: string; roundNo: number; category: number; playerAId: string; playerBId: string;
@@ -28,7 +28,7 @@ export async function getTeamChampionshipData(): Promise<ChampionshipData> {
   const sb = getSupabase();
   const [teams, players, games, standings] = await Promise.all([
     sb.from("TeamChampionshipTeam").select("id,category,side,name,logoUrl").order("category").order("side"),
-    sb.from("TeamChampionshipPlayer").select("id,teamId,name,sortOrder").order("sortOrder"),
+    sb.from("TeamChampionshipPlayer").select("id,teamId,name,lichessUsername,sortOrder").order("sortOrder"),
     sb.from("TeamChampionshipGame").select("id,roundNo,category,playerAId,playerBId,gameId,teamAColor,game:Game!TeamChampionshipGame_gameId_fkey(id,white,black,result,date)").order("roundNo").order("category"),
     sb.from("TeamChampionshipStandings").select("*").order("category").order("side"),
   ]);
@@ -55,12 +55,12 @@ export async function saveTeam(teamId: string, name: string) {
   if (error) throw error;
 }
 
-export async function saveTeamPlayers(teamId: string, names: string[]) {
+export async function saveTeamPlayers(teamId: string, names: string[], lichessUsernames: string[] = []) {
   const clean = names.map((name) => name.trim());
   if (clean.length !== 5 || clean.some((name) => !name)) {
     throw new Error("Completa los cinco titulares antes de guardar.");
   }
-  const rows = clean.map((name, index) => ({ teamId, name, sortOrder: index + 1 }));
+  const rows = clean.map((name, index) => ({ teamId, name, lichessUsername: (lichessUsernames[index] ?? "").trim().replace(/^@/, "") || null, sortOrder: index + 1 }));
   const { error } = await getSupabase().from("TeamChampionshipPlayer")
     .upsert(rows, { onConflict: "teamId,sortOrder" });
   if (error) throw error;
