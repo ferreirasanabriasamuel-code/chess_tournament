@@ -20,7 +20,6 @@ export function GranTournamentAdminView() {
   const [notice,setNotice] = useState("");
   const [round,setRound] = useState(1);
   const [category,setCategory] = useState(1);
-  const [names,setNames] = useState<Record<string,string[]>>({});
   const [lichessUsers,setLichessUsers] = useState<Record<string,string[]>>({});
   const [teamNames,setTeamNames] = useState<Record<string,string>>({});
   const [playerAId,setPlayerAId] = useState("");
@@ -33,7 +32,6 @@ export function GranTournamentAdminView() {
       const next = await getTeamChampionshipData();
       setData(next);
       setTeamNames(Object.fromEntries(next.teams.map(t=>[t.id,t.name])));
-      setNames(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.name??"")])));
       setLichessUsers(Object.fromEntries(next.teams.map(t=>[t.id,Array.from({length:5},(_,i)=>next.players.find(p=>p.teamId===t.id&&p.sortOrder===i+1)?.lichessUsername??"")])));
     } catch(e) { setError(e instanceof Error?e.message:"No se pudieron cargar los datos."); }
     finally { setLoading(false); }
@@ -64,11 +62,11 @@ export function GranTournamentAdminView() {
   async function onSaveTeam(t:TeamRow) {
     await run("team-"+t.id,async()=>{
       await saveTeam(t.id,teamNames[t.id]??t.name);
-      await saveTeamPlayers(t.id,names[t.id]??[],lichessUsers[t.id]??[]);
+      await saveTeamPlayers(t.id,lichessUsers[t.id]??[]);
     });
   }
   async function onRegister() {
-    if(!selectedA||!selectedB) {setError("Selecciona el cruce de jugadores en la matriz.");return;}
+    if(!selectedA||!selectedB) {setError("Selecciona el cruce de usuarios de Lichess en la matriz.");return;}
     if(!pgn.trim()) {setError("Selecciona o pega el PGN de esta partida.");return;}
     await run("match",async()=>{
       await registerTeamChampionshipPgn({roundNo:round,category,playerA:selectedA,playerB:selectedB,rawPgn:pgn});
@@ -105,7 +103,6 @@ export function GranTournamentAdminView() {
         <div className="mb-3"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Configuración</p><h2 className="text-xl font-extrabold text-tx1">Equipos y titulares</h2></div>
         <div className="grid gap-3 xl:grid-cols-2">
           {data.teams.map(t=>{
-            const rosterNames=names[t.id]??["","","","",""];
             const rosterUsers=lichessUsers[t.id]??["","","","",""];
             return <article key={t.id} className="rounded-2xl border border-line bg-bg2 p-4">
               <div className="flex items-start gap-3">
@@ -120,7 +117,7 @@ export function GranTournamentAdminView() {
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {rosterNames.map((name,i)=><div key={i} className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2"><span className="pt-3 text-[10px] font-bold text-red-400">{i+1}.</span><div className="grid gap-1.5 sm:grid-cols-2"><input className={inputClass} value={name} placeholder={`Nombre del titular ${i+1}`} aria-label={`Nombre del titular ${i+1}`} onChange={e=>setNames(v=>({...v,[t.id]:rosterNames.map((n,j)=>j===i?e.target.value:n)}))}/><input className={inputClass} value={rosterUsers[i]??""} placeholder="Usuario de Lichess" aria-label={`Usuario de Lichess del titular ${i+1}`} onChange={e=>setLichessUsers(v=>({...v,[t.id]:rosterUsers.map((n,j)=>j===i?e.target.value:n)}))}/></div></div>)}
+                {rosterUsers.map((username,i)=><label key={i} className="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-2"><span className="text-[10px] font-bold text-red-400">{i+1}.</span><input className={inputClass} value={username} placeholder={`Usuario de Lichess del jugador ${i+1}`} aria-label={`Usuario de Lichess del jugador ${i+1}`} onChange={e=>setLichessUsers(v=>({...v,[t.id]:rosterUsers.map((n,j)=>j===i?e.target.value:n)}))}/></label>)}
               </div>
               <div className="mt-3 flex justify-end"><button className={buttonClass} disabled={busy!==null} onClick={()=>void onSaveTeam(t)}>{busy==="team-"+t.id?"Guardando…":"Guardar equipo"}</button></div>
             </article>;
@@ -136,12 +133,12 @@ export function GranTournamentAdminView() {
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1">{[1,2,3,4].map(c=><button key={c} onClick={()=>{setCategory(c);setPlayerAId("");setPlayerBId("");}} className={`shrink-0 rounded-lg border px-4 py-2 text-xs font-bold ${category===c?"border-red-500/60 bg-red-950/30 text-red-200":"border-line bg-bg2 text-tx2"}`}>Categoría {c}</button>)}</div>
         <div className="rounded-2xl border border-line bg-bg2 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-tx1">{category}A vs {category}B</h3><span className="rounded-lg bg-red-950/30 px-3 py-1.5 text-xs font-bold text-red-300">{registered.length}/25 partidas</span></div>
-          {playersA.length!==5||playersB.length!==5?<p className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-3 text-xs text-amber-200">Primero completa y guarda los cinco titulares de ambos equipos.</p>:<>
+          {playersA.length!==5||playersB.length!==5?<p className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-3 text-xs text-amber-200">Primero completa y guarda los cinco usuarios de Lichess de ambos equipos.</p>:<>
             <div className="mb-4 grid grid-cols-[minmax(72px,1fr)_repeat(5,minmax(0,1fr))] gap-1.5">
               <div className="rounded-md bg-bg3 px-1 py-2 text-center text-[8px] font-bold text-tx3">A ↓ / B →</div>
-              {playersB.map(p=><div key={p.id} className="truncate rounded-md bg-red-950/25 px-1 py-2 text-center text-[9px] font-bold text-red-200" title={p.name}>{p.name}</div>)}
+              {playersB.map(p=><div key={p.id} className="truncate rounded-md bg-red-950/25 px-1 py-2 text-center text-[9px] font-bold text-red-200" title={p.lichessUsername??""}>{p.lichessUsername||"Sin usuario"}</div>)}
               {playersA.map(a=><React.Fragment key={a.id}>
-                <div className="flex items-center truncate rounded-md bg-red-950/25 px-2 py-2 text-[9px] font-bold text-red-200" title={a.name}>{a.name}</div>
+                <div className="flex items-center truncate rounded-md bg-red-950/25 px-2 py-2 text-[9px] font-bold text-red-200" title={a.lichessUsername??""}>{a.lichessUsername||"Sin usuario"}</div>
                 {playersB.map(b=>{
                   const match=registered.find(g=>g.playerAId===a.id&&g.playerBId===b.id);
                   const selected=playerAId===a.id&&playerBId===b.id;
@@ -151,7 +148,7 @@ export function GranTournamentAdminView() {
             </div>
             <div className="mb-4 flex flex-wrap gap-3 text-[10px] text-tx3"><span>＋ Pendiente</span><span className="text-emerald-300">✓ Registrada</span><span className="text-red-300">Seleccionada</span></div>
             {selectedA&&selectedB?<div className="rounded-xl border border-red-500/30 bg-red-950/15 p-4">
-              <div className="mb-3"><p className="text-[9px] font-bold uppercase tracking-wider text-red-400">Partida seleccionada</p><p className="text-sm font-bold text-tx1">{selectedA.name} <span className="px-1 text-red-400">vs</span> {selectedB.name}</p></div>
+              <div className="mb-3"><p className="text-[9px] font-bold uppercase tracking-wider text-red-400">Partida seleccionada</p><p className="text-sm font-bold text-tx1">{selectedA.lichessUsername} <span className="px-1 text-red-400">vs</span> {selectedB.lichessUsername}</p></div>
               <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-tx3">Archivo PGN (una partida)</label>
               <input type="file" accept=".pgn,text/plain" className="mb-3 block w-full text-xs text-tx2 file:mr-3 file:rounded-lg file:border-0 file:bg-red-950/50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-red-200" onChange={async e=>{const f=e.target.files?.[0];if(f)setPgn(await f.text());}}/>
               <textarea className="min-h-28 w-full rounded-lg border border-line bg-bg3 p-3 font-mono text-[11px] text-tx1 outline-none focus:border-red-500/60" placeholder="También puedes pegar aquí el contenido PGN…" value={pgn} onChange={e=>setPgn(e.target.value)}/>
