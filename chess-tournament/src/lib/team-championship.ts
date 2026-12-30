@@ -56,14 +56,31 @@ export async function saveTeam(teamId: string, name: string) {
 }
 
 export async function saveTeamPlayers(teamId: string, lichessUsernames: string[]) {
-  const clean = lichessUsernames.map((username) => username.trim().replace(/^@/, ""));
-  if (clean.length !== 5 || clean.some((username) => !username)) {
-    throw new Error("Completa los cinco usuarios de Lichess antes de guardar.");
+  if (lichessUsernames.length !== 5) {
+    throw new Error("El equipo debe tener cinco puestos de jugadores.");
   }
-  const rows = clean.map((username, index) => ({ teamId, name: username, lichessUsername: username, sortOrder: index + 1 }));
-  const { error } = await getSupabase().from("TeamChampionshipPlayer")
-    .upsert(rows, { onConflict: "teamId,sortOrder" });
-  if (error) throw error;
+
+  const clean = lichessUsernames.map((username) => username.trim().replace(/^@/, ""));
+  const sb = getSupabase();
+
+  // Los puestos vacíos se permiten: así se puede guardar el equipo por partes.
+  // Primero se eliminan únicamente los puestos que el administrador dejó vacíos.
+  for (const [index, username] of clean.entries()) {
+    if (!username) {
+      const { error } = await sb.from("TeamChampionshipPlayer")
+        .delete().eq("teamId", teamId).eq("sortOrder", index + 1);
+      if (error) throw error;
+    }
+  }
+
+  const rows = clean.flatMap((username, index) =>
+    username ? [{ teamId, name: username, lichessUsername: username, sortOrder: index + 1 }] : []
+  );
+  if (rows.length) {
+    const { error } = await sb.from("TeamChampionshipPlayer")
+      .upsert(rows, { onConflict: "teamId,sortOrder" });
+    if (error) throw error;
+  }
 }
 
 export async function uploadTeamLogo(teamId: string, file: File): Promise<string> {
