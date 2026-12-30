@@ -14,7 +14,7 @@ export function ChampionCrown({ tier, size = 19 }: { tier: CrownTier; size?: num
   const colors = finish[tier];
   const reactId = useId();
   const gradientId = `champion-crown-${tier}-${reactId.replace(/:/g, "")}`;
-  const label = tier === "gold" ? "Corona dorada · Campeón de categoría" : tier === "diamond" ? "Corona diamante · Campeón entre divisiones" : tier === "silver" ? "Corona plateada" : tier === "ruby" ? "Corona Rubí Premium · Campeón absoluto por equipos" : "Corona de bronce";
+  const label = tier === "gold" ? "Corona dorada · Campeón de categoría" : tier === "diamond" ? "Corona diamante · Campeón entre divisiones" : tier === "silver" ? "Corona plateada" : tier === "ruby" ? "Corona Rubí · Ganador de la modalidad especial" : "Corona de bronce";
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-label={label} role="img" className="inline-block shrink-0 align-[-2px]">
       <defs>
