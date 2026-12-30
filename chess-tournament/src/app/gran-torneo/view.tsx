@@ -26,7 +26,7 @@ export function GranTournamentView() {
   if (state.phase === "no-config") return <PageContainer><p className="rounded-xl border border-line bg-bg2 p-4 text-sm text-tx2">El campeonato estará disponible cuando se configure la base de datos.</p></PageContainer>;
 
   const { teams, players, standings } = state.data;
-  const player = (id: string) => players.find((item) => item.id === id)?.name ?? "Jugador";
+  const player = (id: string) => players.find((item) => item.id === id)?.lichessUsername ?? "Jugador";
   const roundCount = state.data.games.filter((item) => item.roundNo === round).length;
   const totalCount = state.data.games.length;
 
