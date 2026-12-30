@@ -63,7 +63,7 @@ export function EnfrentamientoVerView() {
         {matchupChampion ? (
           <div className="flex items-center justify-center gap-2 text-center">
             <ChampionCrown tier="diamond" size={20} />
-            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Clasificado al Gran Torneo</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
+            <div><p className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Ganador del enfrentamiento entre divisiones</p><p className="text-[14px] font-bold text-tx1">{matchupChampion.name} ({matchupChampion.short})</p></div>
           </div>
         ) : (
           <p className="text-center text-[12.5px] text-tx3">La partida decisiva de clasificación todavía no se ha registrado.</p>
