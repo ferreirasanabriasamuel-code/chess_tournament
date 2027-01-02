@@ -236,7 +236,7 @@ export function ContraIaView() {
                   {COLORS.map((item) => {
                     const chosen = color === item.id;
                     return <button key={item.id} type="button" onClick={() => setColor(item.id)} aria-label={item.label} aria-pressed={chosen} title={item.label} className={`flex h-10 w-10 items-center justify-center rounded-lg border-2 p-1 transition ${chosen ? "border-accent bg-accentdim shadow-[0_0_0_2px_rgba(134,182,86,.2)]" : "border-line bg-bg3 hover:border-white/35"}`}>
-                      <span aria-hidden="true" className="block h-6 w-6 rounded-sm border border-black/25 ${item.id === "white" ? "bg-white" : item.id === "black" ? "bg-black" : "bg-gradient-to-r from-white from-50% to-black to-50%"}" />
+                      <span aria-hidden="true" className={`block h-6 w-6 rounded-sm border border-black/25 ${item.id === "white" ? "bg-white" : item.id === "black" ? "bg-black" : "bg-gradient-to-r from-white from-50% to-black to-50%"}` } />
                     </button>;
                   })}
                 </div>
