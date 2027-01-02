@@ -41,6 +41,8 @@ export function ContraIaView() {
   const [active, setActive] = useState(false);
   const [fen, setFen] = useState(() => new Chess().fen());
   const [history, setHistory] = useState<string[]>([]);
+  const [positionHistory, setPositionHistory] = useState<string[]>([new Chess().fen()]);
+  const [viewPly, setViewPly] = useState(0);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [playerColor, setPlayerColor] = useState<PlayerColor>("w");
@@ -58,9 +60,9 @@ export function ContraIaView() {
   const selectedColor = COLORS.find((item) => item.id === color) ?? COLORS[0];
 
   const legalTargets = useMemo(() => {
-    if (!selectedSquare || !active || gameRef.current.turn() !== playerColor || thinking) return [];
+    if (!selectedSquare || !active || viewPly !== history.length || gameRef.current.turn() !== playerColor || thinking) return [];
     return gameRef.current.moves({ square: selectedSquare, verbose: true }).map((move) => move.to);
-  }, [fen, selectedSquare, active, playerColor, thinking]);
+  }, [fen, selectedSquare, active, playerColor, thinking, viewPly, history.length]);
 
   const currentStatus = useMemo(() => {
     const game = gameRef.current;
@@ -82,8 +84,8 @@ export function ContraIaView() {
     } catch { /* El sonido nunca debe interrumpir la partida. */ }
   }, [soundEnabled]);
 
-  const getCheckSquare = useCallback((): Square | null => {
-    const game = gameRef.current;
+  const getCheckSquare = useCallback((position: string): Square | null => {
+    const game = new Chess(position);
     if (!game.isCheck()) return null;
     const board = game.board();
     for (let row = 0; row < 8; row++) {
@@ -101,8 +103,11 @@ export function ContraIaView() {
       const move = gameRef.current.move({ from, to, promotion: promote });
       if (!move) return;
       playMoveSound(move.san, gameRef.current.isCheck(), gameRef.current.isCheckmate());
-      setFen(gameRef.current.fen());
+      const nextFen = gameRef.current.fen();
+      setFen(nextFen);
       setHistory(gameRef.current.history());
+      setPositionHistory((items) => [...items, nextFen]);
+      setViewPly(gameRef.current.history().length);
       setSelectedSquare(null);
       setPromotion(null);
       setError("");
@@ -117,6 +122,8 @@ export function ContraIaView() {
     gameRef.current = new Chess();
     setFen(gameRef.current.fen());
     setHistory([]);
+    setPositionHistory([gameRef.current.fen()]);
+    setViewPly(0);
     setPlayerColor(actualColor);
     setSelectedSquare(null);
     setPromotion(null);
@@ -149,8 +156,11 @@ export function ContraIaView() {
                 });
                 if (move) {
                   playMoveSound(move.san, gameRef.current.isCheck(), gameRef.current.isCheckmate());
-                  setFen(gameRef.current.fen());
+                  const nextFen = gameRef.current.fen();
+                  setFen(nextFen);
                   setHistory(gameRef.current.history());
+                  setPositionHistory((items) => [...items, nextFen]);
+                  setViewPly(gameRef.current.history().length);
                 }
               } catch {
                 setError("Stockfish devolvió un movimiento que no se pudo aplicar.");
@@ -197,7 +207,7 @@ export function ContraIaView() {
   }, []);
 
   const onSquareClick = (squareName: string) => {
-    if (!active || thinking || gameRef.current.isGameOver() || gameRef.current.turn() !== playerColor || promotion) return;
+    if (!active || viewPly !== history.length || thinking || gameRef.current.isGameOver() || gameRef.current.turn() !== playerColor || promotion) return;
     const square = squareName as Square;
     if (selectedSquare) {
       const candidate = gameRef.current.moves({ square: selectedSquare, verbose: true }).filter((move) => move.to === square);
@@ -225,7 +235,8 @@ export function ContraIaView() {
   };
 
   const gameOver = active && gameRef.current.isGameOver();
-  const checkSquare = getCheckSquare();
+  const displayedFen = positionHistory[Math.min(viewPly, positionHistory.length - 1)] ?? fen;
+  const checkSquare = getCheckSquare(displayedFen);
   const playerName = playerColor === "w" ? "Blancas" : "Negras";
 
   return (
@@ -294,13 +305,16 @@ export function ContraIaView() {
               
             </div>
             <div className="overflow-hidden rounded-xl border border-line bg-bg2">
-              <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} checkSquare={checkSquare} initialSpawn />
+              <Board fen={displayedFen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={viewPly === history.length ? onSquareClick : undefined} selectedSquare={selectedSquare} legalTargets={legalTargets} checkSquare={checkSquare} initialSpawn />
             </div>
             {promotion ? <div className="mt-3 rounded-xl border border-line bg-bg2 p-3"><p className="mb-2 text-xs font-semibold text-tx1">Elige la pieza de promoción</p><div className="flex gap-2">{(["q","r","b","n"] as const).map((piece) => <button key={piece} type="button" onClick={() => sendPlayerMove(promotion.from,promotion.to,piece)} className="rounded-lg border border-line bg-bg3 px-4 py-2 text-sm font-bold text-tx1 hover:border-accent">{({q:"Dama",r:"Torre",b:"Alfil",n:"Caballo"})[piece]}</button>)}</div></div> : null}
             {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg2 px-3 py-2.5">
               <div className="min-w-0"><p className="text-xs font-semibold text-tx1">Stockfish 19 Lite</p><p className="text-[10px] text-tx3">{engineStatus} / {history.length} movimientos</p></div>
               <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setViewPly((ply) => Math.max(0, ply - 1))} disabled={viewPly === 0} aria-label="Jugada anterior" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 disabled:opacity-35">‹</button>
+                <span className="min-w-[54px] text-center text-[10px] tabular-nums text-tx3">{viewPly} / {history.length}</span>
+                <button type="button" onClick={() => setViewPly((ply) => Math.min(history.length, ply + 1))} disabled={viewPly >= history.length} aria-label="Jugada siguiente" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 disabled:opacity-35">›</button>
                 <button type="button" onClick={() => setSoundEnabled((value) => !value)} aria-pressed={soundEnabled} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2">{soundEnabled ? "Sonido activado" : "Sonido desactivado"}</button>
                 {!gameOver ? <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar</button> : null}
               </div>
