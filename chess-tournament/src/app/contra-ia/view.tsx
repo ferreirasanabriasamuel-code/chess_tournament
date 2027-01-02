@@ -100,7 +100,7 @@ export function ContraIaView() {
     setEngineStatus("Cargando Stockfish…");
     if (!workerRef.current) {
       try {
-        const worker = new Worker(`${BASE_PATH}/stockfish-worker.js`) as UciWorker;
+        const worker = new Worker(`${BASE_PATH}/stockfish-19-lite-single.js`) as UciWorker;
         workerRef.current = worker;
         worker.onmessage = (event) => {
           const line = String(event.data ?? "").trim();
