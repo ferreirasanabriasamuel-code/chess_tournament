@@ -246,7 +246,7 @@ export function ContraIaView() {
                         className={`grid h-11 w-11 place-items-center rounded-xl border-2 transition-colors ${chosen ? "border-accent bg-accentdim shadow-[0_0_0_2px_rgba(134,182,86,.2)]" : "border-line bg-bg3 hover:border-white/35"}`}
                       >
                         <span aria-hidden="true" className="grid h-7 w-7 grid-cols-2 overflow-hidden rounded-[5px] border border-white/15">
-                          <span className={item.id === "black" ? "col-span-2 bg-black" : "bg-white"} />
+                          <span className={item.id === "black" ? "col-span-2 bg-black" : item.id === "white" ? "col-span-2 bg-white" : "bg-white"} />
                           {item.id !== "white" ? <span className={item.id === "random" ? "bg-black" : "hidden"} /> : null}
                         </span>
                       </button>
