@@ -188,7 +188,7 @@ export function ContraIaView() {
   };
 
   const exportPgn = () => {
-    const blob = new Blob([gameRef.current.pgn({ max width: 80 })], { type: "application/x-chess-pgn;charset=utf-8" });
+    const blob = new Blob([gameRef.current.pgn({ maxWidth: 80 })], { type: "application/x-chess-pgn;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
