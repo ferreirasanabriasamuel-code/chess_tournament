@@ -33,22 +33,28 @@ export function GranTournamentView() {
   return (
     <PageContainer>
       <Breadcrumbs items={[{ label: "Inicio", href: "/" }, { label: "Campeonato por Equipos" }]} />
-      <div className="team-championship-hero relative mb-6 overflow-hidden rounded-[28px] border border-red-500/25 p-5 sm:p-8">
+      <div className="team-championship-hero team-championship-hero-v2 relative mb-8 overflow-hidden rounded-[30px] border border-red-500/25 p-6 sm:p-9 lg:p-11">
         <div className="team-championship-glint pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border border-red-300/20" />
         <div className="team-championship-glint pointer-events-none absolute right-16 top-8 h-28 w-28 rounded-full border border-red-200/10" />
-        <div className="relative">
-          <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-red-300">Sol de Dama · Edición especial</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">Campeonato <span className="text-red-400">por Equipos</span></h1>
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-[520px]">
-            <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3"><b className="block text-xl text-white">8</b><span className="text-[10px] text-red-100/70">Equipos</span></div>
-            <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3"><b className="block text-xl text-white">300</b><span className="text-[10px] text-red-100/70">Partidas previstas</span></div>
-            <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3"><b className="block text-xl text-white">{totalCount}</b><span className="text-[10px] text-red-100/70">Registradas</span></div>
+        <div className="team-hero-content relative z-10">
+          <p className="text-[10px] font-extrabold uppercase tracking-[.28em] text-red-300 sm:text-xs">Sol de Dama <span className="mx-1 text-red-500/60">/</span> Competencia por equipos</p>
+          <h1 className="mt-4 max-w-3xl text-[clamp(2.6rem,7vw,5.4rem)] font-black leading-[.91] tracking-[-.065em] text-white">CAMPEONATO<br/><span className="text-red-400">POR EQUIPOS</span></h1>
+          <p className="mt-5 max-w-xl text-sm leading-6 text-red-50/65 sm:text-base">Ocho equipos. Cuatro categorías. Tres jornadas para definir quién domina el tablero.</p>
+          <div className="team-hero-stats mt-8 grid max-w-[620px] grid-cols-3 gap-2 sm:gap-3">
+            <div className="team-hero-stat"><b>08</b><span>Equipos</span></div>
+            <div className="team-hero-stat"><b>300</b><span>Partidas previstas</span></div>
+            <div className="team-hero-stat"><b>{totalCount}</b><span>Partidas registradas</span></div>
           </div>
+        </div>
+        <div className="team-hero-emblem pointer-events-none absolute right-[-2rem] top-1/2 hidden -translate-y-1/2 lg:block" aria-hidden="true">
+          <div className="team-hero-emblem-ring"><span>♜</span></div>
+          <p className="mt-3 text-center text-[9px] font-bold uppercase tracking-[.35em] text-red-200/35">Team arena</p>
         </div>
       </div>
 
-      <section className="mb-7">
-        <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="team-championship-content-grid mb-8">
+      <section className="team-standings-panel mb-7 lg:mb-0">
+        <div className="mb-4 flex items-end justify-between gap-3">
           <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Clasificación general</p><h2 className="text-xl font-extrabold text-tx1">Tabla de puntos</h2></div>
           <span className="text-[10px] text-tx3">½ punto · empate</span>
         </div>
@@ -73,8 +79,8 @@ export function GranTournamentView() {
         </div>
       </section>
 
-      <section className="mb-7">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <section className="team-calendar-panel mb-7 lg:mb-0">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-red-400">Calendario</p><h2 className="text-xl font-extrabold text-tx1">Jornadas</h2></div>
           <span className="text-[11px] text-tx3">{roundCount} / 100 partidas de esta jornada</span>
         </div>
@@ -102,16 +108,25 @@ export function GranTournamentView() {
           </div>
         </article>
       </section>
+      </div>
 
-      <section>
-        <div className="mb-3"><h2 className="text-xl font-extrabold text-tx1">Equipos</h2><p className="text-[11px] text-tx3">Cinco titulares por equipo · escudo cuadrado</p></div>
+      <section className="team-rosters-section">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-red-400">Las escuadras</p><h2 className="mt-1 text-2xl font-black tracking-tight text-tx1 sm:text-3xl">Ocho equipos. Un objetivo.</h2></div><p className="text-xs text-tx3">Cinco jugadores por equipo</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
           {teams.map((item) => {
             const roster = players.filter((p) => p.teamId === item.id).sort((a,b) => a.sortOrder-b.sortOrder);
-            return <article key={item.id} className="flex gap-3 rounded-2xl border border-line bg-bg2 p-3">
-              {item.logoUrl ? <img src={item.logoUrl} alt={`Escudo ${item.name}`} className="h-14 w-14 rounded-xl border border-line object-cover" /> : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-red-500/35 bg-red-950/20 text-sm font-black text-red-300">{item.category}{item.side}</div>}
-              <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-wider text-red-400">Categoría {item.category} · Equipo {item.side}</p><h3 className="truncate text-sm font-bold text-tx1">{item.name}</h3>
-                <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] text-tx3">{roster.length ? roster.map((p) => <span key={p.id}>{p.sortOrder}. {p.lichessUsername || "Usuario pendiente"}</span>) : <span>Plantilla pendiente</span>}</div>
+            return <article key={item.id} className="team-roster-card group relative overflow-hidden rounded-2xl border border-line bg-bg2 p-4 sm:p-5">
+              <div className="team-roster-card-shine pointer-events-none absolute inset-0" />
+              <div className="relative z-10 flex items-center gap-4">
+                {item.logoUrl ? <img src={item.logoUrl} alt={`Escudo ${item.name}`} className="h-[68px] w-[68px] shrink-0 rounded-2xl border border-white/10 object-cover shadow-lg" /> : <div className="team-roster-crest flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-2xl border border-red-400/25 text-xl font-black text-red-200">{item.category}<span className="text-sm">{item.side}</span></div>}
+                <div className="min-w-0 flex-1"><p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-red-400">Categoría {item.category} <span className="mx-1 text-red-500/50">/</span> Equipo {item.side}</p><h3 className="mt-1 truncate text-lg font-extrabold leading-tight text-tx1 sm:text-xl">{item.name}</h3><p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-tx3">{roster.length}/5 jugadores registrados</p></div>
+                <span className="hidden text-3xl font-black tracking-tighter text-white/[.07] sm:block">0{item.category}{item.side}</span>
+              </div>
+              <div className="team-roster-players relative z-10 mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {Array.from({length:5},(_,index)=> {
+                  const p = roster.find((entry)=>entry.sortOrder===index+1);
+                  return <div key={index} className="team-roster-player flex min-w-0 items-center gap-2 rounded-lg px-2.5 py-2"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-[10px] font-black text-red-300">{String(index+1).padStart(2,"0")}</span><span className="truncate text-[11px] font-medium text-tx2">{p?.lichessUsername || "Plaza disponible"}</span></div>;
+                })}
               </div>
             </article>;
           })}
