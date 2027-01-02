@@ -1,6 +1,7 @@
-/* Same-origin worker wrapper for Stockfish.js. The WASM binary is fetched from jsDelivr. */
-const ENGINE_BASE = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
+/* Stockfish 19 Lite single-threaded, served from this GitHub Pages site. */
+const BASE_PATH = self.location.pathname.startsWith("/soldedama_community/") ? "/soldedama_community/" : "/";
+const ENGINE_FILE = "stockfish-19-lite-single.js";
 self.Module = {
-  locateFile: (path) => ENGINE_BASE + path,
+  locateFile: (path) => BASE_PATH + path,
 };
-importScripts(ENGINE_BASE + "stockfish-19-lite-single.js");
+importScripts(BASE_PATH + ENGINE_FILE);
