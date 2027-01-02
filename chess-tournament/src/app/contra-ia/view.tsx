@@ -211,72 +211,56 @@ export function ContraIaView() {
         </header>
 
         {!active ? (
-          <>
-            <section className="mb-6">
-              <h2 className="text-base font-bold text-tx1">Elige tu color</h2>
-              <p className="mt-1 text-xs text-tx3">Puedes jugar con blancas, negras o dejar que el sistema sortee los colores.</p>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {COLORS.map((item) => {
-                  const chosen = color === item.id;
-                  return (
-                    <button key={item.id} type="button" onClick={() => setColor(item.id)} aria-pressed={chosen} className={`flex min-h-[88px] items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all ${chosen ? "border-accent/65 bg-accentdim" : "border-line bg-bg2 hover:border-white/20 hover:bg-bg3"}`}>
-                      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-3xl ${chosen ? "bg-accent text-[#10130b]" : "bg-bg3 text-tx2"}`} aria-hidden="true">{item.symbol}</span>
-                      <span><span className={`block text-sm font-bold ${chosen ? "text-tx1" : "text-tx2"}`}>{item.label}</span><span className="mt-1 block text-[10.5px] text-tx3">{item.description}</span></span>
-                      {chosen ? <span className="ml-auto text-accenthi">✓</span> : null}
-                    </button>
-                  );
-                })}
+          <div className="mx-auto max-w-[680px]">
+            <div className="mb-2 flex items-center justify-between gap-3 px-1">
+              <div>
+                <p className="text-xs font-semibold text-tx1">Partida de práctica</p>
+                <p className="text-[11px] text-tx3">Contra Stockfish · Sin reloj</p>
               </div>
-            </section>
-
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div><h2 className="text-base font-bold text-tx1">Selecciona la dificultad</h2><p className="mt-1 text-xs text-tx3">Cada nivel ajusta la habilidad y profundidad de búsqueda del motor.</p></div>
-              <span className="text-xs font-semibold text-tx3">13 niveles</span>
+              <span className="rounded-full border border-line px-2.5 py-1 text-[10px] text-tx3">13 niveles</span>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {LEVELS.map((item, index) => {
-                const chosen = selected === item.name;
-                return <button key={item.name} type="button" onClick={() => setSelected(item.name)} aria-pressed={chosen} className={`flex min-h-[70px] items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${chosen ? "border-accent/65 bg-accentdim" : "border-line bg-bg2 hover:border-white/20 hover:bg-bg3"}`}>
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold ${chosen ? "bg-accent text-[#10130b]" : "bg-bg3 text-tx3"}`}>{String(index + 1).padStart(2, "0")}</span>
-                  <span className="min-w-0 flex-1"><span className={`block text-[13px] font-bold ${chosen ? "text-tx1" : "text-tx2"}`}>{item.name}</span><span className="mt-0.5 block text-[10.5px] text-tx3">{item.group}</span></span>
-                  {chosen ? <span className="text-accenthi">✓</span> : null}
-                </button>;
-              })}
+            <div className="overflow-hidden rounded-xl border border-line bg-bg2">
+              <Board fen={fen} orientation={color === "black" ? "black" : "white"} />
             </div>
-            <section className="ct-ai-entry mt-5 rounded-2xl border p-4 sm:p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#aeb5ba]">Rival seleccionado</p>
-              <h2 className="mt-1 text-lg font-bold text-[#f0f1f2]">{level.name}</h2>
-              <p className="mt-1 text-xs leading-5 text-[#c0c5c9]">{level.note}</p>
-              <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-[#b9bdc1]"><span className="rounded-full border border-white/10 px-2.5 py-1">Sin reloj</span><span className="rounded-full border border-white/10 px-2.5 py-1">PGN exportable</span><span className="rounded-full border border-white/10 px-2.5 py-1">Motor en tu navegador</span></div>
-            </section>
-            <button type="button" onClick={startGame} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-extrabold text-[#10130b] transition hover:brightness-110 sm:w-auto">Comenzar partida</button>
-            <p className="mt-3 text-xs text-tx3">El motor ligero se descarga al iniciar por primera vez (aprox. 1,8 MB).</p>
-          </>
-        ) : (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <section className="min-w-0">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div><p className="text-xs text-tx3">Tu color: {playerName} · Rival: {level.name}</p><h2 className="text-lg font-bold text-tx1">{currentStatus}</h2></div>
-                <span className="rounded-full border border-line px-3 py-1 text-[10px] text-tx3">SIN RELOJ</span>
+            <section className="mt-3 rounded-xl border border-line bg-bg2 p-3 sm:p-4">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="ai-level" className="text-xs font-bold text-tx2">Nivel de dificultad</label>
+                <span className="text-[10px] text-tx3">Sin reloj</span>
               </div>
-              <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} />
-              {promotion ? <div className="mt-3 rounded-xl border border-line bg-bg2 p-3"><p className="mb-2 text-xs font-semibold text-tx1">Elige la pieza de promoción</p><div className="flex gap-2">{(["q","r","b","n"] as const).map((piece) => <button key={piece} type="button" onClick={() => sendPlayerMove(promotion.from,promotion.to,piece)} className="rounded-lg border border-line bg-bg3 px-4 py-2 text-sm font-bold text-tx1 hover:border-accent">{({q:"Dama",r:"Torre",b:"Alfil",n:"Caballo"})[piece]}</button>)}</div></div> : null}
-              {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
-            </section>
-            <aside className="space-y-3">
-              <div className="rounded-xl border border-line bg-bg2 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-tx3">Motor</p>
-                <p className="mt-1 text-sm font-semibold text-tx1">{engineStatus}</p>
-                <p className="mt-2 text-xs leading-5 text-tx3">{engineReady ? "Stockfish 19 Lite · WebAssembly · 1 hilo" : "Preparando el motor de ajedrez…"}</p>
-              </div>
-              <div className="rounded-xl border border-line bg-bg2 p-4">
-                <div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-wider text-tx3">Movimientos</p><span className="text-xs text-tx3">{history.length}</span></div>
-                <div className="mt-3 max-h-64 space-y-1 overflow-y-auto text-xs">
-                  {history.length ? Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <div key={i} className="grid grid-cols-[28px_1fr_1fr] gap-2 rounded-md px-2 py-1 even:bg-bg3"><span className="text-tx3">{i + 1}.</span><span className="font-mono text-tx1">{history[i * 2]}</span><span className="font-mono text-tx2">{history[i * 2 + 1] ?? ""}</span></div>) : <p className="text-tx3">Aún no hay movimientos.</p>}
+              <select id="ai-level" value={selected} onChange={(event) => setSelected(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-line bg-bg3 px-3 text-sm font-semibold text-tx1 outline-none focus:border-accent">
+                {LEVELS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+              </select>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-xs font-bold text-tx2">Jugar con</span>
+                <div className="flex items-center gap-1.5" role="group" aria-label="Elegir color">
+                  {COLORS.map((item) => {
+                    const chosen = color === item.id;
+                    return <button key={item.id} type="button" onClick={() => setColor(item.id)} aria-label={item.label} aria-pressed={chosen} title={item.label} className={`flex h-10 min-w-10 items-center justify-center rounded-lg border px-2 text-xl transition ${chosen ? "border-accent bg-accentdim text-accenthi" : "border-line bg-bg3 text-tx3 hover:border-white/25"}`}>
+                      {item.symbol}
+                    </button>;
+                  })}
                 </div>
               </div>
-              {gameOver ? <div className="rounded-xl border border-accent/30 bg-accentdim p-4"><p className="text-sm font-bold text-tx1">Partida finalizada</p><p className="mt-1 text-xs text-tx2">{currentStatus}</p><button type="button" onClick={exportPgn} className="mt-3 w-full rounded-lg bg-accent px-3 py-2 text-xs font-bold text-[#10130b]">Exportar PGN</button><a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="mt-2 block rounded-lg border border-line px-3 py-2 text-center text-xs font-semibold text-tx1 hover:border-accent">Analiza tu partida en Chesserly ↗</a><button type="button" onClick={() => { setActive(false); setEngineStatus("Stockfish listo"); }} className="mt-2 w-full rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2">Nueva partida</button></div> : <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="w-full rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar partida</button>}
-            </aside>
+              <p className="mt-2 text-[11px] text-tx3">{level.note} · {selectedColor.description}</p>
+              <button type="button" onClick={startGame} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-5 py-3 text-sm font-extrabold text-[#10130b] transition hover:brightness-110">Jugar</button>
+              {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
+            </section>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-[760px]">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+              <div><p className="text-xs text-tx3">Tú: {playerName} · IA: {level.name}</p><h2 className="text-base font-bold text-tx1">{currentStatus}</h2></div>
+              <span className="rounded-full border border-line px-3 py-1 text-[10px] text-tx3">SIN RELOJ</span>
+            </div>
+            <div className="overflow-hidden rounded-xl border border-line bg-bg2">
+              <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} />
+            </div>
+            {promotion ? <div className="mt-3 rounded-xl border border-line bg-bg2 p-3"><p className="mb-2 text-xs font-semibold text-tx1">Elige la pieza de promoción</p><div className="flex gap-2">{(["q","r","b","n"] as const).map((piece) => <button key={piece} type="button" onClick={() => sendPlayerMove(promotion.from,promotion.to,piece)} className="rounded-lg border border-line bg-bg3 px-4 py-2 text-sm font-bold text-tx1 hover:border-accent">{({q:"Dama",r:"Torre",b:"Alfil",n:"Caballo"})[piece]}</button>)}</div></div> : null}
+            {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg2 px-3 py-2.5">
+              <div className="min-w-0"><p className="text-xs font-semibold text-tx1">Stockfish 19 Lite</p><p className="text-[10px] text-tx3">{engineStatus} · {history.length} movimientos</p></div>
+              {gameOver ? <div className="flex flex-wrap gap-2"><button type="button" onClick={exportPgn} className="rounded-lg bg-accent px-3 py-2 text-xs font-bold text-[#10130b]">Exportar PGN</button><a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx1 hover:border-accent">Chesserly ↗</a><button type="button" onClick={() => { setActive(false); setEngineStatus("Stockfish listo"); }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2">Nueva</button></div> : <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar</button>}
+            </div>
           </div>
         )}
         <Link href="/" className="mt-6 inline-flex text-[12px] font-semibold text-tx3 transition-colors hover:text-accenthi">← Volver al inicio</Link>
