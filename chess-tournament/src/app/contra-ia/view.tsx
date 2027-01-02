@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Breadcrumbs, PageContainer } from "@/components/ui";
 import { Board } from "@/components/chess/Board";
+import { ChessSoundEngine } from "@/lib/chess-sounds";
 
 const LEVELS = [
   { name: "Debutante", group: "Inicial", note: "Para descubrir el juego y aprender las reglas.", skill: 0, depth: 1 },
@@ -47,6 +48,8 @@ export function ContraIaView() {
   const [engineStatus, setEngineStatus] = useState("Motor sin iniciar");
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundRef = useRef<ChessSoundEngine | null>(null);
   const gameRef = useRef(new Chess());
   const workerRef = useRef<UciWorker | null>(null);
   const readyRef = useRef(false);
@@ -71,10 +74,33 @@ export function ContraIaView() {
     return game.turn() === playerColor ? "Tu turno" : "Turno de la IA";
   }, [fen, active, thinking, playerColor]);
 
+  const playMoveSound = useCallback((san: string, isCheck: boolean, isMate: boolean) => {
+    if (!soundEnabled) return;
+    try {
+      soundRef.current ??= new ChessSoundEngine();
+      soundRef.current.playForMove({ san, isCheck, isMate });
+    } catch { /* El sonido nunca debe interrumpir la partida. */ }
+  }, [soundEnabled]);
+
+  const getCheckSquare = useCallback((): Square | null => {
+    const game = gameRef.current;
+    if (!game.isCheck()) return null;
+    const board = game.board();
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const piece = board[row][col];
+        if (piece?.type === "k" && piece.color === game.turn()) {
+          return ("abcdefgh"[col] + String(8 - row)) as Square;
+        }
+      }
+    }
+    return null;
+  }, []);
   const sendPlayerMove = useCallback((from: Square, to: Square, promote = "q") => {
     try {
       const move = gameRef.current.move({ from, to, promotion: promote });
       if (!move) return;
+      playMoveSound(move.san, gameRef.current.isCheck(), gameRef.current.isCheckmate());
       setFen(gameRef.current.fen());
       setHistory(gameRef.current.history());
       setSelectedSquare(null);
@@ -83,7 +109,7 @@ export function ContraIaView() {
     } catch {
       setError("Ese movimiento no es válido.");
     }
-  }, []);
+  }, [playMoveSound]);
 
   const startGame = useCallback(() => {
     const actualColor: PlayerColor = color === "random" ? (Math.random() < 0.5 ? "w" : "b") : color === "white" ? "w" : "b";
@@ -121,6 +147,7 @@ export function ContraIaView() {
                   promotion: uci[4] ?? "q",
                 });
                 if (move) {
+                  playMoveSound(move.san, gameRef.current.isCheck(), gameRef.current.isCheckmate());
                   setFen(gameRef.current.fen());
                   setHistory(gameRef.current.history());
                 }
@@ -148,7 +175,7 @@ export function ContraIaView() {
       setEngineReady(true);
       setEngineStatus("Stockfish listo");
     }
-  }, [color]);
+  }, [color, playMoveSound]);
 
   useEffect(() => {
     if (!active || !engineReady || gameRef.current.isGameOver() || gameRef.current.turn() === playerColor || thinkingRef.current) return;
@@ -197,7 +224,17 @@ export function ContraIaView() {
     URL.revokeObjectURL(url);
   };
 
+  const copyPgn = async () => {
+    try {
+      await navigator.clipboard.writeText(gameRef.current.pgn({ maxWidth: 80 }));
+      setEngineStatus("PGN copiado al portapapeles");
+    } catch {
+      setError("No se pudo copiar automáticamente. Prueba exportar el PGN.");
+    }
+  };
+
   const gameOver = active && gameRef.current.isGameOver();
+  const checkSquare = getCheckSquare();
   const playerName = playerColor === "w" ? "Blancas" : "Negras";
 
   return (
@@ -266,7 +303,7 @@ export function ContraIaView() {
               
             </div>
             <div className="overflow-hidden rounded-xl border border-line bg-bg2">
-              <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} />
+              <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} checkSquare={checkSquare} initialSpawn />
             </div>
             {promotion ? <div className="mt-3 rounded-xl border border-line bg-bg2 p-3"><p className="mb-2 text-xs font-semibold text-tx1">Elige la pieza de promoción</p><div className="flex gap-2">{(["q","r","b","n"] as const).map((piece) => <button key={piece} type="button" onClick={() => sendPlayerMove(promotion.from,promotion.to,piece)} className="rounded-lg border border-line bg-bg3 px-4 py-2 text-sm font-bold text-tx1 hover:border-accent">{({q:"Dama",r:"Torre",b:"Alfil",n:"Caballo"})[piece]}</button>)}</div></div> : null}
             {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
