@@ -35,6 +35,14 @@ jobs:
         working-directory: chess-tournament
         run: npm ci
 
+      - name: Preparar Stockfish para el navegador
+        working-directory: chess-tournament
+        run: |
+          npm install --no-save --package-lock=false stockfish@19.0.2
+          mkdir -p public
+          cp node_modules/stockfish/bin/stockfish-19-lite-single.js public/
+          cp node_modules/stockfish/bin/stockfish-19-lite-single.wasm public/
+
       - name: Generar cliente Prisma
         working-directory: chess-tournament
         run: npx prisma generate
