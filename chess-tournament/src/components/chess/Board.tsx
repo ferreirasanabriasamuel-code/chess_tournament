@@ -468,6 +468,7 @@ export function Board({
 
   const lastFrom = lastMove?.from;
   const lastTo = lastMove?.to;
+  const selectedPieceColor = selectedSquare ? pieces.find((piece) => piece.square === selectedSquare && !piece.captured)?.color : null;
   const badgeGradientId = `ct-badge-grad-${moveClassification ?? "none"}`;
 
   return (
@@ -498,7 +499,7 @@ export function Board({
               data-square={square}
             >
               {selectedSquare === square ? <div aria-hidden="true" className="absolute inset-0 z-[1]" style={{ backgroundColor: "rgba(250,204,21,0.42)" }} /> : null}
-              {legalTargets.includes(square) ? <div aria-hidden="true" className="absolute inset-0 z-[2] flex items-center justify-center"><span className="h-[24%] w-[24%] rounded-full bg-[#166534]/65" /></div> : null}
+              {legalTargets.includes(square) && !pieces.some((piece) => piece.square === square && !piece.captured) ? <div aria-hidden="true" className="absolute inset-0 z-[2] flex items-center justify-center"><span className="h-[24%] w-[24%] rounded-full bg-[#166534]/65" /></div> : null}
               {isLast ? (
                 <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: "rgba(134,182,86,0.40)" }} />
               ) : null}
@@ -556,6 +557,9 @@ export function Board({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`${BASE_PATH}/pieces/staunty/${p.color}${p.type}.svg?v=20261228-staunty1`} alt="" draggable={false} />
               </div>
+              {legalTargets.includes(p.square) && selectedPieceColor && p.color !== selectedPieceColor && !p.captured ? (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-[2] rounded-full border-[4px] border-white/75 bg-white/10 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+              ) : null}
             </div>
           );
         })}
