@@ -276,7 +276,7 @@ export function ContraIaView() {
             </div>
           </div>
         )}
-        <Link href="/" className="mt-6 inline-flex text-[12px] font-semibold text-tx3 transition-colors hover:text-accenthi">← Volver al inicio</Link>
+        <Link href="/" className="mt-6 inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-bg2 px-4 py-2 text-xs font-semibold text-tx2 transition-colors hover:border-accent hover:text-accenthi">Volver al inicio</Link>
       </div>
     </PageContainer>
   );
