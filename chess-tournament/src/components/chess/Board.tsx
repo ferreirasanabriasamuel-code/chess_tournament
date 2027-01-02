@@ -461,7 +461,7 @@ export function Board({
   const rankOrder = orientation === "white" ? [...RANKS].reverse() : RANKS;
   for (const rank of rankOrder) {
     for (const file of fileOrder) {
-      const light = (FILES.indexOf(file) + parseInt(rank, 10)) % 2 === 1;
+      const light = (FILES.indexOf(file) + parseInt(rank, 10)) % 2 === 0;
       squares.push({ square: `${file}${rank}`, light });
     }
   }
