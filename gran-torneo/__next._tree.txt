@@ -1,0 +1,8 @@
+:HL["/soldedama_community/_next/static/chunks/326e4r4e5_x9a.css","style"]
+:HL["/soldedama_community/_next/static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/soldedama_community/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/soldedama_community/_next/static/media/731b71133cac32ce-s.p.3w9z84ndk6pz3.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/soldedama_community/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"gran-torneo","h":96,"c":"$Q2"}]]
+0:{"b":"N9fFmjY9Dp0ACJAf4PHAN","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
