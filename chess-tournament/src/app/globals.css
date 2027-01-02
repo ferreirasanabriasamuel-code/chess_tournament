@@ -1083,3 +1083,115 @@ input, select, textarea {
   .team-roster-card { transition: none; }
   .team-roster-card:hover { transform: none; }
 }
+
+/* ==========================================================================
+   Sol de Dama — microinteracciones globales
+   Movimiento breve, tactil y discreto; sin alterar la estructura.
+   ========================================================================== */
+@keyframes sd-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sd-glint {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  18% { opacity: .7; }
+  65%, 100% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
+}
+@keyframes sd-board-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(154,203,104,0)); }
+  50% { filter: drop-shadow(0 0 9px rgba(154,203,104,.16)); }
+}
+
+/* Entrada inicial: corta y sin retrasos excesivos. */
+.ct-hero {
+  animation: sd-enter 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+.ct-hero-board { animation: sd-board-glow 5s ease-in-out 700ms infinite; }
+.ct-feature-card,
+.ct-glass,
+[aria-label="Accesos rápidos"] a {
+  animation: sd-enter 480ms cubic-bezier(.2,.75,.25,1) both;
+}
+.ct-feature-card:nth-child(2) { animation-delay: 70ms; }
+.ct-feature-card:nth-child(3) { animation-delay: 140ms; }
+[aria-label="Accesos rápidos"] a:nth-child(2) { animation-delay: 45ms; }
+[aria-label="Accesos rápidos"] a:nth-child(3) { animation-delay: 90ms; }
+[aria-label="Accesos rápidos"] a:nth-child(4) { animation-delay: 135ms; }
+
+/* Respuesta táctil consistente en enlaces y controles. */
+@media (hover: hover) and (pointer: fine) {
+  a, button {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      transform 220ms cubic-bezier(.2,.75,.25,1),
+      filter 180ms ease;
+  }
+  a:where(:not(.ct-feature-card)):hover,
+  button:hover {
+    filter: brightness(1.06);
+  }
+  .ct-feature-card:hover {
+    transform: translateY(-4px);
+  }
+  .ct-feature-card::before {
+    transition: opacity 220ms ease, transform 600ms ease;
+  }
+  .ct-feature-card:hover::before {
+    transform: translateX(2%);
+  }
+  .ct-hero-primary:hover {
+    transform: translateY(-2px);
+  }
+  .ct-hero-primary:active,
+  .ct-feature-card:active,
+  button:active {
+    transform: translateY(0) scale(.985);
+  }
+}
+
+/* Reflejo breve al pasar por las tarjetas principales. */
+.ct-feature-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms cubic-bezier(.2,.75,.25,1),
+    border-color 220ms ease,
+    box-shadow 240ms ease;
+}
+.ct-feature-card .relative.z-10 { position: relative; z-index: 2; }
+.ct-feature-card:focus-visible {
+  outline: 2px solid var(--color-accenthi);
+  outline-offset: 3px;
+}
+
+/* Filas de actividad: elevación mínima y lectura más clara. */
+.ct-glass {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ct-glass:hover { transform: translateX(3px); }
+}
+
+/* El contenido no debe animarse cuando el usuario pide menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .ct-hero,
+  .ct-hero-board,
+  .ct-feature-card,
+  .ct-glass,
+  [aria-label="Accesos rápidos"] a {
+    animation: none !important;
+  }
+  .ct-feature-card,
+  .ct-glass,
+  a, button {
+    transition: none !important;
+  }
+  .ct-feature-card:hover,
+  .ct-glass:hover,
+  .ct-hero-primary:hover {
+    transform: none !important;
+  }
+}
