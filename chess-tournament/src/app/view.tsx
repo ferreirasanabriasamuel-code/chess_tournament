@@ -126,7 +126,6 @@ export function HomeView() {
             <span className="block text-[13px] font-bold tracking-[0.02em] text-[#f0f1f2]">Jugar contra la IA</span>
             <span className="mt-1 block text-[11.5px] leading-4 text-[#b9bdc1]">13 niveles de dificultad / Sin reloj</span>
           </span>
-          <span className="shrink-0 text-[#d2d5d8] transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
         </Link>
       </section>
       <section aria-label="Accesos rápidos" className="mt-6">
