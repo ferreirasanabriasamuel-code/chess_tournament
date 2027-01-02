@@ -262,8 +262,8 @@ export function ContraIaView() {
         ) : (
           <div className="mx-auto max-w-[760px]">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-              <div><p className="text-xs text-tx3">Tú: {playerName} · IA: {level.name}</p><h2 className="text-base font-bold text-tx1">{currentStatus}</h2></div>
-              <span className="rounded-full border border-line px-3 py-1 text-[10px] text-tx3">SIN RELOJ</span>
+              <div><p className="text-xs text-tx3">Tú: {playerName} / IA: {level.name}</p><h2 className="text-base font-bold text-tx1">{currentStatus}</h2></div>
+              
             </div>
             <div className="overflow-hidden rounded-xl border border-line bg-bg2">
               <Board fen={fen} orientation={playerColor === "w" ? "white" : "black"} onSquareClick={onSquareClick} selectedSquare={selectedSquare} legalTargets={legalTargets} />
