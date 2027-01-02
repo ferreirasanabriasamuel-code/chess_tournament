@@ -308,9 +308,24 @@ export function ContraIaView() {
             {promotion ? <div className="mt-3 rounded-xl border border-line bg-bg2 p-3"><p className="mb-2 text-xs font-semibold text-tx1">Elige la pieza de promoción</p><div className="flex gap-2">{(["q","r","b","n"] as const).map((piece) => <button key={piece} type="button" onClick={() => sendPlayerMove(promotion.from,promotion.to,piece)} className="rounded-lg border border-line bg-bg3 px-4 py-2 text-sm font-bold text-tx1 hover:border-accent">{({q:"Dama",r:"Torre",b:"Alfil",n:"Caballo"})[piece]}</button>)}</div></div> : null}
             {error ? <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p> : null}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg2 px-3 py-2.5">
-              <div className="min-w-0"><p className="text-xs font-semibold text-tx1">Stockfish 19 Lite</p><p className="text-[10px] text-tx3">{engineStatus} · {history.length} movimientos</p></div>
-              {gameOver ? <div className="flex flex-wrap gap-2"><button type="button" onClick={exportPgn} className="rounded-lg bg-accent px-3 py-2 text-xs font-bold text-[#10130b]">Exportar PGN</button><a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx1 hover:border-accent">Chesserly ↗</a><button type="button" onClick={() => { setActive(false); setEngineStatus("Stockfish listo"); }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2">Nueva</button></div> : <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar</button>}
+              <div className="min-w-0"><p className="text-xs font-semibold text-tx1">Stockfish 19 Lite</p><p className="text-[10px] text-tx3">{engineStatus} / {history.length} movimientos</p></div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setSoundEnabled((value) => !value)} aria-pressed={soundEnabled} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2">{soundEnabled ? "Sonido activado" : "Sonido desactivado"}</button>
+                {!gameOver ? <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar</button> : null}
+              </div>
             </div>
+            {gameOver ? (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={copyPgn} className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
+                  <span className="text-sm font-extrabold text-tx1">Copiar PGN</span>
+                  <span className="mt-1 text-[10px] text-tx3">Copiar todas las jugadas</span>
+                </button>
+                <a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
+                  <span className="text-sm font-extrabold text-tx1">Analizar en Chesserly</span>
+                  <span className="mt-1 text-[10px] text-tx3">Abrir el analizador</span>
+                </a>
+              </div>
+            ) : null}
           </div>
         )}
         <Link href="/" className="mt-6 inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-bg2 px-4 py-2 text-xs font-semibold text-tx2 transition-colors hover:border-accent hover:text-accenthi">Volver al inicio</Link>
