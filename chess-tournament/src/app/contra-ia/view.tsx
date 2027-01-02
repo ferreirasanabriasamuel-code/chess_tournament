@@ -360,54 +360,34 @@ export function ContraIaView() {
                 {!gameOver ? <button type="button" onClick={() => { workerRef.current?.postMessage("stop"); setActive(false); setThinking(false); thinkingRef.current = false; }} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-tx2 hover:border-red-400/50">Abandonar</button> : null}
               </div>
             </div>
-            {gameOver ? (
-              <div className="mt-3">
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={copyPgn} className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
-                  <span className="text-sm font-extrabold text-tx1">Copiar PGN</span>
-                  <span className="mt-1 text-[10px] text-tx3">Copiar todas las jugadas</span>
-                </button>
-                <a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
-                  <span className="text-sm font-extrabold text-tx1">Analizar en Chesserly</span>
-                  <span className="mt-1 text-[10px] text-tx3">Abrir el analizador</span>
-                </a>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setShowPublishForm((open) => !open); setPublishMessage(""); }}
-                className="mt-2 flex min-h-[58px] w-full items-center justify-center rounded-xl border border-accent/50 bg-accent/10 px-4 py-3 text-sm font-extrabold text-accenthi transition hover:border-accent hover:bg-accent/15"
-              >
-                Exportar partida en la web
-              </button>
-              {showPublishForm ? (
-                <form
-                  onSubmit={(event) => { event.preventDefault(); void publishGame(); }}
-                  className="mt-2 rounded-xl border border-line bg-bg2 p-4"
-                >
-                  <label htmlFor="practice-player-name" className="mb-2 block text-xs font-bold text-tx2">Nombre del jugador</label>
-                  <input
-                    id="practice-player-name"
-                    type="text"
-                    autoComplete="nickname"
-                    maxLength={48}
-                    minLength={2}
-                    required
-                    value={exportName}
-                    onChange={(event) => setExportName(event.target.value)}
-                    placeholder="Escribe tu nombre"
-                    className="h-11 w-full rounded-lg border border-line bg-bg3 px-3 text-sm text-tx1 outline-none focus:border-accent"
-                  />
-                  <p className="mt-2 text-[11px] text-tx3">La partida se publicará en Partidas con un enlace propio para compartir.</p>
-                  {publishMessage ? <p role="alert" className="mt-2 text-xs text-red-300">{publishMessage}</p> : null}
-                  <button type="submit" disabled={publishing || exportName.trim().length < 2} className="mt-3 min-h-11 w-full rounded-lg bg-accent px-4 py-2 text-sm font-extrabold text-[#10130b] disabled:cursor-not-allowed disabled:opacity-50">
-                    {publishing ? "Publicando partida…" : "Confirmar y publicar"}
+            {gameOver && (
+              <section className="mt-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={copyPgn} className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
+                    <span className="text-sm font-extrabold text-tx1">Copiar PGN</span>
+                    <span className="mt-1 text-[10px] text-tx3">Copiar todas las jugadas</span>
                   </button>
-                </form>
-              ) : null}
-              </div>
+                  <a href="https://chesserly.blitzo.workers.dev/" target="_blank" rel="noreferrer" className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
+                    <span className="text-sm font-extrabold text-tx1">Analizar en Chesserly</span>
+                    <span className="mt-1 text-[10px] text-tx3">Abrir el analizador</span>
+                  </a>
+                </div>
+                <button type="button" onClick={() => { setShowPublishForm((open) => !open); setPublishMessage(""); }} className="mt-2 flex min-h-[58px] w-full items-center justify-center rounded-xl border border-accent/50 bg-accent/10 px-4 py-3 text-sm font-extrabold text-accenthi transition hover:border-accent hover:bg-accent/15">
+                  Exportar partida en la web
+                </button>
+                {showPublishForm && (
+                  <form onSubmit={(event) => { event.preventDefault(); void publishGame(); }} className="mt-2 rounded-xl border border-line bg-bg2 p-4">
+                    <label htmlFor="practice-player-name" className="mb-2 block text-xs font-bold text-tx2">Nombre del jugador</label>
+                    <input id="practice-player-name" type="text" autoComplete="nickname" maxLength={48} minLength={2} required value={exportName} onChange={(event) => setExportName(event.target.value)} placeholder="Escribe tu nombre" className="h-11 w-full rounded-lg border border-line bg-bg3 px-3 text-sm text-tx1 outline-none focus:border-accent" />
+                    <p className="mt-2 text-[11px] text-tx3">La partida se publicará en Partidas con un enlace propio para compartir.</p>
+                    {publishMessage && <p role="alert" className="mt-2 text-xs text-red-300">{publishMessage}</p>}
+                    <button type="submit" disabled={publishing || exportName.trim().length < 2} className="mt-3 min-h-11 w-full rounded-lg bg-accent px-4 py-2 text-sm font-extrabold text-[#10130b] disabled:cursor-not-allowed disabled:opacity-50">
+                      {publishing ? "Publicando partida…" : "Confirmar y publicar"}
+                    </button>
+                  </form>
+                )}
+              </section>
             ) : null}
-          </div>
-        )}
         <Link href="/" className="mt-6 inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-bg2 px-4 py-2 text-xs font-semibold text-tx2 transition-colors hover:border-accent hover:text-accenthi">Volver al inicio</Link>
       </div>
     </PageContainer>
