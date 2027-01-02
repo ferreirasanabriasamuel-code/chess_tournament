@@ -461,7 +461,11 @@ export function Board({
   const rankOrder = orientation === "white" ? [...RANKS].reverse() : RANKS;
   for (const rank of rankOrder) {
     for (const file of fileOrder) {
-      const light = (FILES.indexOf(file) + parseInt(rank, 10)) % 2 === 0;
+      // Patrón estándar: a1 oscura; d1 (dama blanca) clara;
+      // d8 (dama negra) oscura. La orientación solo invierte el orden visual.
+      const fileIndex = FILES.indexOf(file);
+      const rankIndex = Number(rank) - 1;
+      const light = (fileIndex + rankIndex) % 2 === 1;
       squares.push({ square: `${file}${rank}`, light });
     }
   }
