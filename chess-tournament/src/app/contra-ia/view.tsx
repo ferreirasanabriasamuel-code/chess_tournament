@@ -112,6 +112,7 @@ export function ContraIaView() {
   }, [playMoveSound]);
 
   const startGame = useCallback(() => {
+    if (soundEnabled) soundRef.current ??= new ChessSoundEngine();
     const actualColor: PlayerColor = color === "random" ? (Math.random() < 0.5 ? "w" : "b") : color === "white" ? "w" : "b";
     gameRef.current = new Chess();
     setFen(gameRef.current.fen());
@@ -175,7 +176,7 @@ export function ContraIaView() {
       setEngineReady(true);
       setEngineStatus("Stockfish listo");
     }
-  }, [color, playMoveSound]);
+  }, [color, playMoveSound, soundEnabled]);
 
   useEffect(() => {
     if (!active || !engineReady || gameRef.current.isGameOver() || gameRef.current.turn() === playerColor || thinkingRef.current) return;
@@ -212,16 +213,6 @@ export function ContraIaView() {
     const piece = gameRef.current.get(square);
     if (piece && piece.color === playerColor) setSelectedSquare(square);
     else setSelectedSquare(null);
-  };
-
-  const exportPgn = () => {
-    const blob = new Blob([gameRef.current.pgn({ maxWidth: 80 })], { type: "application/x-chess-pgn;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "sol-de-dama-partida-contra-ia.pgn";
-    anchor.click();
-    URL.revokeObjectURL(url);
   };
 
   const copyPgn = async () => {
