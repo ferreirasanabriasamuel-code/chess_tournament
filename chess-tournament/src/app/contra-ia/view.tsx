@@ -361,7 +361,8 @@ export function ContraIaView() {
               </div>
             </div>
             {gameOver ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3">
+              <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={copyPgn} className="flex min-h-[76px] flex-col items-center justify-center rounded-xl border border-line bg-bg2 px-3 py-3 text-center transition hover:border-accent">
                   <span className="text-sm font-extrabold text-tx1">Copiar PGN</span>
                   <span className="mt-1 text-[10px] text-tx3">Copiar todas las jugadas</span>
@@ -403,6 +404,7 @@ export function ContraIaView() {
                   </button>
                 </form>
               ) : null}
+              </div>
             ) : null}
           </div>
         )}
