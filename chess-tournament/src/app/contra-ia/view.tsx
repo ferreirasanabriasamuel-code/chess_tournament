@@ -32,7 +32,7 @@ type ColorChoice = (typeof COLORS)[number]["id"];
 type PlayerColor = "w" | "b";
 type UciWorker = Worker & { onmessage: ((event: MessageEvent<string>) => void) | null };
 
-const ENGINE_URL = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite-single.js";
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export function ContraIaView() {
   const [selected, setSelected] = useState("Medio");
@@ -100,7 +100,7 @@ export function ContraIaView() {
     setEngineStatus("Cargando Stockfish…");
     if (!workerRef.current) {
       try {
-        const worker = new Worker(ENGINE_URL) as UciWorker;
+        const worker = new Worker(`${BASE_PATH}/stockfish-worker.js`) as UciWorker;
         workerRef.current = worker;
         worker.onmessage = (event) => {
           const line = String(event.data ?? "").trim();
