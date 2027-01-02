@@ -558,7 +558,7 @@ export function Board({
                 <img src={`${BASE_PATH}/pieces/staunty/${p.color}${p.type}.svg?v=20261228-staunty1`} alt="" draggable={false} />
               </div>
               {legalTargets.includes(p.square) && selectedPieceColor && p.color !== selectedPieceColor && !p.captured ? (
-                <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-[2] rounded-full border-[4px] border-white/75 bg-white/10 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-[2] rounded-full border-[4px] border-[#166534]/75 bg-[#166534]/15 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
               ) : null}
             </div>
           );
