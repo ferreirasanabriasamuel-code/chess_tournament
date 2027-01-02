@@ -215,7 +215,7 @@ export function ContraIaView() {
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <div>
                 <p className="text-xs font-semibold text-tx1">Partida de práctica</p>
-                <p className="text-[11px] text-tx3">Contra Stockfish · Sin reloj</p>
+                <p className="text-[11px] text-tx3">Contra Stockfish / Sin reloj</p>
               </div>
               <span className="rounded-full border border-line px-2.5 py-1 text-[10px] text-tx3">13 niveles</span>
             </div>
