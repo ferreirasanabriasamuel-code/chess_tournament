@@ -387,8 +387,8 @@ export function ContraIaView() {
                   </form>
                 )}
               </section>
-            ) : null}
-        <Link href="/" className="mt-6 inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-bg2 px-4 py-2 text-xs font-semibold text-tx2 transition-colors hover:border-accent hover:text-accenthi">Volver al inicio</Link>
+            )}
+            <Link href="/" className="mt-6 inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-bg2 px-4 py-2 text-xs font-semibold text-tx2 transition-colors hover:border-accent hover:text-accenthi">Volver al inicio</Link>
       </div>
     </PageContainer>
   );
