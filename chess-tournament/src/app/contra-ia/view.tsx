@@ -6,6 +6,9 @@ import { Chess, type Square } from "chess.js";
 import { Breadcrumbs, PageContainer } from "@/components/ui";
 import { Board } from "@/components/chess/Board";
 import { ChessSoundEngine } from "@/lib/chess-sounds";
+import { parsePgn } from "@/lib/pgn/parser";
+import { buildImportPayload } from "@/lib/import-shared";
+import { getSupabase } from "@/lib/supabase";
 
 const LEVELS = [
   { name: "Debutante", group: "Inicial", note: "Para descubrir el juego y aprender las reglas.", skill: 0, depth: 1 },
@@ -51,6 +54,10 @@ export function ContraIaView() {
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showPublishForm, setShowPublishForm] = useState(false);
+  const [exportName, setExportName] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [publishMessage, setPublishMessage] = useState("");
   const soundRef = useRef<ChessSoundEngine | null>(null);
   const gameRef = useRef(new Chess());
   const workerRef = useRef<UciWorker | null>(null);
@@ -234,6 +241,40 @@ export function ContraIaView() {
     }
   };
 
+  const publishGame = async () => {
+    const cleanName = exportName.trim().replace(/\\s+/g, " ");
+    if (cleanName.length < 2 || cleanName.length > 48 || publishing) return;
+    setPublishing(true);
+    setPublishMessage("");
+    try {
+      const white = playerColor === "w" ? cleanName : `Stockfish / ${level.name}`;
+      const black = playerColor === "b" ? cleanName : `Stockfish / ${level.name}`;
+      const date = new Date().toISOString().slice(0, 10).replace(/-/g, ".");
+      gameRef.current.header(
+        "Event", "Partida de práctica contra Stockfish",
+        "Site", "Sol de Dama",
+        "Date", date,
+        "White", white,
+        "Black", black
+      );
+      const rawPgn = gameRef.current.pgn({ maxWidth: 80 });
+      const parsed = parsePgn(rawPgn)[0];
+      if (!parsed || parsed.errors.length || !parsed.moves.length) {
+        throw new Error("No se pudo preparar el registro de jugadas.");
+      }
+      const payload = await buildImportPayload({ parsed, rawPgn });
+      const { data, error: rpcError } = await getSupabase().rpc("publish_practice_game", { p_game: payload.game });
+      if (rpcError) throw rpcError;
+      const gameId = Number(data);
+      if (!Number.isSafeInteger(gameId) || gameId < 1) throw new Error("La partida se guardó, pero no se recibió su enlace.");
+      window.location.href = `/partidas/ver?id=${gameId}`;
+    } catch (err) {
+      setPublishMessage(err instanceof Error ? err.message : "No se pudo publicar la partida. Inténtalo de nuevo.");
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   const gameOver = active && gameRef.current.isGameOver();
   const displayedFen = positionHistory[Math.min(viewPly, positionHistory.length - 1)] ?? fen;
   const checkSquare = getCheckSquare(displayedFen);
@@ -330,6 +371,38 @@ export function ContraIaView() {
                   <span className="mt-1 text-[10px] text-tx3">Abrir el analizador</span>
                 </a>
               </div>
+              <button
+                type="button"
+                onClick={() => { setShowPublishForm((open) => !open); setPublishMessage(""); }}
+                className="mt-2 flex min-h-[58px] w-full items-center justify-center rounded-xl border border-accent/50 bg-accent/10 px-4 py-3 text-sm font-extrabold text-accenthi transition hover:border-accent hover:bg-accent/15"
+              >
+                Exportar partida en la web
+              </button>
+              {showPublishForm ? (
+                <form
+                  onSubmit={(event) => { event.preventDefault(); void publishGame(); }}
+                  className="mt-2 rounded-xl border border-line bg-bg2 p-4"
+                >
+                  <label htmlFor="practice-player-name" className="mb-2 block text-xs font-bold text-tx2">Nombre del jugador</label>
+                  <input
+                    id="practice-player-name"
+                    type="text"
+                    autoComplete="nickname"
+                    maxLength={48}
+                    minLength={2}
+                    required
+                    value={exportName}
+                    onChange={(event) => setExportName(event.target.value)}
+                    placeholder="Escribe tu nombre"
+                    className="h-11 w-full rounded-lg border border-line bg-bg3 px-3 text-sm text-tx1 outline-none focus:border-accent"
+                  />
+                  <p className="mt-2 text-[11px] text-tx3">La partida se publicará en Partidas con un enlace propio para compartir.</p>
+                  {publishMessage ? <p role="alert" className="mt-2 text-xs text-red-300">{publishMessage}</p> : null}
+                  <button type="submit" disabled={publishing || exportName.trim().length < 2} className="mt-3 min-h-11 w-full rounded-lg bg-accent px-4 py-2 text-sm font-extrabold text-[#10130b] disabled:cursor-not-allowed disabled:opacity-50">
+                    {publishing ? "Publicando partida…" : "Confirmar y publicar"}
+                  </button>
+                </form>
+              ) : null}
             ) : null}
           </div>
         )}
