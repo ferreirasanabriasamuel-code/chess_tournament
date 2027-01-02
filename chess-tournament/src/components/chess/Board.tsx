@@ -68,6 +68,10 @@ export interface BoardProps {
   bestMove?: { from: string; to: string } | null;
   /** Orientación del tablero. */
   orientation?: "white" | "black";
+  /** Interacción opcional para partidas jugables. */
+  onSquareClick?: (square: string) => void;
+  selectedSquare?: string | null;
+  legalTargets?: string[];
   /** Clase adicional del contenedor. */
   className?: string;
   /** Animar la carga inicial con la cascada de aparición (estilo Chesserly).
@@ -359,6 +363,9 @@ export function Board({
   moveClassification,
   bestMove,
   orientation = "white",
+  onSquareClick,
+  selectedSquare,
+  legalTargets = [],
   className = "",
   initialSpawn = false,
 }: BoardProps) {
@@ -467,7 +474,7 @@ export function Board({
     <div
       className={`relative w-full select-none overflow-visible rounded-xl border border-line ${className}`}
       style={{ aspectRatio: "1 / 1" }}
-      role="img"
+      role={onSquareClick ? "group" : "img"}
       aria-label="Tablero de ajedrez"
     >
       <div className="absolute inset-0 overflow-hidden rounded-xl">
@@ -479,12 +486,19 @@ export function Board({
           const showFile = rankOrder[7] === square[1] // última fila renderizada
           const showRank = fileOrder[0] === square[0] // primera columna renderizada
           return (
-            <div
+            <button
               key={square}
-              className="relative"
-              style={{ backgroundColor: light ? "#C9C6BD" : "#61615C" }}
+              type="button"
+              tabIndex={onSquareClick ? 0 : -1}
+              aria-label={square}
+              aria-pressed={selectedSquare === square}
+              onClick={onSquareClick ? () => onSquareClick(square) : undefined}
+              className="relative block min-w-0 p-0 text-left focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              style={{ backgroundColor: light ? "#C9C6BD" : "#61615C", cursor: onSquareClick ? "pointer" : "default" }}
               data-square={square}
             >
+              {selectedSquare === square ? <div aria-hidden="true" className="absolute inset-0 z-[1]" style={{ backgroundColor: "rgba(250,204,21,0.42)" }} /> : null}
+              {legalTargets.includes(square) ? <div aria-hidden="true" className="absolute inset-0 z-[2] flex items-center justify-center"><span className="h-[24%] w-[24%] rounded-full bg-[#166534]/65" /></div> : null}
               {isLast ? (
                 <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: "rgba(134,182,86,0.40)" }} />
               ) : null}
@@ -509,7 +523,7 @@ export function Board({
                   {square[1]}
                 </span>
               ) : null}
-            </div>
+            </button>
           );
         })}
       </div>
