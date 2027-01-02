@@ -112,6 +112,23 @@ export function HomeView() {
           </div>
         </Link>
       </section>
+      <section aria-label="Jugar contra la IA" className="mt-3">
+        <Link
+          href="/contra-ia"
+          className="ct-ai-entry group relative flex min-h-[92px] w-full items-center gap-4 overflow-hidden rounded-2xl border px-4 py-4 sm:w-1/2 sm:min-h-[100px] sm:px-5"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] text-[#d8dadd]">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 8V4H8" /><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M9 13h.01M15 13h.01M9 17h6M2 13v2M22 13v2" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-bold tracking-[0.02em] text-[#f0f1f2]">Jugar contra la IA</span>
+            <span className="mt-1 block text-[11.5px] leading-4 text-[#b9bdc1]">13 niveles de dificultad · Sin reloj</span>
+          </span>
+          <span className="shrink-0 text-[#d2d5d8] transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+        </Link>
+      </section>
       <section aria-label="Accesos rápidos" className="mt-6">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-[13px] font-semibold text-tx1">Accesos rápidos</h2>
